@@ -2,9 +2,9 @@
 // 保存超时转 needs_review / readBack 失败转 needs_review / 处理中断重试 / 正式路径 allowReal。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorker, validateEnvelope, reconcileDraft, WorkerError } from '../scripts/windows/gr-worker/worker-core.mjs'
+import { createWorker, validateEnvelope, reconcileDraft, verifyClaimReceipt, verifyResultReceipt, verifyReadBackEvidence, WorkerError } from '../scripts/windows/gr-worker/worker-core.mjs'
 import { createLedger } from '../scripts/windows/gr-worker/ledger.mjs'
-import { buildTaskPayload, TASK_ID } from './helpers/gr-task-fixture.mjs'
+import { buildTaskPayload, TASK_ID, EVENT_ID } from './helpers/gr-task-fixture.mjs'
 
 function makeEnvelope(overrides = {}) {
   const { payload, payloadSha256 } = buildTaskPayload(overrides)
@@ -37,11 +37,34 @@ function draftFromPayload(payload, mutate) {
   return { draft_id: 'draft-1', lines: mutate ? mutate(lines) : lines }
 }
 
+// 与 DB 契约一致的回执构造器（claim 成功 = 裸 task 对象；result 成功 = { task, rejected:false }）
+const DEFAULT_SHA = buildTaskPayload().payloadSha256
+function claimReceipt(taskId = TASK_ID, sha = DEFAULT_SHA, extra = {}) {
+  return { id: taskId, receipt_event_id: EVENT_ID, payload_sha256: sha, status: 'claimed', ...extra }
+}
+function resultReceipt(args, extra = {}) {
+  const statusMap = { save_attempted: 'save_attempted', saved: 'saved_unverified', verified: 'verified' }
+  const status = statusMap[args.event_type] ?? 'needs_review'
+  return {
+    task: {
+      id: args.task_id,
+      receipt_event_id: args.receipt_event_id,
+      payload_sha256: args.payload_sha256,
+      status,
+      ...(extra.task ?? {}),
+    },
+    event_status: status,
+    mismatches: extra.mismatches ?? [],
+    replayed: false,
+    rejected: false,
+  }
+}
+
 function makeMocks({ ready = true, rpc, pad } = {}) {
   const calls = { claim: [], result: [], saveEntry: [], commitSave: [], readBack: [] }
   const defaultRpc = {
-    claim: async (taskId) => { calls.claim.push(taskId); return { status: 'claimed', rejected: false } },
-    result: async (args) => { calls.result.push(args); return { task: { status: 'ok' }, rejected: false } },
+    claim: async (taskId) => { calls.claim.push(taskId); return claimReceipt(taskId) },
+    result: async (args) => { calls.result.push(args); return resultReceipt(args) },
   }
   const defaultPad = {
     isReady: () => ready,
@@ -207,8 +230,8 @@ test('saveEntry（未保存录入）失败 → draft_failed 非终态，不碰 D
       readBack: async () => ({}),
     },
     rpc: {
-      claim: async () => ({ rejected: false }),
-      result: async (a) => { calls.result.push(a); return { rejected: false } },
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
     },
   })
   const r = await worker.processTask(makeEnvelope())
@@ -227,8 +250,8 @@ test('完整核对失败（草稿与 scope 不符）→ reconcile_failed 非终�
       readBack: async () => ({}),
     },
     rpc: {
-      claim: async () => ({ rejected: false }),
-      result: async (a) => { calls.result.push(a); return { rejected: false } },
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
     },
   })
   const r = await worker.processTask(makeEnvelope())
@@ -257,8 +280,8 @@ test('commitSave 明确失败(saved:false) → needs_review，不回报 saved/ve
       readBack: async () => ({}),
     },
     rpc: {
-      claim: async () => ({ rejected: false }),
-      result: async (a) => { calls.result.push(a); return { rejected: false } },
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
     },
   })
   const r = await worker.processTask(makeEnvelope())
@@ -277,8 +300,8 @@ test('commitSave 超时/断线（抛错）→ needs_review，绝不重试', asyn
       readBack: async () => ({}),
     },
     rpc: {
-      claim: async () => ({ rejected: false }),
-      result: async (a) => { calls.result.push(a); return { rejected: false } },
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
     },
   })
   const r = await worker.processTask(makeEnvelope())
@@ -297,8 +320,8 @@ test('readBack 失败 → needs_review（非 Failed），绝不伪造 verified',
       readBack: async () => { throw new Error('PAD_NOT_CONNECTED: readBack 未实现') },
     },
     rpc: {
-      claim: async () => ({ rejected: false }),
-      result: async (a) => { calls.result.push(a); return { rejected: false } },
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
     },
   })
   const r = await worker.processTask(makeEnvelope())
@@ -311,10 +334,10 @@ test('readBack 失败 → needs_review（非 Failed），绝不伪造 verified',
 test('verified 被服务端拒绝（证据比对不通过）→ needs_review', async () => {
   const { worker } = makeMocks({
     rpc: {
-      claim: async () => ({ rejected: false }),
+      claim: async (taskId) => claimReceipt(taskId),
       result: async (a) => a.event_type === 'verified'
         ? { rejected: true, code: 'GR_EVIDENCE_MISMATCH', mismatches: [{ field: 'irs_grn_no' }] }
-        : { rejected: false },
+        : resultReceipt(a),
     },
   })
   const r = await worker.processTask(makeEnvelope())
@@ -326,14 +349,298 @@ test('verified 被服务端拒绝（证据比对不通过）→ needs_review', a
 test('save_attempted RPC 超时 → needs_review（不确定意图是否已持久化，不冒进保存）', async () => {
   const { worker } = makeMocks({
     rpc: {
-      claim: async () => ({ rejected: false }),
+      claim: async (taskId) => claimReceipt(taskId),
       result: async (a) => {
         if (a.event_type === 'save_attempted') throw new WorkerError('GR_RPC_TIMEOUT', 'save_attempted 超时')
-        return { rejected: false }
+        return resultReceipt(a)
       },
     },
   })
   const r = await worker.processTask(makeEnvelope())
   assert.equal(r.status, 'needs_review')
   assert.equal(r.terminal, true)
+})
+
+// ===================== Stage28C：RPC 回执验证（null/空/身份串位/SHA/阶段状态/回查完整性 必须 fail-closed） =====================
+// 目标：HTTP 200 不等于业务成功；Claim/save_attempted/saved/verified 返回 null/空/身份或 SHA 或阶段状态不符时，
+// 绝不继续执行后续保存或 verified。
+
+function readyPad(track) {
+  return {
+    isReady: () => true,
+    isConnected: () => true,
+    saveEntry: async (p) => draftFromPayload(p),
+    commitSave: async () => { track.commit = (track.commit || 0) + 1; return { saved: true, irs_grn_no: 'GRN-MOCK-1' } },
+    readBack: async () => { track.readback = (track.readback || 0) + 1; return { bridge_ok: true, irs_grn_no: 'GRN-MOCK-1' } },
+  }
+}
+
+test('claim 返回 null → claim_rpc_error 非终态，不 save 不 result', async () => {
+  const track = {}
+  const events = []
+  const { worker } = makeMocks({
+    rpc: {
+      claim: async () => null,
+      result: async (a) => { events.push(a.event_type); return resultReceipt(a) },
+    },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'claim_rpc_error')
+  assert.equal(r.terminal, false)
+  assert.equal(track.commit, undefined) // 未进入实际保存
+  assert.equal(track.readback, undefined)
+  assert.equal(events.length, 0) // 未做任何 result 回报
+})
+
+test('claim 返回空对象 {} → claim_rejected 终态（回执缺身份）', async () => {
+  const track = {}
+  const { worker } = makeMocks({
+    rpc: { claim: async () => ({}), result: async (a) => resultReceipt(a) },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'claim_rejected')
+  assert.equal(r.terminal, true)
+  assert.equal(track.commit, undefined)
+})
+
+test('claim 回执 task_id 串位 → claim_rejected 终态', async () => {
+  const { worker } = makeMocks({
+    rpc: { claim: async () => claimReceipt('b5000000-0000-4000-8000-000000000009'), result: async (a) => resultReceipt(a) },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'claim_rejected')
+  assert.equal(r.terminal, true)
+  assert.equal(r.code, 'GR_RPC_TASK_MISMATCH')
+})
+
+test('claim 回执 receipt_event_id 串位 → claim_rejected 终态', async () => {
+  const { worker } = makeMocks({
+    rpc: { claim: async () => claimReceipt(TASK_ID, DEFAULT_SHA, { receipt_event_id: 'b3000000-0000-4000-8000-000000000009' }), result: async (a) => resultReceipt(a) },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'claim_rejected')
+  assert.equal(r.terminal, true)
+  assert.equal(r.code, 'GR_RPC_EVENT_MISMATCH')
+})
+
+test('claim 回执 payload_sha256 不符 → claim_rejected 终态', async () => {
+  const { worker } = makeMocks({
+    rpc: { claim: async () => claimReceipt(TASK_ID, 'f'.repeat(64)), result: async (a) => resultReceipt(a) },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'claim_rejected')
+  assert.equal(r.terminal, true)
+  assert.equal(r.code, 'GR_RPC_SHA_MISMATCH')
+})
+
+test('claim 回执阶段状态非 claimed → claim_rejected 终态', async () => {
+  const { worker } = makeMocks({
+    rpc: { claim: async () => claimReceipt(TASK_ID, DEFAULT_SHA, { status: 'ready' }), result: async (a) => resultReceipt(a) },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'claim_rejected')
+  assert.equal(r.terminal, true)
+  assert.equal(r.code, 'GR_RPC_STATE_MISMATCH')
+})
+
+test('save_attempted 返回 null → needs_review，不 commit 不 saved 不 verified', async () => {
+  const track = {}
+  const events = []
+  const { worker } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => {
+        events.push(a.event_type)
+        if (a.event_type === 'save_attempted') return null
+        return resultReceipt(a)
+      },
+    },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(track.commit, undefined) // 未进入实际保存
+  assert.equal(track.readback, undefined)
+  assert.equal(events.includes('saved'), false)
+  assert.equal(events.includes('verified'), false)
+})
+
+test('save_attempted 返回缺 task 对象（rejected:false 但无 task）→ needs_review', async () => {
+  const track = {}
+  const { worker } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => (a.event_type === 'save_attempted' ? { rejected: false } : resultReceipt(a)),
+    },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(track.commit, undefined)
+})
+
+test('save_attempted 返回 rejected 缺省（undefined）→ needs_review（缺明确业务接受）', async () => {
+  const track = {}
+  const { worker } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => (a.event_type === 'save_attempted' ? { task: resultReceipt(a).task } : resultReceipt(a)),
+    },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(track.commit, undefined)
+})
+
+test('saved 返回 null → needs_review，不 verified', async () => {
+  const track = {}
+  const events = []
+  const { worker } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => {
+        events.push(a.event_type)
+        if (a.event_type === 'saved') return null
+        return resultReceipt(a)
+      },
+    },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(track.commit, 1) // 已实际保存一次（不可逆），但状态回报失败
+  assert.equal(track.readback, undefined) // 未进入独立回查
+  assert.equal(events.includes('verified'), false)
+})
+
+test('saved 回执 payload_sha256 不符 → needs_review', async () => {
+  const { worker } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => (a.event_type === 'saved' ? resultReceipt(a, { task: { payload_sha256: 'f'.repeat(64) } }) : resultReceipt(a)),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+})
+
+test('verified 返回 null → needs_review，绝不标 verified', async () => {
+  const track = {}
+  const { worker, ledgerCalls } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => (a.event_type === 'verified' ? null : resultReceipt(a)),
+    },
+    pad: readyPad(track),
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(ledgerCalls.some((e) => e.status === 'verified'), false)
+})
+
+test('verified 回执阶段状态非 verified → needs_review', async () => {
+  const { worker, ledgerCalls } = makeMocks({
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => (a.event_type === 'verified' ? resultReceipt(a, { task: { status: 'saved_unverified' } }) : resultReceipt(a)),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(ledgerCalls.some((e) => e.status === 'verified'), false)
+})
+
+test('readBack 返回 null → needs_review，绝不标 verified', async () => {
+  const { worker, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => null,
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(ledgerCalls.some((e) => e.status === 'verified'), false)
+})
+
+test('readBack bridge_ok 非 true → needs_review，绝不标 verified', async () => {
+  const { worker, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => ({ bridge_ok: 'yes', irs_grn_no: 'GRN-MOCK-1' }),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(ledgerCalls.some((e) => e.status === 'verified'), false)
+})
+
+test('readBack 缺 GRN 号与证据来源 → needs_review，绝不标 verified', async () => {
+  const { worker, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => ({ bridge_ok: true }),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(ledgerCalls.some((e) => e.status === 'verified'), false)
+})
+
+// —— 三个校验函数的直接单元断言 ——
+function makeItem() {
+  return validateEnvelope(makeEnvelope())
+}
+
+test('verifyClaimReceipt：合法回执通过，返回 rejected=false', () => {
+  const item = makeItem()
+  assert.deepEqual(verifyClaimReceipt(claimReceipt(TASK_ID, item.payload_sha256), item), { rejected: false })
+})
+
+test('verifyResultReceipt：合法回执通过，返回 rejected=false', () => {
+  const item = makeItem()
+  const res = resultReceipt({ event_type: 'verified', task_id: item.task_id, receipt_event_id: item.receipt_event_id, payload_sha256: item.payload_sha256 })
+  assert.deepEqual(verifyResultReceipt(res, item, 'verified'), { rejected: false })
+})
+
+test('verifyResultReceipt：拒绝回执透传 code/mismatches', () => {
+  const item = makeItem()
+  const r = verifyResultReceipt({ rejected: true, code: 'GR_EVIDENCE_MISMATCH', mismatches: [{ field: 'irs_grn_no' }] }, item, 'verified')
+  assert.deepEqual(r, { rejected: true, code: 'GR_EVIDENCE_MISMATCH', mismatches: [{ field: 'irs_grn_no' }] })
+})
+
+test('verifyResultReceipt：阶段状态不符抛 GR_RPC_STATE_MISMATCH', () => {
+  const item = makeItem()
+  const res = resultReceipt({ event_type: 'verified', task_id: item.task_id, receipt_event_id: item.receipt_event_id, payload_sha256: item.payload_sha256 })
+  res.task.status = 'saved_unverified'
+  assert.throws(() => verifyResultReceipt(res, item, 'verified'), (e) => e.code === 'GR_RPC_STATE_MISMATCH')
+})
+
+test('verifyReadBackEvidence：合法证据通过', () => {
+  assert.equal(verifyReadBackEvidence({ bridge_ok: true, irs_grn_no: 'GRN-1' }).irs_grn_no, 'GRN-1')
+  assert.equal(verifyReadBackEvidence({ bridge_ok: true, source: 'screenshot.png' }).source, 'screenshot.png')
+})
+
+test('verifyReadBackEvidence：null / bridge_ok 非 true / 缺证据 均抛错', () => {
+  assert.throws(() => verifyReadBackEvidence(null), (e) => e.code === 'GR_READBACK_EMPTY')
+  assert.throws(() => verifyReadBackEvidence({ bridge_ok: false, irs_grn_no: 'GRN-1' }), (e) => e.code === 'GR_READBACK_BRIDGE')
+  assert.throws(() => verifyReadBackEvidence({ bridge_ok: true }), (e) => e.code === 'GR_READBACK_EVIDENCE')
 })

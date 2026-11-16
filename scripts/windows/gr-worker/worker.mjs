@@ -19,7 +19,7 @@
 import { readFileSync, existsSync, readdirSync, renameSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createWorker, WorkerError } from './worker-core.mjs'
+import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
 import { createPadAdapter } from './pad-adapter.mjs'
 import { createLedger } from './ledger.mjs'
 
@@ -201,7 +201,7 @@ async function main() {
   }
 
   if (args.once || !args.loop) {
-    console.log(JSON.stringify({ ok: true, ...(await runOnce()) }, null, 2))
+    console.log(JSON.stringify({ ok: true, worker_version: WORKER_VERSION, ...(await runOnce()) }, null, 2))
     return
   }
   // 常驻轮询

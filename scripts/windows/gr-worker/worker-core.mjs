@@ -28,6 +28,9 @@ import { canonicalTaskPayloadFromPayload } from '../../../web/src/lib/core/recei
 
 export const sha256Hex = (s) => createHash('sha256').update(String(s)).digest('hex')
 
+// Worker 版本（每次安全修复递增；部署后自查 / verify-deploy.ps1 用它确认跑的是哪一版）
+export const WORKER_VERSION = '3'
+
 // 七阶段（只用于账本/日志标记；数据库状态由 tj_gr_task_* 权威维护）
 export const PHASE = Object.freeze({
   DELIVERY: 'delivery',
@@ -151,6 +154,91 @@ export function reconcileDraft(payload, draft) {
   return { ok: mismatches.length === 0, mismatches }
 }
 
+function isReceiptObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+}
+
+/**
+ * 校验 claim 回执：HTTP 200 之外，还必须确认 DB 已原子领取到「当前」这份任务。
+ * 任何 null/空响应/身份串位/SHA 不符/阶段状态不对 → 抛 WorkerError（绝不推进到保存）。
+ * 返回 { rejected: boolean, code?: string }。
+ */
+export function verifyClaimReceipt(claim, item) {
+  if (!isReceiptObject(claim)) {
+    throw new WorkerError('GR_RPC_EMPTY', 'claim RPC 返回空/非对象回执，无法确认已领取')
+  }
+  if (claim.rejected === true) {
+    return { rejected: true, code: claim.code }
+  }
+  if (claim.id !== item.task_id) {
+    throw new WorkerError('GR_RPC_TASK_MISMATCH', `claim 回执 task_id 不符（期望 ${item.task_id}，实际 ${claim.id}）`)
+  }
+  if (claim.receipt_event_id !== item.receipt_event_id) {
+    throw new WorkerError('GR_RPC_EVENT_MISMATCH', `claim 回执 receipt_event_id 不符（期望 ${item.receipt_event_id}，实际 ${claim.receipt_event_id}）`)
+  }
+  if (claim.payload_sha256 !== item.payload_sha256) {
+    throw new WorkerError('GR_RPC_SHA_MISMATCH', 'claim 回执 payload_sha256 不符')
+  }
+  if (claim.status !== 'claimed') {
+    throw new WorkerError('GR_RPC_STATE_MISMATCH', `claim 回执阶段状态异常（期望 claimed，实际 ${claim.status}）`)
+  }
+  return { rejected: false }
+}
+
+/**
+ * 校验 task_result 回执：必须带明确业务接受（rejected===false）+ 完整 task 对象，
+ * 且 task 的 id / 事件身份 / SHA / 阶段状态逐项与当前任务一致。
+ * 任何缺失或不一致 → 抛 WorkerError（fail-closed）。
+ * 返回 { rejected: boolean, code?: string, mismatches?: any }。
+ */
+export function verifyResultReceipt(res, item, expectedStatus) {
+  if (!isReceiptObject(res)) {
+    throw new WorkerError('GR_RPC_EMPTY', 'result RPC 返回空/非对象回执')
+  }
+  if (res.rejected === true) {
+    return { rejected: true, code: res.code, mismatches: res.mismatches }
+  }
+  if (res.rejected !== false) {
+    throw new WorkerError('GR_RPC_EMPTY', 'result RPC 缺少明确业务回执（rejected 非 false）')
+  }
+  const task = res.task
+  if (!isReceiptObject(task)) {
+    throw new WorkerError('GR_RPC_EMPTY', 'result RPC 缺少 task 回执对象')
+  }
+  if (task.id !== item.task_id) {
+    throw new WorkerError('GR_RPC_TASK_MISMATCH', `result 回执 task_id 不符（期望 ${item.task_id}，实际 ${task.id}）`)
+  }
+  if (task.receipt_event_id !== item.receipt_event_id) {
+    throw new WorkerError('GR_RPC_EVENT_MISMATCH', `result 回执 receipt_event_id 不符（期望 ${item.receipt_event_id}，实际 ${task.receipt_event_id}）`)
+  }
+  if (task.payload_sha256 !== item.payload_sha256) {
+    throw new WorkerError('GR_RPC_SHA_MISMATCH', 'result 回执 payload_sha256 不符')
+  }
+  if (task.status !== expectedStatus) {
+    throw new WorkerError('GR_RPC_STATE_MISMATCH', `result 回执阶段状态异常（期望 ${expectedStatus}，实际 ${task.status}）`)
+  }
+  return { rejected: false }
+}
+
+/**
+ * 校验独立回查证据的完整性：bridge_ok 必须是 JSON boolean true，且必须有真实 GRN 号或
+ * 证据来源。缺一即抛错（绝不据此回报 verified）。
+ */
+export function verifyReadBackEvidence(readback) {
+  if (!isReceiptObject(readback)) {
+    throw new WorkerError('GR_READBACK_EMPTY', 'readBack 返回空/非对象证据')
+  }
+  if (readback.bridge_ok !== true) {
+    throw new WorkerError('GR_READBACK_BRIDGE', 'readBack bridge_ok 非 true，无独立回查证据')
+  }
+  const grn = String(readback.irs_grn_no ?? '').trim()
+  const ref = String(readback.evidence_ref ?? readback.source ?? '').trim()
+  if (!grn && !ref) {
+    throw new WorkerError('GR_READBACK_EVIDENCE', 'readBack 缺少真实 GRN 号或证据来源')
+  }
+  return readback
+}
+
 /**
  * 创建 worker。依赖全部注入，测试用 mock 即可证明七步顺序、重复/SHA 阻断、PAD 未就绪不 claim。
  * @param {{
@@ -239,18 +327,19 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     // —— 2) claim（原子领取，lease 5 分钟）——
     let claim
     try {
-      claim = await rpc.claim(item.task_id)
+      claim = verifyClaimReceipt(await rpc.claim(item.task_id), item)
     } catch (e) {
       const code = e?.code || 'GR_RPC_ERROR'
-      if (code === 'GR_RPC_TIMEOUT' || code === 'GR_RPC_AUTH') {
+      if (code === 'GR_RPC_TIMEOUT' || code === 'GR_RPC_AUTH' || code === 'GR_RPC_EMPTY') {
+        // 领取结果不明（超时/断线/空回执）→ 非终态，可安全重试（claim 在 DB 原子，重试不会重复过账）
         await record(item, PHASE.CLAIM, 'claim_rpc_error', false, { code, error: e?.message })
         return { task_id: item.task_id, phase: PHASE.CLAIM, status: 'claim_rpc_error', terminal: false, ok: false, code, error: e?.message }
       }
-      // DB 抛业务错误（GR_STATE/GR_NOT_FOUND/GR_FORBIDDEN…）→ 终态 claim_rejected
+      // DB 业务错误（GR_STATE/GR_NOT_FOUND/GR_FORBIDDEN…）或回执身份/SHA 串位 → 终态 claim_rejected（fail-closed）
       await record(item, PHASE.CLAIM, 'claim_rejected', true, { code, error: e?.message })
       return { task_id: item.task_id, phase: PHASE.CLAIM, status: 'claim_rejected', terminal: true, ok: false, code }
     }
-    if (claim?.rejected) {
+    if (claim.rejected) {
       const code = claim.code
       if (code === 'GR_TASK_LEASED') {
         await record(item, PHASE.CLAIM, 'claim_leased', false, { code })
@@ -283,13 +372,17 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     // —— 4) save_intent：持久化不可逆 Save Intent（必须先于实际保存）——
     let saveAttempted
     try {
-      saveAttempted = await rpc.result(resultPayload(item, 'save_attempted', `cb-save-${item.task_id}`, { bridge_ok: true }))
+      saveAttempted = verifyResultReceipt(
+        await rpc.result(resultPayload(item, 'save_attempted', `cb-save-${item.task_id}`, { bridge_ok: true })),
+        item,
+        'save_attempted',
+      )
     } catch (e) {
       await reportNeedsReview(item, `save_attempted 回报失败：${e?.message}`)
       await record(item, PHASE.SAVE_INTENT, 'needs_review', true, { code: e?.code, error: e?.message })
       return { task_id: item.task_id, phase: PHASE.SAVE_INTENT, status: 'needs_review', terminal: true, ok: false, code: e?.code, error: e?.message }
     }
-    if (saveAttempted?.rejected) {
+    if (saveAttempted.rejected) {
       await record(item, PHASE.SAVE_INTENT, 'needs_review', true, { code: saveAttempted.code })
       return { task_id: item.task_id, phase: PHASE.SAVE_INTENT, status: 'needs_review', terminal: true, ok: false, code: saveAttempted.code }
     }
@@ -314,13 +407,17 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     // —— 6) saved：回报保存成功状态（saved_unverified）——
     let saved
     try {
-      saved = await rpc.result(resultPayload(item, 'saved', `cb-saved-${item.task_id}`, { bridge_ok: true }))
+      saved = verifyResultReceipt(
+        await rpc.result(resultPayload(item, 'saved', `cb-saved-${item.task_id}`, { bridge_ok: true })),
+        item,
+        'saved_unverified',
+      )
     } catch (e) {
       await reportNeedsReview(item, `saved 回报失败：${e?.message}`)
       await record(item, PHASE.SAVED, 'needs_review', true, { error: e?.message })
       return { task_id: item.task_id, phase: PHASE.SAVED, status: 'needs_review', terminal: true, ok: false, error: e?.message }
     }
-    if (saved?.rejected) {
+    if (saved.rejected) {
       await reportNeedsReview(item, `saved 被拒：${saved.code}`)
       await record(item, PHASE.SAVED, 'needs_review', true, { code: saved.code })
       return { task_id: item.task_id, phase: PHASE.SAVED, status: 'needs_review', terminal: true, ok: false, code: saved.code }
@@ -330,7 +427,7 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     // —— 7) verified：独立回查 + 回报 verified（终态）——
     let readback
     try {
-      readback = await pad.readBack(item.payload)
+      readback = verifyReadBackEvidence(await pad.readBack(item.payload))
     } catch (e) {
       await reportNeedsReview(item, `独立回查失败：${e?.message}`)
       await record(item, PHASE.VERIFIED, 'needs_review', true, { error: e?.message })
@@ -338,13 +435,17 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     }
     let verified
     try {
-      verified = await rpc.result(resultPayload(item, 'verified', `cb-verified-${item.task_id}`, readback))
+      verified = verifyResultReceipt(
+        await rpc.result(resultPayload(item, 'verified', `cb-verified-${item.task_id}`, readback)),
+        item,
+        'verified',
+      )
     } catch (e) {
       await reportNeedsReview(item, `verified 回报失败：${e?.message}`)
       await record(item, PHASE.VERIFIED, 'needs_review', true, { error: e?.message })
       return { task_id: item.task_id, phase: PHASE.VERIFIED, status: 'needs_review', terminal: true, ok: false, error: e?.message }
     }
-    if (verified?.rejected) {
+    if (verified.rejected) {
       await record(item, PHASE.VERIFIED, 'needs_review', true, { code: verified.code, mismatches: verified.mismatches })
       return { task_id: item.task_id, phase: PHASE.VERIFIED, status: 'needs_review', terminal: true, ok: false, code: verified.code, mismatches: verified.mismatches }
     }
