@@ -63,3 +63,9 @@
 - Stage28B（5ddeaa2）：安全修复六类——JSONL 账本状态机（latest-wins+SHA+terminal）、七步状态机、Save Intent 顺序、RPC 超时/401 保护、PAD isReady 就绪区分 isConnected、allowReal 门控；229 测试通过。
 - Stage28C（ea66155）：RPC 回执验证修复——Claim/save_attempted/saved/verified 返回 null/空时原本误判继续、最终误标 verified；新增 verifyClaimReceipt/verifyResultReceipt/verifyReadBackEvidence 三校验函数四路集成，身份/事件/SHA/阶段状态逐项核对、空回执 fail-closed；WORKER_VERSION=3；251 测试（+22 回归）。
 - Stage29（5e5a1e0）：PAD 集成交接——STAGE29_PAD_HANDOFF.md（三接口合同 + readBack 证据全字段 + 普通/合并收货真实样本含真实 SHA + 部署协议）+ Worker V3 ZIP 交付 + 已发用户 Telegram。pad-adapter 仍为占位（isReady 恒 false、抛 PAD_NOT_CONNECTED），未声称已连 PAD。
+
+## 2026-11-17 07:02 — Stage29FG QA 合成数据与授权 Bridge 修复隔离交付
+
+- 已完成本轮授权的合成 Preview seed、原始草稿读回与合同校验；既有数据隔离及幂等重放结果见交接引用的程序证据。独立复核裁定只可作离线夹具，不可真实 Queue/PAD；当前桥拒绝 GR Queue 写入，未创建 live Task/outbox，未执行 IRS 保存。隔离证据包已发 Telegram，下载回读 SHA 匹配，回执在本轮私有产物目录；未 commit/push/部署。
+- 只读复核远端 Bridge、启动日志、路径及定时任务定义；准备仅添加 GR Pending 白名单的一行补丁和精确原件回滚副本，离线边界检查通过。实时 Worker/PAD 隔离尚不可证实，运行端未改动，未重发任务或重跑全套测试；证据和批准清单见本轮交接。
+- 用户明确批准部署后，已通过受控原生命令核验实际进程与计划任务、仅修改白名单一行并保持原交互会话重启桥。原 QA 字节一次交付隔离子目录，远端原件/备份/任务 SHA 与数据库无 Claim/Callback 均读回核对；最终机械证据见 authorized-bridge-result.json。未新增业务单据或任务，未跑全套测试，未执行 IRS 保存。

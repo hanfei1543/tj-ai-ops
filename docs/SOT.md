@@ -1,16 +1,17 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-17 05:39
+> 最后归档: 2026-11-17 07:02
 
 ## 1 当前焦点与下一步
-- **接续锚点**：读 `docs/handoffs/STAGE29_PAD_HANDOFF.md`，等 ChatGPT 据此实现 PAD 三接口（saveEntry/commitSave/readBack）。
-- **当前焦点**：Stage28C RPC 回执验证修复已交付（ea66155，251 测试全绿）；Stage29 PAD 交接文档 + Worker V3 ZIP 已交付并发送用户 Telegram。
-- **下一步**：① 等 ChatGPT 依据交接文档实现 PAD 三接口、把 pad-adapter.mjs 的 isReady() 改为真实就绪探测 ② 真实验证前保持 TJ_GR_ALLOW_REAL=false + mock_only=true ③ 用户授权后才转 mode=real。
-- **已排除/勿重试**：不建新 PO/GRN、不重存历史 GRN、不改生产 main/public、不接真实 IRS Save/Post、TJ_GR_ALLOW_REAL 保持 false、不推 main、不 push（未授权）、不重新打包 ZIP 成不兼容版本、不再重构 GR Worker。
-- **对外简报**：收货 Worker 的 RPC 回执验证修好了（251 项测试通过），PAD 接入资料和 V3 交付包已发你 Telegram，接下来等 ChatGPT 照着资料把 PAD 三接口接上。
+- **接续锚点**：读 `docs/handoffs/stage29fg-qa-delivery.md` 及私有 `authorized-bridge-result.json`，先查回已交付的隔离原件，不重复部署、重启或投递。
+- **当前焦点**：用户批准后已仅补 GR Pending 白名单并在原 Windows 会话精确重启 Bridge；原 QA 文件已通过 Bridge 写入隔离子目录并逐字节读回匹配，Windows 原件备份已验证。未启动 Worker/PAD、未执行 IRS 保存。
+- **下一步**：① 先读最终证据并确认已有隔离文件 ② 真实映射与业务批准尚缺，保持 NEEDS_REVIEW_IRS_MAPPING ③ 仅在另有明确范围与禁保存硬闸后讨论 PAD 未保存录入，不把本次收件当业务入库。
+- **已排除/勿重试**：不重复建 QA 单、不伪造审批或 IRS PO、不借 PO Queue 绕过、不将隔离文件移到 Pending 顶层、不把 mock 当禁保存硬闸、不改生产 main/public、不接 IRS Save/Yes/Post、不启动 Worker/PAD；本次仅按档三本地提交 SOT 与交接，不 push/部署其他内容。
+- **对外简报**：电脑收件接口已修好，原测试文件已安全送到隔离目录并核对一致；没有启动入货流程，也没有保存真实库存。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/stage29-pad-task-handoff.md
+- REQUIRED: docs/handoffs/stage29fg-qa-delivery.md
+- 参考: docs/handoffs/stage29-pad-task-handoff.md
 - 参考: docs/handoffs/STAGE29_PAD_HANDOFF.md
 
 ## 3 未归档缓冲池
