@@ -1,17 +1,17 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-13 08:40
+> 最后归档: 2026-11-17 05:39
 
 ## 1 当前焦点与下一步
-- **接续锚点**：GR 交接包已交付 Windows Stage16（Telegram tj-gr-handoff.zip，44KB）；等 Windows 适配器离线对接反馈 + 等用户授权发布托管 Preview（发布前无需代码改动）。
-- **当前焦点**：① 统一收货两遍审查通过、B1 卡死已修（3b04aa4 + 6d02d60）、浏览器实测通过登录保护/收货列表/详情/审批放行/普通表单、191 测试 + PGlite smoke 全绿、构建通过。② 完成 GR 交接包只读导出：4 场景真实任务样本 + 完整 Task Schema + SHA-256 canonical 规则 + PowerShell 交叉校验 + task_claim/task_result 请求响应（基于 e417a84 git archive 快照生成，未改任何仓库/未部署/未启用生产）。
-- **下一步**：① 等 Windows Stage16 适配器反馈 ② 等用户授权发布托管 Preview ③ 合并收货表单浏览器端到端补测（SQL §9c + 单测已覆盖来源展开/合成行拒绝）④ 交付报告 + 迁移差异/rollback 清单。
-- **已排除/勿重试**：不执行 public migration、不推 main、不部署生产、不解除 GR/Combined/Add Item 三项冻结、不接真实 Windows/Queue/IRS；不把合成 mock verified 当真实 IRS；不回 PAD Stage 12 排障；不恢复员工前台 Excel 下载按钮；交接包导出只读、不启用生产。
-- **对外简报**：统一收货审查过了、放行 bug 修好、网页实测走通；收货交接包已打包给 Windows 端照着对接口，预览版发布还等你点头。
+- **接续锚点**：读 `docs/handoffs/STAGE29_PAD_HANDOFF.md`，等 ChatGPT 据此实现 PAD 三接口（saveEntry/commitSave/readBack）。
+- **当前焦点**：Stage28C RPC 回执验证修复已交付（ea66155，251 测试全绿）；Stage29 PAD 交接文档 + Worker V3 ZIP 已交付并发送用户 Telegram。
+- **下一步**：① 等 ChatGPT 依据交接文档实现 PAD 三接口、把 pad-adapter.mjs 的 isReady() 改为真实就绪探测 ② 真实验证前保持 TJ_GR_ALLOW_REAL=false + mock_only=true ③ 用户授权后才转 mode=real。
+- **已排除/勿重试**：不建新 PO/GRN、不重存历史 GRN、不改生产 main/public、不接真实 IRS Save/Post、TJ_GR_ALLOW_REAL 保持 false、不推 main、不 push（未授权）、不重新打包 ZIP 成不兼容版本、不再重构 GR Worker。
+- **对外简报**：收货 Worker 的 RPC 回执验证修好了（251 项测试通过），PAD 接入资料和 V3 交付包已发你 Telegram，接下来等 ChatGPT 照着资料把 PAD 三接口接上。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/combined-po-prelaunch.md
-- 旧 IRS POS 暂停任务：docs/handoffs/stock-setup.md，原批准边界不扩大。
+- REQUIRED: docs/handoffs/stage29-pad-task-handoff.md
+- 参考: docs/handoffs/STAGE29_PAD_HANDOFF.md
 
 ## 3 未归档缓冲池
 

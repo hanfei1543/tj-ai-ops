@@ -56,3 +56,10 @@
 - [机器铁证] terminal: cp /tmp/gr-extract/extract-gr-samples.mjs /tmp/gr-export/scripts/extract-gr-s...
 - [机器铁证] terminal: cd /tmp/gr-export && npm test > /tmp/tj-gr-handoff/evidence/test-run.log 2>&1...
 - [机器铁证] terminal: cd /tmp/tj-gr-handoff && echo "=== 最终文件清单 ===" && find . -type f | sort && ec...
+
+## 2026-11-17 05:39 — Stage28 Worker 安全修复 + Stage29 PAD 集成交接（档三）
+
+- Stage28A（b500de0）：Website→Windows Bridge 集成 + canonical COLLATE 修复；Preview Task Dispatcher + Windows GR Worker（五阶段）+ bridge.js GR_Queue\Pending 白名单；19 条测试。
+- Stage28B（5ddeaa2）：安全修复六类——JSONL 账本状态机（latest-wins+SHA+terminal）、七步状态机、Save Intent 顺序、RPC 超时/401 保护、PAD isReady 就绪区分 isConnected、allowReal 门控；229 测试通过。
+- Stage28C（ea66155）：RPC 回执验证修复——Claim/save_attempted/saved/verified 返回 null/空时原本误判继续、最终误标 verified；新增 verifyClaimReceipt/verifyResultReceipt/verifyReadBackEvidence 三校验函数四路集成，身份/事件/SHA/阶段状态逐项核对、空回执 fail-closed；WORKER_VERSION=3；251 测试（+22 回归）。
+- Stage29（5e5a1e0）：PAD 集成交接——STAGE29_PAD_HANDOFF.md（三接口合同 + readBack 证据全字段 + 普通/合并收货真实样本含真实 SHA + 部署协议）+ Worker V3 ZIP 交付 + 已发用户 Telegram。pad-adapter 仍为占位（isReady 恒 false、抛 PAD_NOT_CONNECTED），未声称已连 PAD。
