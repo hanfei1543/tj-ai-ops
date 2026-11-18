@@ -69,3 +69,9 @@
 - 已完成本轮授权的合成 Preview seed、原始草稿读回与合同校验；既有数据隔离及幂等重放结果见交接引用的程序证据。独立复核裁定只可作离线夹具，不可真实 Queue/PAD；当前桥拒绝 GR Queue 写入，未创建 live Task/outbox，未执行 IRS 保存。隔离证据包已发 Telegram，下载回读 SHA 匹配，回执在本轮私有产物目录；未 commit/push/部署。
 - 只读复核远端 Bridge、启动日志、路径及定时任务定义；准备仅添加 GR Pending 白名单的一行补丁和精确原件回滚副本，离线边界检查通过。实时 Worker/PAD 隔离尚不可证实，运行端未改动，未重发任务或重跑全套测试；证据和批准清单见本轮交接。
 - 用户明确批准部署后，已通过受控原生命令核验实际进程与计划任务、仅修改白名单一行并保持原交互会话重启桥。原 QA 字节一次交付隔离子目录，远端原件/备份/任务 SHA 与数据库无 Claim/Callback 均读回核对；最终机械证据见 authorized-bridge-result.json。未新增业务单据或任务，未跑全套测试，未执行 IRS 保存。
+
+## 2026-11-18 04:35 — Stage29F真实IRS未保存录入交付与Stage29G保存前准备
+
+- Stage29F 真实 IRS 未保存录入：只读 SQL 选定 PO26000784（历史 GRN=0 行），生成 9 个已验证 selector 的 PAD 原生 TXT，静态审核通过（IF/END 20/20、无 Save/F8/Post/commitSave/CALL Main），打包 ZIP 经桥交付隔离目录并读回 SHA 一致。
+- [待核实] Qty 单元格与真正 GR Date selector 未捕获，三处写入动作（Qty/Invoice/GR Date）均未实机验证；之前确认的 binding=true 是 Mock Excel→变量，非真实 IRS UI 写入。
+- Stage29G 保存前准备离线完成（13 测试通过）：Save Intent 持久化、不确定结果禁重复提交、receipt_event_id 去重、独立 GRN 回查设计（GoodReceiveHDR/DTL 真实列名）。
