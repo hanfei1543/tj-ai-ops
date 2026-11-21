@@ -166,3 +166,48 @@ test('READ_FILE_ALLOW 仅含 C:\\irs 三个文件（不放整个 C:\\irs）', ()
     'C:\\irs\\start.bat',
   ]);
 });
+
+// ---- noJunctionUpTo（防 junction，但不要求祖先在 allowList）----
+test('noJunctionUpTo: 已存在目录非 junction 放行', () => {
+  const { allow } = mkTmp();
+  assert.strictEqual(bridge.noJunctionUpTo(path.join(allow, 'sub', 'f.txt')), true);
+});
+test('noJunctionUpTo: junction 目录拒绝', () => {
+  const { allow, outside } = mkTmp();
+  const junc = path.join(allow, 'junc');
+  fs.symlinkSync(outside, junc, 'junction');
+  assert.strictEqual(bridge.noJunctionUpTo(path.join(junc, 'f.txt')), false);
+});
+test('noJunctionUpTo: 未创建目录往上找已存在非 junction 放行（Outbox 首写场景）', () => {
+  const { allow } = mkTmp();
+  assert.strictEqual(bridge.noJunctionUpTo(path.join(allow, 'notyet', 'deeper', 'f.txt')), true);
+});
+
+// ---- 端到端 write 流程模拟（lexicalIn + noJunctionUpTo + mkdir + writeFileAtomic）----
+function simulateWrite(wp, allowList) {
+  if (!bridge.lexicalIn(wp, allowList)) return { ok: false, error: 'path not in whitelist' };
+  if (!bridge.noJunctionUpTo(path.dirname(wp))) return { ok: false, error: 'path not in whitelist' };
+  fs.mkdirSync(path.dirname(wp), { recursive: true });
+  bridge.writeFileAtomic(wp, Buffer.from('data'));
+  return { ok: true };
+}
+test('端到端: 新目录（未创建）写成功（Outbox 首写场景）', () => {
+  const { allow } = mkTmp();
+  const sub2 = path.join(allow, 'newoutbox', 'sub');
+  const r = simulateWrite(path.join(sub2, 'f.txt'), [allow]);
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(fs.readFileSync(path.join(sub2, 'f.txt'), 'utf8'), 'data');
+});
+test('端到端: junction 穿越写拒绝', () => {
+  const { allow, outside } = mkTmp();
+  const junc = path.join(allow, 'junc');
+  fs.symlinkSync(outside, junc, 'junction');
+  const r = simulateWrite(path.join(junc, 'evil.txt'), [allow]);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(fs.existsSync(path.join(outside, 'evil.txt')), false, '不应写到外部');
+});
+test('端到端: .. 逃逸写拒绝', () => {
+  const { allow } = mkTmp();
+  const r = simulateWrite(path.join(allow, '..', 'outside', 'evil.txt'), [allow]);
+  assert.strictEqual(r.ok, false);
+});

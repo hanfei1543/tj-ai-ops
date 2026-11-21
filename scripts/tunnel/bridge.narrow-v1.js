@@ -14,6 +14,7 @@ const http = require('http');
 const { exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const PORT = process.env.BRIDGE_PORT || 9000; // 隔离端口演练可经 BRIDGE_PORT 覆盖；生产默认 9000
 const LOG = 'C:\\irs\\bridge.log';
@@ -69,6 +70,11 @@ const ARGS_ALLOW = [
   // 窗口管理
   'focus-window', 'resize-window', 'move-window', 'minimize', 'maximize', 'restore', 'close-app', 'wait',
 ];
+
+// 受控部署通道（档二最小执行入口）：仅允许部署 C:\TJ_STAGE29 下的新 bridge 到 C:\irs\bridge.js。
+// deploy-bridge.ps1 路径固定 + SHA256 固定，参数只允许 -NewBridge（须在 C:\TJ_STAGE29）+ -Port 9000。
+const DEPLOY_SCRIPT = 'C:\\TJ_STAGE29\\deploy-bridge.ps1';
+const DEPLOY_SCRIPT_SHA256 = '67a14b185b1290655e5cc8e918d83082be808e5b68f38aa52d9d41b1d7e870ea';
 
 // ---- realpath 判定（防 Junction / 符号链接 / 8.3 短路径 / \\?\ 前缀穿越白名单）。----
 function realpathOrNull(p) {
@@ -129,6 +135,20 @@ function writeFileAtomic(target, buf) {
     if (owned) { try { fs.unlinkSync(wtmp); } catch (_) {} }
   }
 }
+// 从 target 往上找第一个「已存在」目录，校验其 realpath == 词法路径（无 Junction/符号链接劫持）。
+// 不要求它在 allowList 内（lexicalIn 已保证词法在 allowList）；只防已存在目录被 junction 引到别处。
+function noJunctionUpTo(target) {
+  let p = path.resolve(target);
+  for (;;) {
+    const rp = realpathOrNull(p);
+    if (rp != null) {
+      return normalizeRealPath(rp) === normalizeRealPath(p);
+    }
+    const parent = path.dirname(p);
+    if (parent === p) return false;
+    p = parent;
+  }
+}
 function allowArgsSubcommand(sub) {
   return ARGS_ALLOW.indexOf(String(sub || '').toLowerCase()) >= 0;
 }
@@ -159,9 +179,9 @@ function createServer() {
           reply(res, { ok: false, error: 'path not in whitelist' });
           return;
         }
-        // 2) 已存在祖先 realpath 校验（无副作用）：防 Junction/符号链接引到白名单外。
-        if (!realInUpTo(path.dirname(wp), WRITE_ALLOW)) {
-          log('WRITE DENY (realpath) ' + wp);
+        // 2) 已存在祖先 realpath == 词法（无副作用）：防 Junction/符号链接劫持。
+        if (!noJunctionUpTo(path.dirname(wp))) {
+          log('WRITE DENY (junction) ' + wp);
           reply(res, { ok: false, error: 'path not in whitelist' });
           return;
         }
@@ -209,6 +229,35 @@ function createServer() {
         return;
       }
 
+      // 受控部署通道：args ["deploy", <C:\TJ_STAGE29 下的新 bridge 路径>]
+      if (cmd.args && Array.isArray(cmd.args) && String(cmd.args[0] || '').toLowerCase() === 'deploy') {
+        var newBridge = cmd.args[1];
+        if (!newBridge || cmd.args.length > 2) {
+          reply(res, { ok: false, error: 'deploy: exactly one new-bridge path required' });
+          return;
+        }
+        if (!realIn(newBridge, ['C:\\TJ_STAGE29'])) {
+          log('DEPLOY DENY ' + newBridge);
+          reply(res, { ok: false, error: 'deploy: new bridge path not allowed' });
+          return;
+        }
+        var dpsSha = null;
+        try { dpsSha = crypto.createHash('sha256').update(fs.readFileSync(DEPLOY_SCRIPT)).digest('hex'); } catch (e) {}
+        if (dpsSha !== DEPLOY_SCRIPT_SHA256) {
+          log('DEPLOY DENY script hash mismatch');
+          reply(res, { ok: false, error: 'deploy: deploy-bridge.ps1 hash mismatch' });
+          return;
+        }
+        var psExe = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+        var dc = '\"' + psExe + '\" -NoProfile -ExecutionPolicy Bypass -File \"' + DEPLOY_SCRIPT + '\" -NewBridge \"' + newBridge + '\" -Port 9000';
+        log('DEPLOY ' + dc);
+        exec(dc, { timeout: 120000, maxBuffer: 200 * 1024 * 1024, windowsHide: true }, function (err, stdout, stderr) {
+          reply(res, { ok: !err, code: err ? (err.code || 1) : 0, out: stdout, err: stderr });
+          log('DEPLOY DONE code=' + (err ? err.code : 0));
+        });
+        return;
+      }
+
       if (cmd.args && Array.isArray(cmd.args)) {
         var sub = String(cmd.args[0] || '').toLowerCase();
         if (!allowArgsSubcommand(sub)) {
@@ -242,6 +291,7 @@ module.exports = {
   realIn,
   lexicalIn,
   realInUpTo,
+  noJunctionUpTo,
   writeFileAtomic,
   allowArgsSubcommand,
   createServer,
