@@ -100,3 +100,10 @@
 - [待核实] 2026-11-21 numpad 纠正：Qty 编辑是独立弹窗 frmNumpad→txtNumber1（非网格 in-place 编辑），V4 成功路径保留；已改 docs/irs-pos-ui.md + windows-tunnel-bridge 技能。
 - 2026-11-21 首笔真实 GRN 授权推进：用户选 B（保持生产 bridge）+ 授权单笔受控 Save（PO26000784/4000-C17/A01×1+VSL500-B×3=57.56/TEST-INV-784/22-Nov）；业务日期重启登录后 16→22/Nov；发现 SQL 只读通道断（bridge 禁 launch）；用户选方案 A（修 bridge 增受控 SQL 入口 + 一次性部署）。未 Save、未部署修复版。
 - 2026-11-22 方案 A 部署完成：bridge 受控 SQL 入口（pre_save/post_readback）已部署 DEPLOY_OK；.ps1 改纯 ASCII 消除 PowerShell5.1 编码乱码（首次部署发现中文注释被 ANSI 拆坏致解析错误）；SQL pre_save 查回 PO26000784（supplier 4000/C17、A01 剩1、VSL500-B 剩3、历史 GRN 0）；回归全过（post_readback 入口、Downloads Outbox 写恢复、PO/GR Queue 保留、launch 仍拒）。经 Agent Desktop 驱动 Run 对话框（press win+r --force + set-value + return）执行自包含部署脚本（SHA256 校验 + 备份 + 自动回滚）。
+
+## 2026-11-21 23:53 — PAD执行器切换+MANUAL_AUTHORIZED_TEST输入交付+IRS开机自启隧道自动重连安装
+
+- 方向切换：PAD 为正式 IRS 执行器（Website→Queue/Worker→PAD→IRS Save→SQL Readback→Website ACK），Agent Desktop 只留启动/观察/调试/恢复；不再逐格手点 GRN。
+- 交付 MANUAL_AUTHORIZED_TEST 输入 XLSX（Task+GR_Lines 两页，approval_state=MANUAL_AUTHORIZED_TEST + 单次 token，非 Website 冻结审批）+ Durable Save Intent（state=prepared，payload_sha256 cb59b289…）；路径 scratch/tj-manual-test/。
+- 读穿 V4 源码（294 行动作 + 16 ControlRepository）：V4 已有 F6 选 PO/`>>` 带明细/Invoice 输入/Grid 逐行读回/frmNumpad→txtNumber1 Qty；缺 txtCode/txtCompany/Save 确认 3 个 selector（Save 可用 SendKeys F8 键盘触发，无需 Save 按钮 selector）。
+- IRS 机装好开机自启+隧道自动重连（完全隐藏）：autostart-tunnel.ps1 循环检查 bridge 9000 监听 + ssh 隧道进程，缺则 Start-Process -WindowStyle Hidden 拉起；start-hidden.vbs 用 wscript 无窗启动；任务 TJ-Tunnel-Autostart（ONLOGON，Ready）。回执 C:\TJ_STAGE29\autostart-install-receipt.txt，autostart.log 已确认 START。
