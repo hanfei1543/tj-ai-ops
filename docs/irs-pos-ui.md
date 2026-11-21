@@ -79,3 +79,42 @@ LIST PRICE(txtPrice1) → SP1(txtPrice2) → SP2(txtPrice3) → SP3(txtPrice4) �
 ## 变更记录
 - 2026-11-06 skeleton snapshot 确认顶层结构；full snapshot 确认收货单字段映射。
 - 2026-11-06 实测 Item Master 字段映射（九字段 + Item No. 的 automation_id）。
+
+## 2026-11-21 真机 UI 只读探针（agent-desktop 1.2.0，经 9000 桥）
+
+### GR 窗口当前状态（未保存测试画面，只读确认，未改动）
+- 窗口标题：Goods Received Note #4000/C17（frmGoodsReceive）
+- txtCode = 4000/C17（供应商代码，aid=3542810）；txtCompany = CHIN LAI HARDWARE SDN.BHD（只读，自动带出，aid=2559568）
+- txtInvoiceNo = TEST-NO-SAVE-784（aid=6819154）
+- deInvoiceDate = Invoice Date 日期编辑器（aid=deInvoiceDate）
+- txtSubTotal = 44.96（= 1×19.76 + 2×12.60）
+- 按钮：F6(sbPOList) / F7(sbBarcode) / F11(btnCodeList) / Edit(sbEdit) / Delete(sbDelete) / View PO(cbViewPO) / Add To Favourite(sbAddToFavourite)
+- Save 按钮在 Ribbon（e160）；Delete 按钮 disabled
+
+### gridcInvoiceDTL 实际列序（2026-11-21 实测，与旧文档列序略有出入，以本行为准）
+1 No · 2 Item No. · 3 Description · 4 UOM · 5 Qty · 6 Price · 7 Discount · 8 G/R Price · 9 Amount · 10 Base Cost · 11 New Base Cost · 12 Remark · 13 PO · 14 Min. Price · 15 eInv Tax Classification(offscreen) · 16 G/R Price(EX) · 17 Amt (Tax) · 18 Taxable Amt(offscreen)
+
+### 网格单元格可复用 UIA 路径（关键：单元格 role=row，name=<列名> row <N>）
+- 每行是 [unknown name='Row N'] 容器，内含 [row name='<列> row <N>'] 单元格
+- 单元格值在 value 字段；绝大多数 cells states=readonly（DevExpress 网格显示态）
+- 可复用定位：gridcInvoiceDTL → Data Panel → Row N → 按 name='<列> row <N>' 找单元格
+- 实读（row 0 = 第一数据行）：
+  - Item No. row 0 = 1010001000004；UOM row 0 = UNIT；Qty row 0 = 2（states=focused,readonly）；Price row 0 = 12.60000；PO row 0 = PO26000784；Amount row 0 = 25.20
+  - Item No. row 1 = 1010001000002；UOM row 1 = UNIT；Qty row 1 = 1（readonly）；Price row 1 = 19.76000；PO row 1 = PO26000784；Amount row 1 = 19.76
+- 与 V4 成功结果严格一致：1010001000004=UNIT/Qty2/12.60；1010001000002=UNIT/Qty1/19.76 ✓
+
+### 数量单元格 / 弹窗 / Vendor / 日期
+- Qty 单元格显示态 states=readonly；进入编辑需 Click 单元格触发 in-place editor（V4 已验证 Qty 3→2 改通未保存）。Qty row 0 当前 focused（V4 最后编辑的单元格）。
+- Vendor 自动选择：供应商由 txtCode 输入触发 txtCompany 自动带出（只读）；无独立 Vendor 下拉弹窗，走 txtCode + F11(btnCodeList) 代码列表。
+- 数量弹窗：本探针未触发（未点击任何单元格，按要求只读）；Qty 编辑是 in-place（点击单元格→编辑态），非独立弹窗，具体编辑器类型待实机点击确认（标 BLOCKED，不猜）。
+- GR Date 控件：**表单上没有独立 GR Date/Post Date/Receipt Date 字段**。仅见 Invoice Date(deInvoiceDate)、Due Date、Business Date 按钮。收货日期非手动录入，由系统保存时自动写入（对应 SQL 的 GRH_PostDate/GRH_UpdDate），把 Invoice Date 当 GR Date 是错的。
+
+### GR Date 规则（2026-11-21 只读 SQL，25 笔历史 GRN 确认）
+- **GRH_PostDate = 收货过账日期 = 真正 GR Date**，保存时系统按 Business Date 自动写入，无表单手动字段。
+- GRH_UpdDate = 最后更新时间戳（通常比 PostDate 晚，≠收货日期）。
+- GRH_InvoiceDate = 供应商发票日期（常=PostDate 但语义不同）；GRH_PaymentDueDate 恒 null。
+- 供应商发票/DO 号在 GRH_Reference（如 INV022306 / PDO-013795 / 2611-09569）。
+- 保存后 readback 应核 GRH_PostDate，不能拿 GRH_UpdDate 或 GRH_InvoiceDate 当收货日期。
+
+## 变更记录（追加）
+- 2026-11-21 agent-desktop 1.2.0 只读探针：完整展开 gridcInvoiceDTL 18 列 + 2 行，V4 Qty/Price/UOM/ItemNo/PO 全部核对一致；确认无独立 GR Date 控件；Vendor 走 txtCode 自动带出。
