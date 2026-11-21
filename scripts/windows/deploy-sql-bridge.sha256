@@ -1,0 +1,9 @@
+# deploy-sql-bridge.ps1 部署包 SHA256 清单
+# 生成于 2026-11-21T22:52:16.495400Z
+
+deploy-sql-bridge.ps1  1038fcaa615b21cc446f2e164a07dd228e02dad9c6b0ea496b6393c6fcd4c720
+
+内嵌文件（脚本内 base64 解码后 SHA256）：
+bridge.js                    72135d5ad7a7a0301473ae47f36c6783b678aaee7f4883ed1a1291e262af00c7  (17446 bytes)
+sql-pre-save-check.ps1       6985e3b9a6fb82fe01d67b12463b211c8f8d99bc337175302a5a18d60182e36d  (7954 bytes)
+post-save-readback.ps1       a4dc7bcfe4a94ad3147c8f5e9a1ae9c9da10482ed7f4bd8c4f95a9c008cfba82  (10234 bytes)
