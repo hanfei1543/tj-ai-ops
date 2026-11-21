@@ -75,3 +75,9 @@
 - Stage29F 真实 IRS 未保存录入：只读 SQL 选定 PO26000784（历史 GRN=0 行），生成 9 个已验证 selector 的 PAD 原生 TXT，静态审核通过（IF/END 20/20、无 Save/F8/Post/commitSave/CALL Main），打包 ZIP 经桥交付隔离目录并读回 SHA 一致。
 - [待核实] Qty 单元格与真正 GR Date selector 未捕获，三处写入动作（Qty/Invoice/GR Date）均未实机验证；之前确认的 binding=true 是 Mock Excel→变量，非真实 IRS UI 写入。
 - Stage29G 保存前准备离线完成（13 测试通过）：Save Intent 持久化、不确定结果禁重复提交、receipt_event_id 去重、独立 GRN 回查设计（GoodReceiveHDR/DTL 真实列名）。
+
+## 2026-11-21 14:29 — Stage29FG 只读盘点 + Supabase 诊断 + 交付包（档三）
+
+- 只读盘点：三 worktree HEAD/分支/SHA256/未提交 diff 已核（29g-prep 3 模块 intent-store/prep-core/run-prep + 13 测试；29f stage29f-* 全套）；ChatGPT 请求「随包」single-instance-lock.mjs/qty-plan.mjs/两份 PAD 候选在本机不存在，无法合并/修复。
+- Supabase 只读诊断（PAT Management API，全 SELECT）：GR 仅在 tj_preview；tj_gr_tasks 三 CHECK 硬锁、mock_only=false 与 environment!='preview' 行数均 0；receipt_lines ordered/accepted 分离、line_sources 逐 PO posting group（tj_gr_task_scope）；冻结 SHA=tj_gr_event_hash(canonical collate C)；生产 schema_migrations 无 GR 迁移。
+- SQL Server 证据审计：GoodReceiveHDR/DTL 全列未捕获、真正 GR Date 字段未取得；PO26000784 今日剩余需重查（不沿用 11/17=0）；交付包 ZIP 已发 Telegram（13/13 测试日志 + 快照 + 证据原文）。
