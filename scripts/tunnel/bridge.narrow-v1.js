@@ -15,14 +15,16 @@ const { exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 9000;
+const PORT = process.env.BRIDGE_PORT || 9000; // 隔离端口演练可经 BRIDGE_PORT 覆盖；生产默认 9000
 const LOG = 'C:\\irs\\bridge.log';
 const AD = (process.env.APPDATA || 'C:\\Users\\Administrator\\AppData\\Roaming') + '\\npm\\agent-desktop.cmd';
 
-// ---- write 白名单：只允许写到这些目录（目录本身或其子目录）。不变（保留 GR_Queue 字符串，兼容 verify-deploy.ps1）。----
+// ---- write 白名单：只允许写到这些目录（目录本身或其子目录）。----
+// PO/GR Pending 保留（含 GR_Queue 字符串，兼容 verify-deploy.ps1）；新增 Downloads 专用 Outbox。
 const WRITE_ALLOW = [
   'C:\\Users\\Administrator\\Desktop\\operation\\PO_Queue\\Pending',
   'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\Pending',
+  'C:\\Users\\Administrator\\Downloads\\TJ-Hermes-Exchange\\Outbox',
 ];
 const MAX_WRITE_BYTES = 20 * 1024 * 1024; // 20MB 上限
 const MAX_READ_BYTES = 100 * 1024 * 1024;
@@ -89,8 +91,43 @@ function realIn(target, allowList) {
   return false;
 }
 // write 用父目录 realpath（目标文件可能尚不存在；父目录必须已存在且真实路径在白名单）。
-function realParentIn(target, allowList) {
-  return realIn(path.dirname(target), allowList);
+function lexicalIn(target, allowList) {
+  const t = normalizeRealPath(path.resolve(target));
+  for (const d of allowList) {
+    const b = normalizeRealPath(path.resolve(d));
+    if (t === b || t.startsWith(b + path.sep)) return true;
+  }
+  return false;
+}
+function realInUpTo(target, allowList) {
+  let p = path.resolve(target);
+  for (;;) {
+    if (realpathOrNull(p) != null) {
+      return realIn(p, allowList);
+    }
+    const parent = path.dirname(p);
+    if (parent === p) return false;
+    p = parent;
+  }
+}
+function writeFileAtomic(target, buf) {
+  const wtmp = target + '.part';
+  let fd = null;
+  let owned = false; // 只有自己独占创建了 .part 才在失败时清理，避免误删并发请求的 .part
+  try {
+    fd = fs.openSync(wtmp, 'wx'); // wx：已存在（含 symlink）抛 EEXIST，防覆盖/符号链接
+    owned = true;
+    try { fs.writeSync(fd, buf); } finally { fs.closeSync(fd); fd = null; }
+    const rp = realpathOrNull(wtmp);
+    if (rp == null || normalizeRealPath(rp) !== normalizeRealPath(wtmp)) {
+      throw new Error('temp path hijacked');
+    }
+    fs.renameSync(wtmp, target);
+    owned = false; // rename 成功，.part 已移走
+  } finally {
+    if (fd != null) { try { fs.closeSync(fd); } catch (_) {} }
+    if (owned) { try { fs.unlinkSync(wtmp); } catch (_) {} }
+  }
 }
 function allowArgsSubcommand(sub) {
   return ARGS_ALLOW.indexOf(String(sub || '').toLowerCase()) >= 0;
@@ -116,20 +153,26 @@ function createServer() {
       if (cmd.write && cmd.write.path) {
         var wp = path.resolve(cmd.write.path); // 归一化 .. / 重复分隔符
         var wb64 = cmd.write.b64 || '';
-        // 先创建父目录（允许白名单内合法子目录首次写入），再 realpath 校验防 Junction。
-        try { fs.mkdirSync(path.dirname(wp), { recursive: true }); }
-        catch (e) { reply(res, { ok: false, error: String(e) }); return; }
-        if (!realIn(path.dirname(wp), WRITE_ALLOW)) {
+        // 1) 词法检查（无副作用）：明显越界直接拒，不产生任何目录副作用。
+        if (!lexicalIn(wp, WRITE_ALLOW)) {
           log('WRITE DENY ' + wp);
           reply(res, { ok: false, error: 'path not in whitelist' });
           return;
         }
+        // 2) 已存在祖先 realpath 校验（无副作用）：防 Junction/符号链接引到白名单外。
+        if (!realInUpTo(path.dirname(wp), WRITE_ALLOW)) {
+          log('WRITE DENY (realpath) ' + wp);
+          reply(res, { ok: false, error: 'path not in whitelist' });
+          return;
+        }
+        // 3) mkdir 剩余子目录（此时已确认词法 + 真实路径均安全）。
+        try { fs.mkdirSync(path.dirname(wp), { recursive: true }); }
+        catch (e) { reply(res, { ok: false, error: String(e) }); return; }
+        // 4) 独占原子写。
         try {
           var wbuf = Buffer.from(wb64, 'base64');
           if (wbuf.length > MAX_WRITE_BYTES) { reply(res, { ok: false, error: 'file too large' }); return; }
-          var wtmp = wp + '.part';
-          fs.writeFileSync(wtmp, wbuf);
-          fs.renameSync(wtmp, wp); // 原子改名，避免 Queue Runner/PAD 读到未写完的文件
+          writeFileAtomic(wp, wbuf);
           log('WRITE ' + wp + ' ' + wbuf.length + 'B');
           reply(res, { ok: true, size: wbuf.length, path: wp });
         } catch (e) { reply(res, { ok: false, error: String(e) }); }
@@ -197,7 +240,9 @@ module.exports = {
   realpathOrNull,
   normalizeRealPath,
   realIn,
-  realParentIn,
+  lexicalIn,
+  realInUpTo,
+  writeFileAtomic,
   allowArgsSubcommand,
   createServer,
 };
