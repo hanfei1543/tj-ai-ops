@@ -93,3 +93,10 @@
 - 真实源码交接包经 Telegram 收到并校验：verify-handoff.mjs ok=true、19 文件 SHA 匹配；两份 PAD TXT 字节一致（99a4a082…，801386 字节）；pad-static-check 确认 has_unescaped_price_interpolation + has_unsafe_workbook_approval_gate + has_non_row0_native_selector=false + safe_to_run=false。
 - 隔离 worktree（29g-prep）三方合并：新增 single-instance-lock.mjs（独占锁 fail-closed）+ qty-plan.mjs（纯只读差异规划，非 row0→BLOCKED_REQUIRES_NATIVE_ROW_SELECTOR）+ price-pattern.mjs（价格正则 12.60→12[.]60*）；worker.mjs 接入单实例锁（启动持锁、SIGINT/SIGTERM 释放）；prep 三模块 + 13 测试原样保留未覆盖。
 - 离线测试 20/20 通过（prep 13 + 新增 lock/qty/price 7）；Windows 只读 SQL 诊断 PENDING_WINDOWS（PS1 在包内未跑，需用户确认 IRS POS 机可达 + 授权）；硬闸未越过（无 Save/Post/DB 写/部署）。
+
+## 2026-11-21 23:13 — 方案A部署完成+SQL只读通道恢复+回归全过（首笔真实GRN前置就绪）
+
+- 2026-11-21 29F/29G 代码接线完成（worktree 29g-prep 未提交，290/290 测试，父独立复跑通过）：price-pattern 转义正则 + requireFrozenReceiptAuthorization 冻结闸入 workbook 生成器；worker.mjs 接保存前闸（intent-store + preSaveDedupeAudit + createPreSaveGuard）；qty-plan 增 auditObservedRows 全行只读；post-save-readback.ps1（真实 schema GoodReceiveHDR/DTL，父已修关联列 GRD_DocNo）。真机 UIA 只读：Vendor=txtCode 自动带出、grid 18 列全行可读、row1+ 编辑 BLOCKED、GR Date=GRH_PostDate（无表单字段）。
+- [待核实] 2026-11-21 numpad 纠正：Qty 编辑是独立弹窗 frmNumpad→txtNumber1（非网格 in-place 编辑），V4 成功路径保留；已改 docs/irs-pos-ui.md + windows-tunnel-bridge 技能。
+- 2026-11-21 首笔真实 GRN 授权推进：用户选 B（保持生产 bridge）+ 授权单笔受控 Save（PO26000784/4000-C17/A01×1+VSL500-B×3=57.56/TEST-INV-784/22-Nov）；业务日期重启登录后 16→22/Nov；发现 SQL 只读通道断（bridge 禁 launch）；用户选方案 A（修 bridge 增受控 SQL 入口 + 一次性部署）。未 Save、未部署修复版。
+- 2026-11-22 方案 A 部署完成：bridge 受控 SQL 入口（pre_save/post_readback）已部署 DEPLOY_OK；.ps1 改纯 ASCII 消除 PowerShell5.1 编码乱码（首次部署发现中文注释被 ANSI 拆坏致解析错误）；SQL pre_save 查回 PO26000784（supplier 4000/C17、A01 剩1、VSL500-B 剩3、历史 GRN 0）；回归全过（post_readback 入口、Downloads Outbox 写恢复、PO/GR Queue 保留、launch 仍拒）。经 Agent Desktop 驱动 Run 对话框（press win+r --force + set-value + return）执行自包含部署脚本（SHA256 校验 + 备份 + 自动回滚）。
