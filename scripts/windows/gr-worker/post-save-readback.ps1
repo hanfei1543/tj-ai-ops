@@ -1,21 +1,25 @@
 <#
 .SYNOPSIS
-  Stage29G 保存后「独立只读」SQL 核对（Goods Received Note）。
+  Stage29G post-save independent read-only SQL check (Goods Received Note).
 
 .DESCRIPTION
-  用途：Worker / PAD 报告保存成功后，由本脚本**独立**回查 SQL，核对单据是否真的存在、行数与字段是否一致。
-  它只做一件事：参数化 SELECT + 写 JSON 结果文件。
+  After Worker / PAD reports a successful Save, this script independently re-queries
+  SQL to confirm the document really exists and line count / fields match. It does one
+  thing only: parameterized SELECT + write JSON result file.
 
-  硬约束（代码内强制，不是注释口号）：
-    * 连接串带 ApplicationIntent=ReadOnly + Integrated Security=True（不使用任何账号密码参数）。
-    * 只有 SELECT；脚本启动时用关键字 denylist 自检 SQL 文本，命中即直接退出 2。
-    * 表名/连接列只能由调用方显式传入，并用标识符白名单校验后拼接；其余值一律走 SqlParameter。
-    * 不 Save、不 Post、不写数据库、不调用 IRS、不发 Website ACK。
+  Hard constraints (enforced in code, not comments):
+    * connection string has ApplicationIntent=ReadOnly + Integrated Security=True
+      (no account/password params).
+    * SELECT only; startup denylist self-check on SQL text, exit 2 on hit.
+    * table names / join column only from caller, validated against an identifier
+      whitelist; every other value goes through SqlParameter.
+    * no Save / Post / DB write / IRS call / Website ACK.
 
-  重要：本脚本「查不到」或「不一致」只说明需要人工核对，**不构成保存失败结论**；
-  反过来，查到了/一致了也只有在「真实保存 + 认证身份匹配」同时成立时才允许发 verified ACK。
-  收货日期以 SQL 的 GRH_PostDate / GRH_UpdDate 为准（GR 表单没有独立 GR Date 控件，
-  不得用 InvoiceDate 代替收货日期）。
+  Important: "not found" or "mismatch" only means manual review is needed, NOT a
+  failed-Save conclusion. Conversely, "found + matches" only allows a verified ACK
+  when "real Save + authenticated identity match" both hold. Receipt date is
+  GRH_PostDate / GRH_UpdDate from SQL (the GR form has no independent GR Date field;
+  never use InvoiceDate as the receipt date).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\post-save-readback.ps1 `
@@ -24,15 +28,15 @@
     -ExpectedLineCount 2
 
 .OUTPUTS
-  post-save-readback.json（脚本同目录）。
-  退出码：0=查到且行数符合；4=查不到/行数不符；2=连接或执行错误；1=参数非法（含表名/关联列白名单校验）。
+  post-save-readback.json (script dir).
+  Exit code: 0=found and line count matches; 4=not found / count mismatch; 2=conn/exec error; 1=bad param (incl. identifier whitelist).
 #>
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][string]$ServerInstance,
   [Parameter(Mandatory = $true)][string]$Database,
 
-  # 核对条件（留空 = 不作为过滤条件）
+  # match conditions (empty = no filter on that field)
   [string]$DocNo = '',
   [string]$AcctCode = '',
   [string]$PoNo = '',
@@ -41,16 +45,16 @@ param(
   [string]$Quantity = '',
   [string]$Price = '',
 
-  # 期望行数：-1 表示不校验
+  # expected line count: -1 = do not check
   [int]$ExpectedLineCount = -1,
 
-  # 表名/关联列：真实 IRS Schema 已于 2026-11-21 只读 SQL 核实，默认即正确值。
-  #   GoodReceiveHDR(GRH_DocNo) ← GoodReceiveDTL(GRD_DocNo)；明细侧关联列是 GRD_DocNo。
+  # table / join column: real IRS schema verified 2026-11-21 via read-only SQL; defaults correct.
+  #   GoodReceiveHDR(GRH_DocNo) <- GoodReceiveDTL(GRD_DocNo); detail-side join column is GRD_DocNo.
   [string]$HeadTable = 'GoodReceiveHDR',
   [string]$DetailTable = 'GoodReceiveDTL',
   [string]$JoinColumn = 'GRD_DocNo',
 
-  # 结果 JSON（固定路径：脚本同目录 post-save-readback.json）
+  # result JSON (fixed path: post-save-readback.json in script dir by default)
   [string]$OutFile = ''
 )
 
@@ -63,12 +67,12 @@ if ([string]::IsNullOrWhiteSpace($OutFile)) {
   $OutFile = Join-Path $PSScriptRoot 'post-save-readback.json'
 }
 
-# ——— 只读自检：SQL 里出现任何写操作关键字 → 直接拒绝执行 ———
+# read-only self-check: any write keyword in SQL -> refuse to execute
 $script:ReadOnlySqlGuard = '(?i)\b(INSERT|UPDATE|DELETE|MERGE|DROP|ALTER|TRUNCATE|CREATE|EXEC|EXECUTE|GRANT|REVOKE|DBCC|BACKUP|RESTORE|SP_)\b'
 
 function Assert-Identifier([string]$name, [string]$what) {
   if ($name -notmatch '^[A-Za-z_][A-Za-z0-9_$]*(\.[A-Za-z_][A-Za-z0-9_$]*)?$') {
-    throw "非法标识符（$what）：$name"
+    throw "invalid identifier ($what): $name"
   }
   return $name
 }
@@ -76,7 +80,7 @@ function Assert-Identifier([string]$name, [string]$what) {
 function ConvertTo-NullableDecimal([string]$raw) {
   if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
   $t = $raw.Trim()
-  if ($t -notmatch '^\d+(\.\d+)?$') { throw "不是合法十进制数值：$raw" }
+  if ($t -notmatch '^\d+(\.\d+)?$') { throw "not a valid decimal: $raw" }
   return [decimal]::Parse($t, [System.Globalization.CultureInfo]::InvariantCulture)
 }
 
@@ -116,7 +120,7 @@ function Add-DecimalParam($cmd, [string]$name, $value) {
   if ($null -eq $value) { $p.Value = [System.DBNull]::Value } else { $p.Value = $value }
 }
 
-# 只读 SELECT：字段名与 GRD/GRH 前缀照 UIA/文档口径，未猜测 JOIN 语义之外的任何列。
+# read-only SELECT: field names follow the verified GRD/GRH prefix convention; no columns guessed beyond the JOIN semantics.
 $head = Assert-Identifier $HeadTable 'HeadTable'
 $detail = Assert-Identifier $DetailTable 'DetailTable'
 $join = Assert-Identifier $JoinColumn 'JoinColumn'
@@ -137,13 +141,13 @@ SELECT TOP (200)
  ORDER BY H.GRH_DocNo, D.GRD_ItemNo
 "@
 
-# 双保险：本脚本自己的 SQL 必须过 denylist，且必须以 SELECT 开头。
+# double safety: SQL must pass denylist and start with SELECT
 if ($script:SqlText -match $script:ReadOnlySqlGuard) {
-  [Console]::Error.WriteLine('READONLY_SQL_VIOLATION: SQL 文本包含写操作关键字，拒绝执行')
+  [Console]::Error.WriteLine('READONLY_SQL_VIOLATION: SQL text contains write keyword, refusing to execute')
   exit $script:ExitError
 }
 if ($script:SqlText.TrimStart() -notmatch '(?i)^SELECT\b') {
-  [Console]::Error.WriteLine('READONLY_SQL_VIOLATION: SQL 不是 SELECT 语句，拒绝执行')
+  [Console]::Error.WriteLine('READONLY_SQL_VIOLATION: SQL is not a SELECT statement, refusing to execute')
   exit $script:ExitError
 }
 
@@ -178,7 +182,7 @@ $result = [ordered]@{
     all_rows_same_doc   = $false
     distinct_doc_nos    = @()
   }
-  note            = '只读核对结果；不构成保存证据，也不代表可发 verified ACK（还需真实保存 + 认证身份匹配）。'
+  note            = 'Read-only check; not proof of Save, and not a basis for verified ACK (still needs real Save + authenticated identity match).'
 }
 
 $exitCode = $script:ExitOk
@@ -241,7 +245,7 @@ catch {
   $exitCode = $script:ExitError
 }
 
-# 结果固定写 JSON（UTF-8 无 BOM 也可被 Node/PAD 读取）
+# write result JSON (UTF-8 no BOM, readable by Node/PAD)
 try {
   $json = $result | ConvertTo-Json -Depth 6
   $dir = Split-Path -Parent $OutFile
