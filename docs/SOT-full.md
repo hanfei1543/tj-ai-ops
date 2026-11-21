@@ -87,3 +87,9 @@
 - 29F Qty V4 实机 PASS（用户 2026-11-18 Windows）：`unsaved_qty_automation_pass=true`，`before_qty=[1,1]`→`row_qty=[2,1]`，PO26000784 / Invoice TEST-NO-SAVE-784 / Supplier 4000/C17，row0=1010001000004 UNIT 12.60 Qty2、row1=1010001000002 UNIT 19.76 Qty1，`amount_expected=44.96`，`irs_save_invoked_by_flow=false`/`grn_posted_by_flow=false`；`popup_prefill=8` 仅诊断。
 - ChatGPT 源码交接包收到（18 文件，含 V4 Main+16 Repo SHA 4100c995、F6/PO/Invoice ea699a71、29E Grid 06782014、Website 三行 binding 901a0568、Worker V3 11fc2e85）；补齐上一轮「补丁本机不存在」缺口。
 - 状态矩阵更新：29A–E / 29F binding / Qty V4 / Worker V3 mock 七步 PASS；29G 真 Save / 独立 readback / Website GR ACK / 无人值守 NOT TESTED；仍缺 Vendor 自动选择、真正 GR Date 控件、通用动态多行录入；29G prep 未接生产 worker。
+
+## 2026-11-21 20:35 — Stage29FG 真实源码包离线整合（单实例锁/qty-planner/价格正则 20 测试）
+
+- 真实源码交接包经 Telegram 收到并校验：verify-handoff.mjs ok=true、19 文件 SHA 匹配；两份 PAD TXT 字节一致（99a4a082…，801386 字节）；pad-static-check 确认 has_unescaped_price_interpolation + has_unsafe_workbook_approval_gate + has_non_row0_native_selector=false + safe_to_run=false。
+- 隔离 worktree（29g-prep）三方合并：新增 single-instance-lock.mjs（独占锁 fail-closed）+ qty-plan.mjs（纯只读差异规划，非 row0→BLOCKED_REQUIRES_NATIVE_ROW_SELECTOR）+ price-pattern.mjs（价格正则 12.60→12[.]60*）；worker.mjs 接入单实例锁（启动持锁、SIGINT/SIGTERM 释放）；prep 三模块 + 13 测试原样保留未覆盖。
+- 离线测试 20/20 通过（prep 13 + 新增 lock/qty/price 7）；Windows 只读 SQL 诊断 PENDING_WINDOWS（PS1 在包内未跑，需用户确认 IRS POS 机可达 + 授权）；硬闸未越过（无 Save/Post/DB 写/部署）。
