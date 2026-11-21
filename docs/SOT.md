@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-21 20:35
 
 ## 1 当前焦点与下一步
-- **接续锚点**：真实源码交接包已收到并完成离线整合（单实例锁 / qty-planner / 价格正则，20/20 测试过）；下一阶段 = ① 待用户确认 commit 隔离 worktree（不 push）② Windows 只读 SQL 诊断（PS1 已在包内）③ price-pattern + 审批门接进 29F workbook 生成器 ④ 实机捕获 Vendor 自动选择 + row1+ Qty + 真正 GR Date selector。
-- **当前焦点**：[机器铁证] 收到真实源码包 `STAGE29FG_HERMES_ACTUAL_SOURCE_HANDOFF_20261118.zip`（经 Telegram，SHA 1e0926de…），verify-handoff 19/19 SHA 匹配、两份 PAD TXT 字节一致（99a4a082…）；隔离 worktree 新增 single-instance-lock / qty-plan / price-pattern 三模块并接 worker.mjs 单实例锁；离线测试 20/20。
-- **下一步**：① 待确认 commit 隔离 worktree（不 push）② Windows 只读 SQL（`WINDOWS_GR_SQL_READONLY_ONCE.ps1`，PENDING_WINDOWS）③ price-pattern + 审批门接进 stage29f-native-workbook.mjs 生成器 ④ 实机捕获 Vendor 自动选择 + row1+ Qty + 真正 GR Date selector ⑤ 之后才 G-Commit 单笔受控 Save + 独立 readback + Website GR ACK。
+- **接续锚点**：Windows 真机只读 SQL 已 PASS、机器身份确认 WIN-5298T0DF8HM、Downloads 桥只读已验；下一阶段 = ① 待用户确认 commit 隔离 worktree（不 push）② price-pattern + 审批门接进 29F workbook 生成器 ③ 实机捕获 Vendor 自动选择 + row1+ Qty + 真正 GR Date selector ④ 之后才 G-Commit 单笔受控 Save + 独立 readback + Website GR ACK。
+- **当前焦点**：[机器铁证] 2026-11-21 Windows 真机只读 SQL 诊断 PASS——6 查询全 ok（server_clock / GR+POHdr+PODtl 列元数据 140 列 / po_header / po_details_remaining / 历史 GR 明细+抬头均 0 行）；PO26000784 两行剩余 1+3=4（全未收货）、历史 GRN 0 行即无重复收货证据；目标机 WIN-5298T0DF8HM（.\IRS / iReliance）；Downloads 桥 list/read 实测通（zip SHA 1e0926de… 与 SOT 一致，未改桥）。
+- **下一步**：① 待确认 commit 隔离 worktree（不 push）② price-pattern + 审批门接进 stage29f-native-workbook.mjs 生成器 ③ 实机捕获 Vendor 自动选择 + row1+ Qty + 真正 GR Date selector ④ 之后才 G-Commit 单笔受控 Save + 独立 readback + Website GR ACK。
 - **已排除/勿重试**：不重测 29A–E / 29F binding / Qty V4；不建 VM/测试账套；不删 CHECK 当真准入；不用 PO26000780/GN26006923；不把 QA PO-000029 映射到 784；不跑 PAD Main 静态候选（DO_NOT_RUN，safe_to_run=false）；不投递 mock_only=false 假任务；真 Save 前必须现场查 GoodReceiveDTL 当日剩余。
-- **对外简报**：数量自动改（1→2）已测通没保存；真实源码包也拿到了，离线安全模块（单实例锁、数量规划、价格转义）已整合、20 项测试全过。现在只差几处 Windows 界面信息（供应商自动选、第二行数量、真正收货日期）要你实机补一次，之后才能到「保存」那一步。
+- **对外简报**：真机只读 SQL 已跑通——PO26000784 还剩 4 件没收货、历史没有重复收货记录；目标机身份确认无误，你电脑下载目录里的交付包 Hermes 现在能直接读了，以后不用再手动传文件。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage29f-real-irs-unsaved.md
@@ -16,4 +16,4 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 2026-11-21 Windows 真机只读 SQL PASS（WIN-5298T0DF8HM / .\IRS iReliance；PO26000784 剩余 1+3、历史 GR 0 行、无重复收货证据）；Downloads 桥 list/read 实测通、zip SHA 与 SOT 一致、未改桥。诊断 JSON：C:\TJ_STAGE29\GR_SQL_READONLY_PO26000784_20261121T205017Z.json（VPS 副本 scratch/ 同名）。
