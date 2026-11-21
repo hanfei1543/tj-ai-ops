@@ -143,19 +143,24 @@ try {
     $result.summary.line_count = $poDetailRows.Count
     $result.summary.historical_grn_rows = $grDetailRows.Count
     $result.summary.duplicate_risk = ($grDetailRows.Count -gt 0)
-    $result.summary.remaining_lines_ok = ($poDetailRows.Count -gt 0)
 
-    # 退出码：查不到 PO / 剩余不足（所有行 remaining<=0）/ 有历史 GRN → ExitBlock（需人工核对，不自动放行）。
+    # remaining_lines_ok：每行剩余 > 0（基础 sanity；具体「剩余≥授权数量」由 VPS 侧对照授权清单判定，不在本脚本做）。
+    $allRemainingPositive = $true
+    $hasRemainingField = $false
+    foreach ($d in $poDetailRows) {
+      $rem = 0.0
+      if ($null -ne $d['remaining'] -and [double]::TryParse([string]$d['remaining'], [ref]$rem)) {
+        $hasRemainingField = $true
+        if ($rem -le 0) { $allRemainingPositive = $false }
+      }
+    }
+    $result.summary.remaining_lines_ok = ($hasRemainingField -and $allRemainingPositive)
+
+    # 退出码：查不到 PO / 无明细 / 有历史 GRN → ExitBlock（需人工核对，不自动放行）。
     $blocked = $false
     if (-not $result.summary.po_exists) { $blocked = $true }
     if ($poDetailRows.Count -eq 0) { $blocked = $true }
     if ($grDetailRows.Count -gt 0) { $blocked = $true }
-    foreach ($d in $poDetailRows) {
-      $rem = 0.0
-      if ($null -ne $d['remaining'] -and [double]::TryParse([string]$d['remaining'], [ref]$rem) -and $rem -le 0) {
-        # remaining<=0 的明细视为无可收（具体数量判断留给 VPS 侧对照授权清单）
-      }
-    }
     if ($blocked) { $exitCode = $script:ExitBlock }
   } finally {
     $conn.Close()

@@ -82,7 +82,7 @@ const DEPLOY_SCRIPT_SHA256 = '67a14b185b1290655e5cc8e918d83082be808e5b68f38aa52d
 //   args ["sql","post_readback","PO26000784","4000/C17","2"] -> POST_SAVE_READBACK（独立回查新 GRN）
 const SQL_SCRIPT_DIR = 'C:\\TJ_STAGE29';
 const SQL_SCRIPTS = {
-  'pre_save':      { file: 'sql-pre-save-check.ps1', sha256: '2757371ea0c4ff556b7784927d130fa0c730bb9521c923fb17480134d31f2132' },
+  'pre_save':      { file: 'sql-pre-save-check.ps1', sha256: '6985e3b9a6fb82fe01d67b12463b211c8f8d99bc337175302a5a18d60182e36d' },
   'post_readback': { file: 'post-save-readback.ps1', sha256: 'a4dc7bcfe4a94ad3147c8f5e9a1ae9c9da10482ed7f4bd8c4f95a9c008cfba82' },
 };
 const SQL_SERVER = '.\\IRS';
