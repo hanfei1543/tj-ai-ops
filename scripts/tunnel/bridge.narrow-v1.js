@@ -1,0 +1,210 @@
+// IRS POS agent-desktop 桥 v3.2（收窄候选，未部署）—— 监听 127.0.0.1:9000。
+// 相比 v3.1 的改动（安全收窄）：
+//   1. read/list 加只读白名单（原先无白名单，任意路径可读可列）。
+//   2. write 的 inAllow 改用 realpath 解析（防 Junction/符号链接穿越白名单）。
+//   3. args 加子命令白名单，禁用 launch 等可执行任意 exe / 读任意文件的入口。
+// 本文件是「候选补丁」，不替换 C:\irs\bridge.js，须经用户批准才部署。
+//
+// 四种 POST（协议不变）：
+//   {"args":["snapshot","--app","irsPOS.exe","-i"]}  -> 执行 agent-desktop，回传 JSON（子命令白名单）
+//   {"read":"C:\\path\\file.txt"}                      -> 读文件（只读白名单）
+//   {"list":"C:\\path"}                                -> 列目录（只读白名单）
+//   {"write":{"path":"C:\\...\\x.xlsx","b64":"..."}}   -> 写文件（write 白名单 + realpath）
+const http = require('http');
+const { exec } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = 9000;
+const LOG = 'C:\\irs\\bridge.log';
+const AD = (process.env.APPDATA || 'C:\\Users\\Administrator\\AppData\\Roaming') + '\\npm\\agent-desktop.cmd';
+
+// ---- write 白名单：只允许写到这些目录（目录本身或其子目录）。不变（保留 GR_Queue 字符串，兼容 verify-deploy.ps1）。----
+const WRITE_ALLOW = [
+  'C:\\Users\\Administrator\\Desktop\\operation\\PO_Queue\\Pending',
+  'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\Pending',
+];
+const MAX_WRITE_BYTES = 20 * 1024 * 1024; // 20MB 上限
+const MAX_READ_BYTES = 100 * 1024 * 1024;
+
+// ---- read/list 只读白名单（目录级）。----
+// %TEMP% 在目标会话实际解析为 C:\Users\Administrator\AppData\Local\Temp。
+function defaultTempDir() {
+  return process.env.TEMP || process.env.TMP || 'C:\\Users\\Administrator\\AppData\\Local\\Temp';
+}
+function buildReadListAllow(tempDir) {
+  return [
+    'C:\\Users\\Administrator\\Downloads',                                   // A.1：整个 Downloads 只读
+    'C:\\TJ_STAGE29',                                                       // A.2：PAD/SQL/Stage29 诊断证据
+    'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue',               // A.2：GR 任务/账本/状态
+    'C:\\Users\\Administrator\\Desktop\\operation\\PO_Queue',               // A.2：PO 队列/日志
+    path.join(tempDir || defaultTempDir(), 'TJ_STAGE29FG_ReadOnly'),        // A.2：SQL 报告
+  ];
+}
+// read 精确文件白名单（文件级，目录级之外的补充；不放整个 C:\irs，避免暴露 IRS 程序目录）。
+const READ_FILE_ALLOW = [
+  'C:\\irs\\bridge.log',
+  'C:\\irs\\bridge.js',
+  'C:\\irs\\start.bat',
+];
+
+// ---- args 子命令白名单（档一：禁 launch 等执行入口）。----
+// 放行 agent-desktop 的窗口读取/定位/UI 操作/窗口管理/元命令。
+// 排除（可执行任意 exe 或读任意内容，会让 read 白名单失效）：launch、open-system-surface、
+//   clipboard-get/set/clear（剪贴板读写）、batch（可嵌套 launch）、mcp、trace、session、cursor-overlay。
+const ARGS_ALLOW = [
+  // 只读侦察
+  'version', 'status', 'permissions', 'help', 'skills',
+  'snapshot', 'find', 'screenshot', 'get', 'is',
+  'list-windows', 'list-displays', 'list-apps', 'list-surfaces',
+  'list-notifications', 'dismiss-notification', 'dismiss-all-notifications', 'notification-action',
+  // UI 操作（语义）
+  'click', 'double-click', 'triple-click', 'right-click', 'type', 'set-value', 'clear',
+  'focus', 'select', 'toggle', 'check', 'uncheck', 'expand', 'collapse',
+  'scroll', 'scroll-to', 'press', 'key-down', 'key-up',
+  // UI 操作（物理键鼠）
+  'hover', 'drag', 'mouse-move', 'mouse-click', 'mouse-down', 'mouse-up', 'mouse-wheel',
+  // 窗口管理
+  'focus-window', 'resize-window', 'move-window', 'minimize', 'maximize', 'restore', 'close-app', 'wait',
+];
+
+// ---- realpath 判定（防 Junction / 符号链接 / 8.3 短路径 / \\?\ 前缀穿越白名单）。----
+function realpathOrNull(p) {
+  try { return fs.realpathSync(p); } catch (e) { return null; }
+}
+function normalizeRealPath(p) {
+  return String(p).replace(/^\\\\\?\\/, '').replace(/[\\/]+/g, path.sep).toLowerCase();
+}
+// target 必须已存在且真实路径落在 allowList 内（目录级前缀匹配，文件级精确匹配）。
+function realIn(target, allowList) {
+  const rp = realpathOrNull(target);
+  if (rp == null) return false; // 不存在/无法解析 → fail-closed
+  const t = normalizeRealPath(rp);
+  for (const d of allowList) {
+    const base = realpathOrNull(d);
+    if (base == null) continue;
+    const b = normalizeRealPath(base);
+    if (t === b || t.startsWith(b + path.sep)) return true;
+  }
+  return false;
+}
+// write 用父目录 realpath（目标文件可能尚不存在；父目录必须已存在且真实路径在白名单）。
+function realParentIn(target, allowList) {
+  return realIn(path.dirname(target), allowList);
+}
+function allowArgsSubcommand(sub) {
+  return ARGS_ALLOW.indexOf(String(sub || '').toLowerCase()) >= 0;
+}
+
+// ---- 日志 / 响应（原样保留）。----
+function log(m) { try { fs.appendFileSync(LOG, new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} }
+function reply(res, obj) {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(obj));
+}
+
+// ---- HTTP server（协议与原版一致，仅加白名单判定）。----
+function createServer() {
+  return http.createServer(function (req, res) {
+    if (req.method !== 'POST') { res.writeHead(405).end('POST only'); return; }
+    var body = '';
+    req.on('data', function (c) { body += c; if (body.length > 200000000) req.destroy(); });
+    req.on('end', function () {
+      var cmd;
+      try { cmd = JSON.parse(body); } catch (e) { reply(res, { ok: false, error: 'bad json' }); return; }
+
+      if (cmd.write && cmd.write.path) {
+        var wp = path.resolve(cmd.write.path); // 归一化 .. / 重复分隔符
+        var wb64 = cmd.write.b64 || '';
+        // 先创建父目录（允许白名单内合法子目录首次写入），再 realpath 校验防 Junction。
+        try { fs.mkdirSync(path.dirname(wp), { recursive: true }); }
+        catch (e) { reply(res, { ok: false, error: String(e) }); return; }
+        if (!realIn(path.dirname(wp), WRITE_ALLOW)) {
+          log('WRITE DENY ' + wp);
+          reply(res, { ok: false, error: 'path not in whitelist' });
+          return;
+        }
+        try {
+          var wbuf = Buffer.from(wb64, 'base64');
+          if (wbuf.length > MAX_WRITE_BYTES) { reply(res, { ok: false, error: 'file too large' }); return; }
+          var wtmp = wp + '.part';
+          fs.writeFileSync(wtmp, wbuf);
+          fs.renameSync(wtmp, wp); // 原子改名，避免 Queue Runner/PAD 读到未写完的文件
+          log('WRITE ' + wp + ' ' + wbuf.length + 'B');
+          reply(res, { ok: true, size: wbuf.length, path: wp });
+        } catch (e) { reply(res, { ok: false, error: String(e) }); }
+        return;
+      }
+
+      if (cmd.read) {
+        if (!realIn(cmd.read, buildReadListAllow().concat(READ_FILE_ALLOW))) {
+          log('READ DENY ' + cmd.read);
+          reply(res, { ok: false, error: 'read path not allowed' });
+          return;
+        }
+        try {
+          var buf = fs.readFileSync(cmd.read);
+          if (buf.length > MAX_READ_BYTES) { reply(res, { ok: false, error: 'file too large' }); return; }
+          reply(res, { ok: true, size: buf.length, b64: buf.toString('base64') });
+        } catch (e) { reply(res, { ok: false, error: String(e) }); }
+        return;
+      }
+
+      if (cmd.list) {
+        if (!realIn(cmd.list, buildReadListAllow())) {
+          log('LIST DENY ' + cmd.list);
+          reply(res, { ok: false, error: 'list path not allowed' });
+          return;
+        }
+        try {
+          var names = fs.readdirSync(cmd.list).map(function (n) {
+            var st = fs.statSync(path.join(cmd.list, n));
+            return { name: n, dir: st.isDirectory(), size: st.size };
+          });
+          reply(res, { ok: true, entries: names });
+        } catch (e) { reply(res, { ok: false, error: String(e) }); }
+        return;
+      }
+
+      if (cmd.args && Array.isArray(cmd.args)) {
+        var sub = String(cmd.args[0] || '').toLowerCase();
+        if (!allowArgsSubcommand(sub)) {
+          log('ARGS DENY ' + sub);
+          reply(res, { ok: false, error: 'args subcommand not allowed: ' + sub });
+          return;
+        }
+        var c = '"' + AD + '" ' + cmd.args.map(function (a) { return '"' + String(a).replace(/"/g, '\\"') + '"'; }).join(' ');
+        log('RUN ' + c);
+        exec(c, { timeout: 120000, maxBuffer: 200 * 1024 * 1024, windowsHide: true }, function (err, stdout, stderr) {
+          reply(res, { ok: !err, code: err ? (err.code || 1) : 0, out: stdout, err: stderr });
+          log('DONE code=' + (err ? err.code : 0) + ' out_len=' + stdout.length);
+        });
+        return;
+      }
+
+      reply(res, { ok: false, error: 'unknown command' });
+    });
+  });
+}
+
+// 导出纯逻辑供离线测试；仅直接运行时才监听端口。
+module.exports = {
+  WRITE_ALLOW,
+  READ_FILE_ALLOW,
+  ARGS_ALLOW,
+  buildReadListAllow,
+  defaultTempDir,
+  realpathOrNull,
+  normalizeRealPath,
+  realIn,
+  realParentIn,
+  allowArgsSubcommand,
+  createServer,
+};
+
+if (require.main === module) {
+  createServer().listen(PORT, '127.0.0.1', function () {
+    console.log('irs bridge v3.2 (narrow candidate) on 127.0.0.1:' + PORT);
+    log('STARTED v3.2-narrow-candidate');
+  });
+}
