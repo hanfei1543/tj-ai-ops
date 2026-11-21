@@ -106,7 +106,7 @@ LIST PRICE(txtPrice1) → SP1(txtPrice2) → SP2(txtPrice3) → SP3(txtPrice4) �
 ### 数量单元格 / 弹窗 / Vendor / 日期
 - Qty 单元格显示态 states=readonly；进入编辑需 Click 单元格触发 in-place editor（V4 已验证 Qty 3→2 改通未保存）。Qty row 0 当前 focused（V4 最后编辑的单元格）。
 - Vendor 自动选择：供应商由 txtCode 输入触发 txtCompany 自动带出（只读）；无独立 Vendor 下拉弹窗，走 txtCode + F11(btnCodeList) 代码列表。
-- 数量弹窗：本探针未触发（未点击任何单元格，按要求只读）；Qty 编辑是 in-place（点击单元格→编辑态），非独立弹窗，具体编辑器类型待实机点击确认（标 BLOCKED，不猜）。
+- 数量编辑：**不是网格 in-place 编辑**。V4 已验证路径 = 点击 Qty 单元格 → 弹出**独立 Quantity 数字键盘弹窗 `frmNumpad`** → 输入框 `txtNumber1` 录入数字。这是 V4 PASS 的成功路径，必须保留。row1+ 的「点 row1 Qty 单元格 → 同一 frmNumpad」尚未实机验证（只读识别已放行，编辑仍 BLOCKED），不得把只读成功冒充编辑成功。具体 selector 在 Downloads 的 STAGE29F_QTY_GRID_VERIFIED_V4 / STAGE29F_QTY_NUMPAD_PREFILL_GUARD_V3 包内，保留不覆盖。
 - GR Date 控件：**表单上没有独立 GR Date/Post Date/Receipt Date 字段**。仅见 Invoice Date(deInvoiceDate)、Due Date、Business Date 按钮。收货日期非手动录入，由系统保存时自动写入（对应 SQL 的 GRH_PostDate/GRH_UpdDate），把 Invoice Date 当 GR Date 是错的。
 
 ### GR Date 规则（2026-11-21 只读 SQL，25 笔历史 GRN 确认）
