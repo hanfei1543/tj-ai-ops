@@ -76,6 +76,19 @@ const ARGS_ALLOW = [
 const DEPLOY_SCRIPT = 'C:\\TJ_STAGE29\\deploy-bridge.ps1';
 const DEPLOY_SCRIPT_SHA256 = '67a14b185b1290655e5cc8e918d83082be808e5b68f38aa52d9d41b1d7e870ea';
 
+// ---- 受控 SQL 只读查询通道（档二）----
+// 固定脚本 + 固定参数 + SHA256 校验 + 参数格式校验；禁任意 SQL / 脚本路径 / 命令行。
+//   args ["sql","pre_save","PO26000784"]  -> PRE_SAVE_CHECK（PO 存在/供应商/剩余/历史 GRN/重复风险）
+//   args ["sql","post_readback","PO26000784","4000/C17","2"] -> POST_SAVE_READBACK（独立回查新 GRN）
+const SQL_SCRIPT_DIR = 'C:\\TJ_STAGE29';
+const SQL_SCRIPTS = {
+  'pre_save':      { file: 'sql-pre-save-check.ps1', sha256: '2757371ea0c4ff556b7784927d130fa0c730bb9521c923fb17480134d31f2132' },
+  'post_readback': { file: 'post-save-readback.ps1', sha256: 'a4dc7bcfe4a94ad3147c8f5e9a1ae9c9da10482ed7f4bd8c4f95a9c008cfba82' },
+};
+const SQL_SERVER = '.\\IRS';
+const SQL_DB = 'iReliance';
+const SQL_OUT = 'C:\\TJ_STAGE29\\sql-result.json'; // 统一输出，bridge 跑完读回
+
 // ---- realpath 判定（防 Junction / 符号链接 / 8.3 短路径 / \\?\ 前缀穿越白名单）。----
 function realpathOrNull(p) {
   try { return fs.realpathSync(p); } catch (e) { return null; }
@@ -152,6 +165,9 @@ function noJunctionUpTo(target) {
 function allowArgsSubcommand(sub) {
   return ARGS_ALLOW.indexOf(String(sub || '').toLowerCase()) >= 0;
 }
+function validatePoNo(s) { return /^PO[0-9]{8}$/.test(String(s || '')); }
+function validateAcctCode(s) { return /^[A-Za-z0-9/_-]{1,40}$/.test(String(s || '')); }
+function sha256File(p) { try { return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'); } catch (e) { return null; } }
 
 // ---- 日志 / 响应（原样保留）。----
 function log(m) { try { fs.appendFileSync(LOG, new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} }
@@ -258,6 +274,46 @@ function createServer() {
         return;
       }
 
+      // 受控 SQL 只读查询通道：args ["sql", <mode>, ...]
+      if (cmd.args && Array.isArray(cmd.args) && String(cmd.args[0] || '').toLowerCase() === 'sql') {
+        var sqlMode = String(cmd.args[1] || '').toLowerCase();
+        var sc = SQL_SCRIPTS[sqlMode];
+        if (!sc) {
+          reply(res, { ok: false, error: 'sql: unknown mode (pre_save | post_readback)' });
+          return;
+        }
+        var sqlScript = path.join(SQL_SCRIPT_DIR, sc.file);
+        if (sha256File(sqlScript) !== sc.sha256) {
+          log('SQL DENY script hash mismatch ' + sc.file);
+          reply(res, { ok: false, error: 'sql: script hash mismatch' });
+          return;
+        }
+        var psExeSql = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+        var psArgs = '';
+        if (sqlMode === 'pre_save') {
+          if (cmd.args.length !== 3 || !validatePoNo(cmd.args[2])) {
+            reply(res, { ok: false, error: 'sql pre_save: require PO number (PO[0-9]{8})' });
+            return;
+          }
+          psArgs = ' -TargetPO "' + cmd.args[2] + '" -OutFile "' + SQL_OUT + '"';
+        } else { // post_readback
+          if (cmd.args.length !== 5 || !validatePoNo(cmd.args[2]) || !validateAcctCode(cmd.args[3]) || !/^[0-9]{1,3}$/.test(String(cmd.args[4] || ''))) {
+            reply(res, { ok: false, error: 'sql post_readback: require PO (PO[0-9]{8}), ACCT, EXPECTED_LINES (1-999)' });
+            return;
+          }
+          psArgs = ' -ServerInstance "' + SQL_SERVER + '" -Database "' + SQL_DB + '" -PoNo "' + cmd.args[2] + '" -AcctCode "' + cmd.args[3] + '" -ExpectedLineCount ' + cmd.args[4] + ' -OutFile "' + SQL_OUT + '"';
+        }
+        var sqlCmd = '"' + psExeSql + '" -NoProfile -ExecutionPolicy Bypass -File "' + sqlScript + '"' + psArgs;
+        log('SQL ' + sqlCmd);
+        exec(sqlCmd, { timeout: 60000, maxBuffer: 200 * 1024 * 1024, windowsHide: true }, function (err, stdout, stderr) {
+          var sqlResult = null;
+          try { sqlResult = JSON.parse(fs.readFileSync(SQL_OUT, 'utf8')); } catch (e) {}
+          reply(res, { ok: !err, code: err ? (err.code || 1) : 0, out: stdout, err: stderr, sql_result: sqlResult });
+          log('SQL DONE code=' + (err ? err.code : 0));
+        });
+        return;
+      }
+
       if (cmd.args && Array.isArray(cmd.args)) {
         var sub = String(cmd.args[0] || '').toLowerCase();
         if (!allowArgsSubcommand(sub)) {
@@ -294,6 +350,13 @@ module.exports = {
   noJunctionUpTo,
   writeFileAtomic,
   allowArgsSubcommand,
+  validatePoNo,
+  validateAcctCode,
+  sha256File,
+  SQL_SCRIPTS,
+  SQL_SERVER,
+  SQL_DB,
+  SQL_OUT,
   createServer,
 };
 

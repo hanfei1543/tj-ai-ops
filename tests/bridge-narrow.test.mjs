@@ -6,9 +6,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const bridge = require('../scripts/tunnel/bridge.narrow-v1.js');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const GR_WORKER_DIR = path.join(__dirname, '..', 'scripts', 'windows', 'gr-worker');
 
 function mkTmp() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-narrow-'));
@@ -210,4 +213,51 @@ test('端到端: .. 逃逸写拒绝', () => {
   const { allow } = mkTmp();
   const r = simulateWrite(path.join(allow, '..', 'outside', 'evil.txt'), [allow]);
   assert.strictEqual(r.ok, false);
+});
+
+// ---- 受控 SQL 只读通道（档二）校验逻辑 ----
+test('validatePoNo: 合法 PO 放行', () => {
+  assert.strictEqual(bridge.validatePoNo('PO26000784'), true);
+  assert.strictEqual(bridge.validatePoNo('PO00000001'), true);
+});
+test('validatePoNo: 非法 PO 拒绝（少位/错前缀/注入）', () => {
+  assert.strictEqual(bridge.validatePoNo('PO2600784'), false);
+  assert.strictEqual(bridge.validatePoNo('P026000784'), false);
+  assert.strictEqual(bridge.validatePoNo('PO26000784; DROP'), false);
+  assert.strictEqual(bridge.validatePoNo(''), false);
+  assert.strictEqual(bridge.validatePoNo(null), false);
+});
+test('validateAcctCode: 合法供应商编码放行', () => {
+  assert.strictEqual(bridge.validateAcctCode('4000/C17'), true);
+  assert.strictEqual(bridge.validateAcctCode('CHIN-LAI_1'), true);
+});
+test('validateAcctCode: 非法供应商编码拒绝（分号/引号/空格注入）', () => {
+  assert.strictEqual(bridge.validateAcctCode('4000/C17; xp_cmdshell'), false);
+  assert.strictEqual(bridge.validateAcctCode('4000 "C17"'), false);
+  assert.strictEqual(bridge.validateAcctCode(''), false);
+});
+test('SQL_SCRIPTS: 两种模式齐 + 脚本名 + SHA256 均为 64 位 hex', () => {
+  assert.deepStrictEqual(Object.keys(bridge.SQL_SCRIPTS).sort(), ['post_readback', 'pre_save']);
+  assert.strictEqual(bridge.SQL_SCRIPTS.pre_save.file, 'sql-pre-save-check.ps1');
+  assert.strictEqual(bridge.SQL_SCRIPTS.post_readback.file, 'post-save-readback.ps1');
+  assert.match(bridge.SQL_SCRIPTS.pre_save.sha256, /^[0-9a-f]{64}$/);
+  assert.match(bridge.SQL_SCRIPTS.post_readback.sha256, /^[0-9a-f]{64}$/);
+});
+test('SQL 固定连接常量：Server/DB/Out 只读', () => {
+  assert.strictEqual(bridge.SQL_SERVER, '.\\IRS');
+  assert.strictEqual(bridge.SQL_DB, 'iReliance');
+  assert.strictEqual(bridge.SQL_OUT, 'C:\\TJ_STAGE29\\sql-result.json');
+});
+test('SQL 脚本 SHA256 与磁盘文件一致（机械保证，防手抄错误）', () => {
+  const preSave = path.join(GR_WORKER_DIR, 'sql-pre-save-check.ps1');
+  const postReadback = path.join(GR_WORKER_DIR, 'post-save-readback.ps1');
+  assert.strictEqual(bridge.SQL_SCRIPTS.pre_save.sha256, bridge.sha256File(preSave), 'pre_save 哈希不一致');
+  assert.strictEqual(bridge.SQL_SCRIPTS.post_readback.sha256, bridge.sha256File(postReadback), 'post_readback 哈希不一致');
+});
+test('sha256File: 存在文件返回 64 位 hex；不存在返回 null', () => {
+  const { allow } = mkTmp();
+  const f = path.join(allow, 'h.txt');
+  fs.writeFileSync(f, 'abc');
+  assert.match(bridge.sha256File(f), /^[0-9a-f]{64}$/);
+  assert.strictEqual(bridge.sha256File(path.join(allow, 'nope.txt')), null);
 });
