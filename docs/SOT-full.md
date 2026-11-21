@@ -81,3 +81,9 @@
 - 只读盘点：三 worktree HEAD/分支/SHA256/未提交 diff 已核（29g-prep 3 模块 intent-store/prep-core/run-prep + 13 测试；29f stage29f-* 全套）；ChatGPT 请求「随包」single-instance-lock.mjs/qty-plan.mjs/两份 PAD 候选在本机不存在，无法合并/修复。
 - Supabase 只读诊断（PAT Management API，全 SELECT）：GR 仅在 tj_preview；tj_gr_tasks 三 CHECK 硬锁、mock_only=false 与 environment!='preview' 行数均 0；receipt_lines ordered/accepted 分离、line_sources 逐 PO posting group（tj_gr_task_scope）；冻结 SHA=tj_gr_event_hash(canonical collate C)；生产 schema_migrations 无 GR 迁移。
 - SQL Server 证据审计：GoodReceiveHDR/DTL 全列未捕获、真正 GR Date 字段未取得；PO26000784 今日剩余需重查（不沿用 11/17=0）；交付包 ZIP 已发 Telegram（13/13 测试日志 + 快照 + 证据原文）。
+
+## 2026-11-21 20:16 — Stage29F Qty V4 实机 PASS + ChatGPT 源码交接包收到（29G 下一阶段）
+
+- 29F Qty V4 实机 PASS（用户 2026-11-18 Windows）：`unsaved_qty_automation_pass=true`，`before_qty=[1,1]`→`row_qty=[2,1]`，PO26000784 / Invoice TEST-NO-SAVE-784 / Supplier 4000/C17，row0=1010001000004 UNIT 12.60 Qty2、row1=1010001000002 UNIT 19.76 Qty1，`amount_expected=44.96`，`irs_save_invoked_by_flow=false`/`grn_posted_by_flow=false`；`popup_prefill=8` 仅诊断。
+- ChatGPT 源码交接包收到（18 文件，含 V4 Main+16 Repo SHA 4100c995、F6/PO/Invoice ea699a71、29E Grid 06782014、Website 三行 binding 901a0568、Worker V3 11fc2e85）；补齐上一轮「补丁本机不存在」缺口。
+- 状态矩阵更新：29A–E / 29F binding / Qty V4 / Worker V3 mock 七步 PASS；29G 真 Save / 独立 readback / Website GR ACK / 无人值守 NOT TESTED；仍缺 Vendor 自动选择、真正 GR Date 控件、通用动态多行录入；29G prep 未接生产 worker。
