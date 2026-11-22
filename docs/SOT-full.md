@@ -123,3 +123,7 @@
 - 本轮：用户已跑 Set-Clipboard 放入口动作，但 PAD Designer Edit 菜单 Paste/Undo/Cut/Copy 全部 disabled，cmd+v（headed）粘贴后 0 入口动作出现——剪贴板对 PAD 为空/格式未识别，粘贴未落地。副本 Main 经当前 Windows 实际核对=仅 Qty 校验（Q29_* + Write text to file），无 F6/PO/>>/Invoice。阻断在「剪贴板内容未进 PAD」。
 - [机器铁证] 真机确认剪贴板注入死路：PAD Designer Edit→Paste 已 enabled（非 disabled），点击后画布动作总数仍 141（0 新增），PAD 不把 Windows 剪贴板纯文本解析成动作。V4 原件 STAGE29F_QTY_GRID_VERIFIED_V4 打开核对=纯 Qty 校验（141 动作·仅 Main 1 subflow·无额外 subflow·第1-7行注释 target Qty [2,1] 前置 PO26000784/4000-C17 已填）。Console My flows 列出 STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED、TJ_STAGE29F_NATIVE_INPUT_ONLY 等候选入口 flow。IRS 画面 Goods Received Note #4000/C17·业务日期 22/Nov。
 - 新阻塞：headed 物理操作失败（focus-window/double-click --headed 均 "Target window did not become foreground"，疑似 UltraViewer 远控占前台）；Console Edit 按钮 headless click 持续 TIMEOUT（应用 busy）；headless click/snapshot/find 正常。致无法打开入口 flow 核对内容。
+
+## 2026-11-22 08:51 — 档三-入口flow补选中行后重跑未带入-新根因PO在row24点错行
+
+- 2026-11-22 重跑入口 flow（补选中行后）：searchFound/searchEntered/poRowFound/okClicked 全 True（补丁生效，flow 不再卡住），但 poFieldFound/poExact=False → NEEDS_REVIEW/PO_FIELD_NOT_EXACT，明细 0 行未带入。新根因：PO26000784 在 PO 列表 row 24（最后一页，升序分页每页 12 行），首行 PO15000005；flow 固定点「POH_DOCNO row 0」点错行。搜索框过滤是否生效未验证（agent-desktop type 死路）。证据落盘 .stage29f_rerun_evidence.json。
