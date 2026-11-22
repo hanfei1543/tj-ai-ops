@@ -143,7 +143,14 @@ async function main() {
     claim: (taskId) => rpcCall('task_claim', { task_id: taskId }),
     result: (args) => rpcCall('task_result', args),
   }
-  const pad = createPadAdapter({ connected: env.TJ_GR_PAD_CONNECTED === 'true' })
+  const pad = createPadAdapter({
+    connected: env.TJ_GR_PAD_CONNECTED === 'true',
+    ipcDir: env.TJ_GR_PAD_IPC_DIR,
+    requestTimeoutMs: Number(env.TJ_GR_PAD_REQUEST_TIMEOUT_MS || 120000),
+    heartbeatMaxAgeMs: Number(env.TJ_GR_PAD_HEARTBEAT_MAX_AGE_MS || 300000),
+    pollMs: Number(env.TJ_GR_PAD_POLL_MS || 500),
+    bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000',
+  })
   const allowReal = env.TJ_GR_ALLOW_REAL === 'true'
   const worker = createWorker({ rpc, pad, ledger, allowReal, log: console })
 
