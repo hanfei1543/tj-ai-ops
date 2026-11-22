@@ -3,14 +3,15 @@
 > 最后归档: 2026-11-22（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：第一张真实 GRN **GN26007060 已完成**（SQL 铁证验证）。下一步 = 关闭 IRS 报表预览窗口 + Website→Worker→PAD 全自动接线（pad-adapter.mjs 三接口仍占位，把本轮手动流程固化成代码）。
-- **当前焦点**：[机器铁证] 真实 GRN GN26007060 落库（GoodReceiveHDR/DTL，供应商 4000/C17，PO26000784，2 行 VSL500-B Qty3@12.60 + A01 Qty1@19.76，总额 57.56，Reference TEST-INV-784，PostDate/InvoiceDate 2026-11-22）。全程无重复 Save。IRS 停在 GRN 报表预览窗口（未关，防误触预览工具栏）。
-- **下一步**：① 关 IRS 报表预览回到主界面 ② pad-adapter.mjs 实现 saveEntry/commitSave/readBack（把本轮「F6→搜索→关列表→>>→Invoice→日期→F8→Yes→readback」流程固化）③ Website→Worker→PAD 接线端到端。
-- **已排除/勿重试**：agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可用坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；「改双击」方向；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
-- **对外简报**：第一张真实入库单做成了，系统给了单号 GN26007060，两行货（VSL500-B 3 个 + A01 1 个）、供应商、发票号、金额都核对无误，已经真金白银写进生产账。下一步把这条人工操作改成自动接线，以后不用 AI 每次手点。
+- **接续锚点**：Stage30 全自动接线启动。**第一动作 = 经 bridge 实机确认 PAD 安装类型/版本/登录状态/许可证/实际 Flow ID，再验证 Run URL `ms-powerautomate:/console/flow/run?workflowId=<FlowID>` 触发 NO SAVE Flow。**
+- **当前焦点**：第一张真实 GRN **GN26007060 完成**（SQL 铁证），转入全自动接线（用户已定官方 Run URL 方案 + 8 步顺序 + 验收标准，详见 REQUIRED 交接单）。IRS 停在 GRN 报表预览窗口待关。
+- **下一步**：① 实机确认 PAD 环境 + 拿 Flow ID ② 验证 Run URL / PAD.Console.Host 触发 NO SAVE Flow（不写自制点击器）③ 建 Windows 固定 Node Runner → 实现 pad-adapter.mjs 四接口 → Website→Queue→PAD→IRS→SQL→verified ACK 端到端验收。
+- **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
+- **对外简报**：第一张真实入库单做成了，单号 GN26007060，两行货、供应商、发票号、金额都核对无误，已写进生产账。现在开始把这条流程做成自动接线——以后收货不用 AI 每次手点，网站下单会自动跑机器人生成入库单。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/stage29f-real-irs-unsaved.md
+- REQUIRED: docs/handoffs/stage30-pad-auto-wiring.md（全自动接线 8 步 + Run URL 方案 + 验收标准 + 安全边界）
+- 已完成归档: docs/handoffs/stage29f-real-irs-unsaved.md（第一张 GRN GN26007060 已交付）
 - 参考: docs/handoffs/STAGE29_PAD_HANDOFF.md（三接口合同）
 - 参考: 真实源码交接包 STAGE29FG_HERMES_ACTUAL_SOURCE_HANDOFF_20261118.zip（SHA 1e0926de…，解包 scratch/s29f-handoff/actual_extracted/）
 - 部署记录：bridge v3.2（收窄）已部署 DEPLOY_OK（args 白名单禁 launch/clipboard-*、SQL pre_save/post_readback 通道、read/list/write 白名单）。bridge-security-narrowing-deploy.md 已过期，以本 SOT 为准。
