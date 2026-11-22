@@ -4,7 +4,7 @@
 
 ## 1 当前焦点与下一步
 - **接续锚点**：在 Windows PAD Designer（已开、agent-desktop 可读其 UI）导入并运行已重建的 `STAGE29G_MANUAL_AUTHORIZED_TEST_ENTRY.txt`（Downloads Outbox，801301B，SHA 4e8b1c49…），走 F6→PO26000784→OK→`>>`→Grid 核对→Invoice TEST-INV-784；Save/Yes 为独立一步，真机确认机制后才触发。VPS 桥无 launch/PAD 触发通道，导入+运行必须在 Windows PAD Designer 桌面完成。
-- **当前焦点**：[机器铁证] 本轮 SQL pre_save 独立复核 PASS：PO26000784 未保存、历史 GRN 0、供应商 4000/C17、A01 剩 1 / VSL500-B 剩 3、总额 57.56，与授权一致。[机器铁证] IRS 当前画面：txtCode=4000/C17 已正确、txtCompany 自动带出 CHIN LAI HARDWARE SDN.BHD、gridcInvoiceDTL 空（未带明细）、txtInvoiceNo 空。[机器铁证] Flow 副本已重建（修 base64 展开 bug：801301B vs 旧 4.6MB），16 控件 Repository 字节级保留、gate 改 MANUAL_AUTHORIZED_TEST、无 Save/Post 动作，已写 Windows Downloads Outbox 且读回 SHA 一致。[待核实] V4 16 控件仓库无 Save/Yes/txtCode 三控件（Save 在 Stage10、Yes 在历史 Main、txtCode 从未捕获）；Save 可用 F8 键盘触发，但 F8 后 Yes 弹窗默认键/机制未真机确认。
+- **当前焦点**：[机器铁证] 本轮 SQL pre_save 独立复核 PASS：PO26000784 未保存、历史 GRN 0、供应商 4000/C17、A01 剩 1 / VSL500-B 剩 3、总额 57.56，与授权一致。[机器铁证] IRS 当前画面：txtCode=4000/C17 已正确、txtCompany 自动带出 CHIN LAI HARDWARE SDN.BHD、gridcInvoiceDTL 空、txtInvoiceNo 空。[机器铁证] Flow 副本已重建（修 base64 展开 bug：801301B vs 旧 4.6MB），16 控件 Repository 字节级保留、gate 改 MANUAL_AUTHORIZED_TEST、无 Save/Post 动作，已写 Windows Downloads Outbox 且读回 SHA 一致。[机器铁证] agent-desktop 实测可驱动 PAD Designer：restore/focus/click File 菜单/遍历 File·Edit·Debug·Tools·View·Advanced·Help 全部成功。[机器铁证·新发现] PAD Designer File 菜单只有 Save/Save draft/Publish/Save as/Exit，**无 New flow/Open/Import**；六个菜单+整个 accessibility tree 均无 back/home/my flows/import 导航——流程列表是独立屏幕，agent-desktop 读不到通往它的入口。桥白名单禁 launch（实测）、无 schtasks 通道、写白名单不含 C:\TJ_STAGE29（deploy 通道不可用）也不含 PAD 流程库目录。
 - **下一步**：① 用户在 PAD Designer 导入重建 Flow 并跑入口（F6→PO→`>>`→Grid→Invoice，无 Save）② 真机确认 Save(F8)→Yes 弹窗机制（防重复触发）③ SQL post_readback 独立核验 GRN/Supplier/Reference/PostDate/两行 Qty·Price ④ 全通过才报真实 GRN。
 - **已排除/勿重试**：Agent Desktop 三路往 IRS 输入；重测 F6 供应商带出；重录 Selector；新增 Mock；伪造 Website 审批；旧 `STAGE29G_MANUAL_TEST_MAIN.txt`（4.6MB base64 bug）勿用；结果不明禁第二次 Save。
 - **对外简报**：查库确认这张单还没存、没重复，供应商 4000/C17 已正确选好。机器人流程文件已修好（之前那个体积异常是坏的，已按原件重建并放到 Windows）。但把流程导进 PAD 设计器并点运行这一步，必须在 Windows 那台机器的 PAD 设计器里手动做——VPS 这边没有启动 PAD 的通道。下一步：导入并运行入口流程，真机确认保存弹窗，再查库核对拿第一张收货单号。
@@ -23,4 +23,4 @@
 
 - [PROGRESS] SQL pre_save 独立复核 PASS（PO26000784 未保存/无重复/供应商 4000/C17/剩 1/3/总额 57.56）；IRS 画面确认 txtCode=4000/C17 已正确、grid 空、invoice 空。
 - [PROGRESS] Flow 副本重建完成：修 base64 bug（801301B vs 旧 4.6MB），16 控件 Repository 字节级保留，gate 改 MANUAL_AUTHORIZED_TEST，入口只做 F6→PO→>>→Grid→Invoice 无 Save；写 Windows Downloads Outbox 且读回 SHA 一致。
-- [PROGRESS] 阻塞明确：VPS 桥无 launch/PAD 触发通道、不能写 PAD 流程库；导入+运行必须在 Windows PAD Designer 桌面做；V4 仓库无 Save/Yes/txtCode 控件，Save(F8)→Yes 弹窗机制与 txtCode selector 需真机捕获/确认。
+- [PROGRESS] agent-desktop 实测可驱动 PAD Designer（restore/focus/click File 菜单/遍历六菜单全部成功），但 File 菜单无 New flow/Open/Import，六个菜单+整个 accessibility tree 均无 back/home/my flows/import 导航——流程列表是独立屏幕，agent-desktop 读不到入口。桥禁 launch、无 schtasks、写白名单不含 C:\TJ_STAGE29 与 PAD 流程库，故从 VPS 无法导入/运行 PAD flow。
