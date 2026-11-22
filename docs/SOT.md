@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-22（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：Stage30 第一步侦察已拿大部分 PAD 环境（版本 2.74.191.26302／账号 thiongjo@hotmail.my 已登录／16 条 flow／目标 flow 正在编辑），卡在两点：① PAD Console 常驻「Getting things ready...」忙碌态导致 Settings/Flow properties 侧栏 5px 空壳不渲染 → 读不到许可证与 Flow ID ② 目标 flow 本地 workflowId(GUID) 拿不到。**第一动作 = 先确认 PAD Console 忙碌态是否卡死（待用户经 UltraViewer 看屏），再定 Flow ID 获取路径（读本地 flow GUID 目录名 / 手动 Properties / 云端）。**
-- **当前焦点**：Stage30 全自动接线——PAD 环境已确认存在且账号登录正常，阻塞在「拿本地 flow 的 workflowId + 判断 PAD 环境预配是否就绪」。
-- **下一步**：① 确认 PAD Console 忙碌态 + 拿 Flow ID（workflowId）② 验证 Run URL `ms-powerautomate:/console/flow/run?workflowId=<FlowID>` 触发 NO SAVE Flow（不写自制点击器）③ 建 Windows 固定 Node Runner → 实现 pad-adapter.mjs 四接口 → Website→Queue→PAD→IRS→SQL→verified ACK 端到端验收。
+- **接续锚点**：Stage30 第一步完成——PAD 环境已确认（2.74.191.26302／thiongjo@hotmail.my 已登录／16 flow），且查官方文档确认 **Run URL 支持 workflowName 参数**，workflowId 卡点已消除（目标 flow 名 STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED 直接可用，无需 GUID）。GN26007060 报表预览已关、IRS 回主界面。**第一动作 = 验证 Run URL 用 workflowName 触发 flow（触发方式待用户选：双击 .url 文件 / 加桥受控 run-url 通道）。**
+- **当前焦点**：Stage30 全自动接线——突破「拿 workflowId」卡点（改用 workflowName 触发），转入验证 Run URL 触发机制。
+- **下一步**：① 验证 Run URL `ms-powerautomate:/console/flow/run?workflowName=<名>` 触发 flow（先无害 flow 验机制，再目标 NO SAVE flow）② 建 Windows 固定 Node Runner → 实现 pad-adapter.mjs 四接口 → Website→Queue→PAD→IRS→SQL→verified ACK 端到端验收。
 - **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
 - **对外简报**：第一张真实入库单做成了，单号 GN26007060，两行货、供应商、发票号、金额都核对无误，已写进生产账。现在开始把这条流程做成自动接线——以后收货不用 AI 每次手点，网站下单会自动跑机器人生成入库单。
 
