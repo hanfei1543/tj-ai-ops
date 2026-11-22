@@ -1,14 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-22 08:51（SQL 复核 + Flow 重建 + PAD 两入口实测）
+> 最后归档: 2026-11-22（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：诊断 PO 带入失败——PO26000784 在 PO 列表 row 24（最后一页），flow 固定点 `Data Item 'POH_DOCNO row 0'`（首行=PO15000005）点错行；需确认搜索框输入 PO26000784 后列表是否过滤到 row 0，以及点 OK 后正确的带入方式。
-- **当前焦点**：[机器铁证·本轮] 重跑入口 flow（补选中行后）：searchFound=True/searchEntered=True/poRowFound=True/okClicked=True（补丁生效，flow 不再卡住能跑完），但 poFieldFound=False/poExact=False → STATUS=NEEDS_REVIEW/REASON=PO_FIELD_NOT_EXACT，明细 0 行未带入；Invoice 空。新发现：PO26000784 在 PO 列表 **row 24**（升序分页每页 12 行，最后一页），首行是 PO15000005；flow 点「POH_DOCNO row 0」= 固定第 0 行，选错行。搜索框过滤是否生效未验证（agent-desktop type 死路，无法手动输搜索词）。IRS 现场证据落盘 .stage29f_rerun_evidence.json。
-- **下一步**：① 诊断 PO 带入失败：确认搜索框输入 PO26000784 后列表是否过滤到 row 0（PAD 的 PopulateTextField 是否触发过滤）② 若过滤不生效，改 flow 搜索后选中正确行（翻页到 row 24 或改用 POH_DOCNO 值匹配）③ 带入成功后读 grid 两行 Qty → 跑 V4-Copy 改 Qty→[3,1] ④ SQL pre_save 复核 ⑤ press f8 Save（一次）⑥ post_readback 拿 GRN。
-- **已排除/勿重试**：剪贴板 Set-Clipboard→PAD Paste 注入（死路）；Agent Desktop type/set-value/type--headed 往 IRS 文本框输入（三路死路，已复测）；File→Import；Console 无 Import；clipboard-set/get/clear（桥拦）；结果不明禁第二次 Save；语义 click/select 打开 flow（DevExpress grid 不支持，须 mouse-click --xy 抢前台后 double-click）。
-- **对外简报**：流程补上「点中那一行」后能跑通了（之前卡住，现在能走完），但选中的还是错的那一行——采购单 784 排在列表最后面第 24 行，流程却固定点第 0 行（第一行是别的单号 15000005），所以带进去的东西不对。下一步让它选对行。
-- **[待核实]** 搜索框输入 PO26000784 后 PO 列表是否过滤到 row 0；点 OK 后 GR 单 txtPO 字段为何不更新（poFieldFound=False 根因）；flow 点 row 0 是错行（PO26000784 实际在 row 24）。
+- **接续锚点**：在 PAD Designer 画布精确滚动定位「Click POH_DOCNO row 0」动作 option（双击画布动作卡片即打开动作属性面板），把 Click type 从 LeftClick 改 DoubleClick，点 Save，再跑 flow 验证选单带入 PO。
+- **当前焦点**：[机器铁证·本会话] 重大修正——① 搜索框 selector **稳定**（匹配文本 `pane[Id="txtSearch"] > edit`，非 value 依赖，之前判断错、勿改）；② searchFound=False 根因是 **flow 起点不含 F6**（注释假设「PO 列表已开」），跑前按 F6 即 searchFound=True；③ 真正根因：选行用「单击」应改「双击」（历史源码 private/stage29f-mapping/20261117T073835Z/IRS_PO_REFERENCE- half way.txt 用 DoubleClick + GetElementDetails 读回 OwnText）。单击只聚焦单元格、双击才选中行 → 点 OK 后 beDocNo 空（没带入）、txtPO（PO Information 面板）不出现=poFieldFound=False。已打通 agent-desktop 驱动 PAD：focus-window --window-id、--headed double-click（物理，打开 Selector Builder 和动作属性面板）、PAD Designer 搜索框 set-value（搜 flow 动作）、画布动作 option name 可读、scroll listbox(ProgramItemsListBoxActions)。动作属性面板已确认：Click type 下拉框 aid=EnumArgumentTemplateLabelValueComboBox，Save=ActionDialogButtonSaveButton。
+- **下一步**：① 精确滚动定位「Click POH_DOCNO row 0」→双击→Click type 改 DoubleClick→Save ② 跑 flow（先按 F6 开 PO 列表）验证双击选单带入 PO ③ 续 >>/Invoice/Grid/Qty ④ SQL pre_save→单次 Save→post_readback 拿 GRN。
+- **已排除/勿重试**：改搜索框 selector（已稳定勿动）；agent-desktop 往 IRS 搜索框输入（type POLICY_DENIED / set-value 不响应 / press 只支持键，三路死路）；物理双击 irsPOS row 0（前台 lost focus 失败，须走 PAD UIA DoubleClick）；结果行跳转（AMBIGUOUS_TARGET，name 全 'Main' 不唯一）；剪贴板 paste 注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）。
+- **对外简报**：查清真正的坑了——搜索框其实没坏，坏在选采购单那一步是「单击」得改成「双击」，而且流程自己不会先按 F6 打开列表、得先按一下。已经在 PAD 设计器里摸到了改法（双击动作卡片、改点击类型下拉框），就差定位到那一行改掉、再跑一遍验证。
+- **[待核实]** 输入 PO26000784 后列表是否过滤（row 0 是否=PO26000784，G_F6Exact=True 暗示过滤生效）；双击 row 0（PAD UIA DoubleClick）是否选中行带入 PO（区别于 agent-desktop 物理双击失败）。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage29f-real-irs-unsaved.md
@@ -21,4 +21,4 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] F6 选单根因修正：搜索框 selector 稳定(Id=txtSearch)勿改；searchFound=False 是 flow 不含 F6；真正根因是选行单击应改双击；已打通 agent-desktop 驱动 PAD 改动作通道（focus-window/--headed double-click/搜索 set-value/画布 option name 可读/scroll listbox），已打开动作属性面板确认 Click type 下拉框位置。
