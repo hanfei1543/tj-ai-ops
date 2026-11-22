@@ -23,4 +23,4 @@
 
 - [PROGRESS] SQL pre_save 独立复核 PASS（PO26000784 未保存/无重复/供应商 4000/C17/剩 1/3/总额 57.56）；IRS 画面确认 txtCode=4000/C17 已正确、grid 空、invoice 空。
 - [PROGRESS] Flow 副本重建完成：修 base64 bug（801301B vs 旧 4.6MB），16 控件 Repository 字节级保留，gate 改 MANUAL_AUTHORIZED_TEST，入口只做 F6→PO→>>→Grid→Invoice 无 Save；写 Windows Downloads Outbox 且读回 SHA 一致。
-- [PROGRESS] agent-desktop 实测可驱动 PAD Designer（restore/focus/click File 菜单/遍历六菜单全部成功），但 File 菜单无 New flow/Open/Import，六个菜单+整个 accessibility tree 均无 back/home/my flows/import 导航——流程列表是独立屏幕，agent-desktop 读不到入口。桥禁 launch、无 schtasks、写白名单不含 C:\TJ_STAGE29 与 PAD 流程库，故从 VPS 无法导入/运行 PAD flow。
+- [PROGRESS] 两条 PAD 原生入口均实测成功：① File→Save as 建副本 "STAGE29F_QTY_GRID_VERIFIED_V4 - Copy"（UI elements 确认含完整 16 控件 Repository：frmSearch/PO行/OK/txtPO/>>/Grid/txtInvoiceNo/frmNumpad 全在）；② PAD Console "Flows"页有 My flows(2 flow)+New flow/Run/Edit/Stop 按钮全可点。但 Designer 7 菜单+Console Flows+Create flow 弹窗均无 Import；clipboard-set/get/clear 三条实测全 "not allowed"；现有 2 flow 的 Main 只做 Qty 校验（"row1 Qty=2,row2 Qty=1"）无 F6/PO/>>/Invoice 入口动作。故「加入口动作」缺剪贴板粘贴或 Import，需用户一次 Set-Clipboard 或我手动逐条插动作。
