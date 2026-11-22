@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-22 06:48（SQL 复核 + Flow 重建 + PAD 两入口实测）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：编辑完成后顺序跑——press f6（开 PO 列表）→ 入口 flow（搜 PO26000784+`>>` 带入+写 Invoice TEST-INV-784）→ 读 grid Qty（`>>` 带入默认值待实测）→ 如≠[3,1] 跑 V4-Copy → SQL pre_save 复核 → press f8 Save → post_readback 拿 GRN。
-- **当前焦点**：[机器铁证·本轮] SQL pre_save PASS（PO26000784 无历史 GRN·剩余 VSL500-B=3/A01=1·合计 57.56·供应商 4000/C17）；V4 完整 141 动作已读（Qty 写入=点 `Qty row 0` 单元格→frmNumpad 弹窗输入框 `Edit'..._r8_ad1' 2`→Ctrl+A→Q29_TargetQty→Enter；target 定义在 #9='2'；写入后校验 #108 Qty=2；无 F6/Supplier/Save）；入口 flow 161 动作已读（无 F6 按键·#122 写 TEST-NO-SAVE-784·供应商只赋变量无输入·Qty/GRDate BLOCKED）；IRS 当前空单（供应商 4000/C17 已填·明细 grid 无数据行）；Save=F8（Ribbon Save 按钮）；GR Date 系统自动写 GRH_PostDate；IRS 文本框 role=textfield 可读值；agent-desktop press 支持 f1~f12。
-- **下一步**：① 子代理编辑 3 处（入口 flow #122 TEST-NO-SAVE-784→TEST-INV-784；V4-Copy #9 '2'→'3'；V4-Copy #108 校验 Qty 期望 2→3）② 编辑验证后顺序跑：press f6 → 入口 flow → 读 grid Qty → 如≠[3,1] 跑 V4-Copy → SQL pre_save 复核 → press f8 Save → post_readback。
-- **已排除/勿重试**：剪贴板 Set-Clipboard→PAD Paste 注入（死路）；Agent Desktop 三路往 IRS 输入（set-value/type/type--headed）；File→Import；Console 无 Import；clipboard-set/get/clear（桥拦）；逐条手动拖 PAD 动作；结果不明禁第二次 Save；语义 click/select 打开 flow（DevExpress grid 不支持，须 mouse-click --xy 抢前台后 double-click）。
-- **对外简报**：数据库查过这张单没重复、数量对得上（3 支 + 1 支，合计 57.56）。机器人两个流程的内容都读透了：一个管搜单带入写发票，一个管改数量。现在把三处文字改掉（发票号改成测试号、数量目标从 2 改成 3），改完就顺序跑、保存、拿单号。
-- **[待核实]** `>>` 带入后 Qty 默认值（[1,1] 还是 [3,1]）；press f6/f8 对 IRS 是否有效（物理按键待实测）；V4-Copy 内容是否与 V4 原件一致（编辑前需确认）。
+- **接续锚点**：重跑入口 flow `STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED`——先 `press f6 --app irsPOS.exe --headed` 打开 PO 列表并 find 验证 `Purchase Order List` 窗口稳定出现、等几秒，再点 Designer 的 Run（StartFlowButton 坐标约 903,259），观察选单（点 POH_DOCNO row 0 选中行→点 OK→明细两行带入）。
+- **当前焦点**：[机器铁证·本轮] 三处 flow 编辑已核实（入口 flow #122 Send keys = TEST-INV-784；V4-Copy #9 Q29_TargetQty=3；V4-Copy #108 正则 row1 Qty 期望 2→3）；入口 flow 已补「点 Data Item 'POH_DOCNO row 0' 选中行」动作（#72 Then 块现为 点行→点OK，原缺此步直接点 OK 导致 IRS 打开空白 PO 窗体 frmPurchaseOrder 而卡住，已保存 Status:Ready）；SQL pre_save PASS（PO26000784 无历史 GRN·剩余 VSL500-B=3/A01=1·合计 57.56·供应商 4000/C17）；agent-desktop 往 IRS 文本框输入仍死路（type 语义 POLICY_DENIED、type --headed 焦点丢失，已复测确认），搜 PO 只能靠 PAD flow；Save=F8（Ribbon Save 按钮）；GR Date 系统自动写 GRH_PostDate；`>>` 带入后 Qty 默认 [1,1]（SOT-full 铁证 before_qty=[1,1]），需 V4 修正到 [3,1]。
+- **下一步**：① 重跑入口 flow（press f6 后确认 Purchase Order List 窗口稳定打开再跑）② 观察点行→点OK→明细两行带入 ③ 读 grid 两行 Qty（预期 [1,1]）→ 跑 V4-Copy 改 Qty→[3,1] ④ SQL pre_save 复核 ⑤ press f8 Save（一次）⑥ post_readback 拿 GRN Number。
+- **已排除/勿重试**：剪贴板 Set-Clipboard→PAD Paste 注入（死路）；Agent Desktop type/set-value/type--headed 往 IRS 文本框输入（三路死路，已复测）；File→Import；Console 无 Import；clipboard-set/get/clear（桥拦）；结果不明禁第二次 Save；语义 click/select 打开 flow（DevExpress grid 不支持，须 mouse-click --xy 抢前台后 double-click）。
+- **对外简报**：数据库确认这张单干净、数量对得上（3 支 + 1 支 = 57.56）。机器人流程的三处文字改好了（发票号、数量目标从 2 改 3）。但跑入口流程时卡在「选单」——它漏了「先点中采购单那一行」这步，直接点确定就弹了个空白窗口。已经补上这步。下一步重跑入口流程，选单成功后改数量、保存、拿单号。
+- **[待核实]** `>>` 带入后 Qty 默认值（推断 [1,1]，待实跑确认）；补丁后「点行→点OK」是否把明细两行正确带入（未重跑验证）；press f8 后是否有 Yes/Post 确认弹窗（保存机制细节待 Save 时观察）；PO List 搜索框 selector 稳定性（第二次跑 searchFound=False，疑 press f6 timing，需确认列表稳定后再跑）。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage29f-real-irs-unsaved.md
@@ -21,4 +21,4 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 2026-11-22 入口 flow STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED 经子代理物理双击打开（focus-window 失败，改用 mouse-click --xy 抢前台后 double-click 成功），逐条读出 161 动作，落盘 scratch/flow_params.json；主脑逐条复核确认：无 F6 按键（F6 列表须人工先开）、PO26000784 经 %F_IRSPO% 输入、点 >>、Invoice=TEST-NO-SAVE-784（非 TEST-INV-784）、供应商只赋变量无输入、Qty/GR Date BLOCKED、无 Save/Yes/Post/F8。语义 click/select 打开 flow 无效已记入已排除。
+- [PROGRESS] 2026-11-22 三处 flow 编辑核实完成（入口#122=TEST-INV-784、V4-Copy#9 Q29_TargetQty=3、V4-Copy#108 Qty期望3）；重跑入口 flow 卡在点 OK 后（打开空白 PO 窗体 frmPurchaseOrder），根因=MAIN_FIXED 缺「点 POH_DOCNO row 0 选中行」动作直接点 OK；已补该动作（#72 Then 块=点行→点OK，保存 Status:Ready，未重跑验证）。agent-desktop 往 IRS 输入三路死路复测确认（type 语义 POLICY_DENIED、type --headed 焦点丢失）。SQL pre_save PASS。
