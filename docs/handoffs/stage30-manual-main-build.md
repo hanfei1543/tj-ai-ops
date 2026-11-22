@@ -26,7 +26,7 @@
 5. 加入 Queue 读取、结果写回、批量循环，人工只启动一次 Main。
 6. 对接 pad-adapter 四接口 + Worker V3 状态机，固定代码执行，不依赖 AI 日常操作。
 7. Save 用 durable Save Intent + 事件级防重复 + 崩溃恢复；结果不明立即 NEEDS_REVIEW，禁自动重复 Save。
-8. 先 NO SAVE 完整验证动态输入+回读；通过后只有「新的真实已审批任务 + Save 前检查全 PASS」才执行一次真实过账。**绝不重收 GN26007060（PO26000784）**。
+8. **用户 2026-11-22 全权授权**：需要真实订单时 Hermes 可自行创建（进 PO、进 GRN 均可），当作真实订单直接跑，不再反复做测试订单 / NO SAVE 试跑验证；最终验收标准 = 拿到 Good Receive 单号（GRN）。保留底线：绝不重收 GN26007060（PO26000784）、防重复入账（保存结果不明先查真实单据，不重复提交）、SQL 独立核对（保存后查回才称成功）。
 9. SQL 核验通过才允许 Website verified ACK。
 10. 保留 PREMIUM_AUTO 开关，不让 Premium/Run URL/许可问题阻塞 MANUAL 开发。
 
@@ -47,6 +47,7 @@
 - PAD Console Settings/Flow properties 侧栏 5px 空壳不渲染（布局 bug），读 Flow ID 走不通（已放弃，改用 workflowName 思路但免费版 Run URL 也失败）。
 - execute_code 的 terminal() 对 >50KB stdout 会 head/tail 截断（b64 损坏）；读 bridge 大文件必须 curl -o 落文件再 python 读。
 - deploy-bridge.ps1 写回执缺失（bridge_deploy_receipt.json 未生成），部署真伪以 C:\irs\bridge.js hash + 白名单测试为准。
+- 连续单页面复位（待核实）：每张单处理前须确保 IRS 在对应起始界面（PO→Vendor/Purchase Order，GRN→Goods Receive）；具体复位逻辑按最新 flow 实测确认，不写死单一固定页。IRS POS 登录凭据见项目记忆 irs-environment.md（不入 Git）。
 
 ## 下一步（可直接执行，按序）
 1. **构建 PAD Main flow 循环骨架**：新建 `TJ_STAGE30_MANUAL_MAIN`，实现「写心跳 → 列 req\ → 找 req-*.json → 读 JSON(action/request_id/task_id/payload/draft) → 按 action 分发 → 写 resp(先 .part 再改名) → 删 req → 循环 + idle 超时退出」。文件操作用 PAD 的 Folder/File 动作，JSON 用 Parse JSON/自定义。
@@ -54,4 +55,4 @@
 3. **Save 子流程（commitSave）**：deInvoiceDate 坐标点击+物理数字键（日期从 payload 读）→ press f8 → Confirm Yes → 返回 {saved:true/false}。
 4. **SQL 核对 + GRN 获取**：Worker 侧 readBack 已实现（bridge sql post_readback），联调时验证 GRN 号回传。
 5. **部署 + 联调**：把 Worker V3 + 新 Main flow 部署到 IRS 机，NO SAVE 端到端验证动态输入+回读。
-6. **真实验收**：新的真实已审批任务 + Save 前检查全 PASS → 一次真实过账 → SQL 核对 → Website ACK。
+6. **真实验收**：自建订单（进 PO→GRN）直接跑 → 一次真实过账 → SQL 核对 → Website ACK，拿到 GRN 单号即完成（用户全权授权，见批准边界第 8 条）。

@@ -3,14 +3,15 @@
 > 最后归档: 2026-11-22 21:37（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：FREE_MANUAL 模式开建 PAD Main。**第一动作 = 读 docs/handoffs/stage30-manual-main-build.md + stage30-pad-ipc-protocol.md，然后构建 PAD Main flow 循环骨架（新建 TJ_STAGE30_MANUAL_MAIN：写心跳→列 req→按 action 分发→写 resp→循环）。GN26007060（PO26000784）绝不重收。**
-- **当前焦点**：FREE_MANUAL——Worker 侧代码已交付（pad-adapter 四接口实现 + 57 测试通过），转 PAD Main flow 构建（循环骨架 + 参数化录入 + Save + SQL 核对）。
-- **下一步**：① 建 PAD Main 循环骨架 ② 参数化录入 subflow（复用 STAGE29F，PO/Invoice 读输入变量 + 补 F6）③ Save subflow（deInvoiceDate 坐标+物理键 → f8 → Yes）④ SQL 核对 + GRN 获取 ⑤ 部署 + NO SAVE 端到端验收 ⑥ 新的真实已审批任务一次真实过账验收。
+- **接续锚点**：统一 Dispatcher/Main（Auto PO + Auto GRN 一次 Run）。**第一动作 = 读 docs/handoffs/stage30-unified-po-grn-dispatcher.md，然后继续统一 Main 构建。Auto PO 之前已开发过（非从零，5 子流程 + 两条成功记录 PO26000778/PO26000785），GRN 循环骨架 TJ_STAGE30_MANUAL_MAIN 子代理构建中。绝不重做历史成功记录。**
+- **当前焦点**：Stage30 统一架构——Auto PO（已开发，V5 演进版，需实测当前 Flow/子流程清单）+ Auto GRN（循环骨架构建中），合成一个统一 Dispatcher/Main 一次 Run 依次处理 PO + GRN。
+- **下一步**：① 验收 GRN 循环骨架 ② 实测 Windows PAD 当前 Auto PO Flow/子流程（哪些存在/DISABLE/已实测）③ 复用 Auto PO 成功逻辑，补 PO 侧 Save 前核对+Save Intent+单次 Save+SQL readback+Website ACK ④ 完成 GRN 统一 Main（F6/PO匹配/>>/Invoice/Qty/日期/Grid核对/Save/SQL readback）⑤ 建统一 Dispatcher 一次 Run 依次处理 PO+GRN ⑥ 真实验收：自建订单直接跑，拿 PO Number + GRN 单号（用户全权授权）。
 - **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
 - **对外简报**：第一张真实入库单做成了，单号 GN26007060，两行货、供应商、发票号、金额都核对无误，已写进生产账。现在开始把这条流程做成自动接线——以后收货不用 AI 每次手点，网站下单会自动跑机器人生成入库单。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/stage30-manual-main-build.md（FREE_MANUAL PAD Main 构建：循环骨架 + 参数化录入 + Save + SQL 核对，含批准边界/避坑/下一步）
+- REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md（统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）
+- 参考: docs/handoffs/stage30-manual-main-build.md（FREE_MANUAL PAD Main 构建：循环骨架 + 参数化录入 + Save + SQL 核对，含批准边界/避坑/下一步）
 - 参考: docs/handoffs/stage30-pad-ipc-protocol.md（Worker↔PAD 双向 IPC 协议）
 - 已完成归档: docs/handoffs/stage29f-real-irs-unsaved.md（第一张 GRN GN26007060 已交付）、stage30-pad-auto-wiring.md（Run URL 方案，PREMIUM_AUTO 预留）
 - 参考: docs/handoffs/STAGE29_PAD_HANDOFF.md（三接口合同）
