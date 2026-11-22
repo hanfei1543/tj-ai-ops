@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-22（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：flow `STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED`（w-6557772，166 动作）已完成两处修改并保存：① #73「Click POH_DOCNO row 0」Click type 改 DoubleClick；② #72 体内、#73 之前插入 GetElementDetails(Own Text→变量 AttributeValue) + If AttributeValue<>F_IRSPO→Stop flow 负向核对（row0≠PO 即停）。下一步：NO SAVE 回归（跑前先按 F6 开 PO 列表）。
-- **当前焦点**：[机器铁证·本会话] ① #73 DoubleClick 已保存；② OwnText 前置核对已插入并保存（变量名用 PAD 默认 AttributeValue，自定义名打不进但功能等价）；③ 搜索框 selector 稳定勿动；④ flow 起点不含 F6，跑前先按 F6；⑤ #74 Click OK 仍在（双击后是否自动选单、OK 是否多余，待回归实测）。
-- **下一步**：① NO SAVE 回归（先按 F6 开 PO 列表→跑 flow→观察：搜索过滤是否让 row0==PO26000784、双击是否自动选单、#74 OK 是否多余）② 按结果定 #74 去留 ③ 续 Invoice/Grid/Qty ④ SQL pre_save→单次 Save→post_readback 拿 GRN。
-- **已排除/勿重试**：改搜索框 selector（已稳定勿动）；agent-desktop 往 IRS 搜索框输入（type POLICY_DENIED / set-value 不响应 / press 只支持键，三路死路）；物理双击 irsPOS row 0（前台 lost focus 失败，须走 PAD UIA DoubleClick）；结果行跳转（AMBIGUOUS_TARGET，name 全 'Main' 不唯一）；剪贴板 paste 注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）。
-- **对外简报**：查清真正的坑了——搜索框其实没坏，坏在选采购单那一步是「单击」得改成「双击」，而且流程自己不会先按 F6 打开列表、得先按一下。已经在 PAD 设计器里摸到了改法（双击动作卡片、改点击类型下拉框），就差定位到那一行改掉、再跑一遍验证。
+- **接续锚点**：flow `STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED`（w-6557772，166 动作）。已改回 #73 单击（Left click）+ OwnText 前置核对（AttributeValue<>F_IRSPO→Stop flow），均保存。回归两轮复现：搜索过滤**生效**（输入 PO26000784 后 row0 变 PO26000784），但点「POH_DOCNO row 0」格子只 focus（state=focused/readonly）**从不 selected**，OK 关弹窗后 PO 带不进（txtPO 空、grid 0 行）。下一步：查明 frmSearch 列表「怎么选中一行」（行指示器/键盘/别的目标）。
+- **当前焦点**：[机器铁证·本会话] ① **正确流程已确认**：先关掉 PO 列表（OK，arm PO → txtPO 字段=PO26000784 + 左侧 gridcPO 出现 2 行），**再点左下角「>>」按钮（sbAddAll）** → 2 行搬进右下明细 gridcInvoiceDTL。实测点 >> 后明细 2 行（VSL500-B Qty3 + A01 Qty1）、Subtotal 对。② flow 的老 bug：它的「click row0 + OK」没 arm PO（回归后全文无 PO26000784），且「>>」被 txtPO 校验（错 selector Edit '...ad1 11'）挡住不执行。③ 搜索过滤生效、PO26000784 数据正常（SQL 已核）。④ #73 已改回单击 + OwnText 核对已保存。⑤ 当前 IRS 状态=PO 已进明细（未保存）。
+- **下一步**：① 修 flow：arm（关列表 OK）→ 点 >> 的正确顺序 + 修/删 txtPO 校验（用对的 PO# 字段 selector 或直接去掉）② NO SAVE 回归验证 PO 进明细 ③ 续 Invoice/Qty ④ SQL pre_save→单次 Save→post_readback。
+- **已排除/勿重试**：改搜索框 selector（稳定勿动）；单击/双击「POH_DOCNO row 0」单元格（都只 focus 不 select，勿再纠结点击类型）；agent-desktop 往 IRS 搜索框输入（三路死路）；物理双击 irsPOS row 0（前台 lost focus）；结果行跳转（AMBIGUOUS_TARGET）；剪贴板 paste 注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）。
+- **对外简报**：搜索过滤是好的，PO 列表里输入号后第 0 行就是目标单。但「点那格」这一步点错了对象——点的是编号那一格、只让格子亮起来，没让整行选中，所以点确定后单子进不来。下一步是查清楚这个列表到底怎么选中一整行。
 - **[待核实]** 输入 PO26000784 后列表是否过滤（row 0 是否=PO26000784，G_F6Exact=True 暗示过滤生效）；双击 row 0（PAD UIA DoubleClick）是否选中行带入 PO（区别于 agent-desktop 物理双击失败）。
 
 ## 2 交接上下文
