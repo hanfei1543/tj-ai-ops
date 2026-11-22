@@ -113,3 +113,13 @@
 - 00:20Z SQL pre_save 复核通过：PO26000784 未保存、历史 GRN 0、A01 剩1/VSL500-B 剩3、供应商 4000/C17、总额 57.56，与授权一致；press --headed f6 成功弹出 "Purchase Order List"(frmSearch) 窗口。
 - 确认 F6 选 PO 不自动带出供应商，需 txtCode 单独 SendKeys 输入（代码→txtCompany 自动带出名称，CHIN LAI HARDWARE SDN.BHD）。Agent Desktop 往 IRS 文本框输入三路全失败（set-value 不响应 / type 语义 POLICY_DENIED / type--headed 焦点丢失），印证 PAD SendKeys 才是唯一正解。
 - [待核实] 当前 IRS 画面残留 txtCode="4000/C17、"（带顿号，上次会话手工填），txtCompany 空、PO 空、Grid 空、未保存；PO 列表弹窗已关闭恢复干净。
+
+## 2026-11-22 06:48 — 档三归档-PAD两入口打通+剪贴板注入死路+入口flow待打开
+
+- SQL pre_save 独立复核 PASS（PO26000784 未保存/无重复/供应商 4000/C17/剩 1/3/总额 57.56）；IRS 画面确认 txtCode=4000/C17 已正确、grid 空、invoice 空。
+- Flow 副本重建完成：修 base64 bug（801301B vs 旧 4.6MB），16 控件 Repository 字节级保留，gate 改 MANUAL_AUTHORIZED_TEST，入口只做 F6→PO→>>→Grid→Invoice 无 Save；写 Windows Downloads Outbox 且读回 SHA 一致。
+- 两条 PAD 原生入口均实测成功：① File→Save as 建副本 "STAGE29F_QTY_GRID_VERIFIED_V4 - Copy"（UI elements 确认含完整 16 控件 Repository）；② PAD Console "Flows"页有 My flows(2 flow)+New flow/Run/Edit/Stop 按钮全可点。但 Designer 7 菜单+Console Flows+Create flow 弹窗均无 Import；clipboard-set/get/clear 三条实测全 "not allowed"；现有 2 flow 的 Main 只做 Qty 校验（"row1 Qty=2,row2 Qty=1"）无 F6/PO/>>/Invoice 入口动作。故「加入口动作」缺剪贴板粘贴或 Import，需用户一次 Set-Clipboard 或手动逐条插动作。
+- agent-desktop 驱动 PAD 关键技巧已实机验证：最小化窗口先 restore+focus-window（否则元素 offscreen "not actionable"）；`press` 组合键用 `cmd+`（Ctrl 键，实测 cmd+shift+s 开 Save as、ctrl+shift+s 无效）；Win32 菜单项在窗口快照出现两次（打开下拉+折叠父项子项）→ AMBIGUOUS_TARGET，用 `--surface menu` 或键盘快捷键；独立弹窗是独立 window，用 list-windows 拿 window-id 再 snapshot。
+- 本轮：用户已跑 Set-Clipboard 放入口动作，但 PAD Designer Edit 菜单 Paste/Undo/Cut/Copy 全部 disabled，cmd+v（headed）粘贴后 0 入口动作出现——剪贴板对 PAD 为空/格式未识别，粘贴未落地。副本 Main 经当前 Windows 实际核对=仅 Qty 校验（Q29_* + Write text to file），无 F6/PO/>>/Invoice。阻断在「剪贴板内容未进 PAD」。
+- [机器铁证] 真机确认剪贴板注入死路：PAD Designer Edit→Paste 已 enabled（非 disabled），点击后画布动作总数仍 141（0 新增），PAD 不把 Windows 剪贴板纯文本解析成动作。V4 原件 STAGE29F_QTY_GRID_VERIFIED_V4 打开核对=纯 Qty 校验（141 动作·仅 Main 1 subflow·无额外 subflow·第1-7行注释 target Qty [2,1] 前置 PO26000784/4000-C17 已填）。Console My flows 列出 STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED、TJ_STAGE29F_NATIVE_INPUT_ONLY 等候选入口 flow。IRS 画面 Goods Received Note #4000/C17·业务日期 22/Nov。
+- 新阻塞：headed 物理操作失败（focus-window/double-click --headed 均 "Target window did not become foreground"，疑似 UltraViewer 远控占前台）；Console Edit 按钮 headless click 持续 TIMEOUT（应用 busy）；headless click/snapshot/find 正常。致无法打开入口 flow 核对内容。
