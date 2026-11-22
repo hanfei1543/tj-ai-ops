@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-21 23:53
+> 最后归档: 2026-11-22 00:26
 
 ## 1 当前焦点与下一步
 - **接续锚点**：构建 PAD 整合 Flow 副本（复用 V4 F6/`>>`/Invoice/Grid + frmNumpad，加 txtCode SendKeys 填供应商 4000/C17 + 复用历史 Save/Yes + Qty 改 3/1 + Invoice TEST-INV-784）→ PAD 真机运行 → SQL post_readback 核验。不再用 Agent Desktop 手点输入。

@@ -107,3 +107,9 @@
 - 交付 MANUAL_AUTHORIZED_TEST 输入 XLSX（Task+GR_Lines 两页，approval_state=MANUAL_AUTHORIZED_TEST + 单次 token，非 Website 冻结审批）+ Durable Save Intent（state=prepared，payload_sha256 cb59b289…）；路径 scratch/tj-manual-test/。
 - 读穿 V4 源码（294 行动作 + 16 ControlRepository）：V4 已有 F6 选 PO/`>>` 带明细/Invoice 输入/Grid 逐行读回/frmNumpad→txtNumber1 Qty；缺 txtCode/txtCompany/Save 确认 3 个 selector（Save 可用 SendKeys F8 键盘触发，无需 Save 按钮 selector）。
 - IRS 机装好开机自启+隧道自动重连（完全隐藏）：autostart-tunnel.ps1 循环检查 bridge 9000 监听 + ssh 隧道进程，缺则 Start-Process -WindowStyle Hidden 拉起；start-hidden.vbs 用 wscript 无窗启动；任务 TJ-Tunnel-Autostart（ONLOGON，Ready）。回执 C:\TJ_STAGE29\autostart-install-receipt.txt，autostart.log 已确认 START。
+
+## 2026-11-22 00:26 — F6真机确认不自动带供应商+AgentDesktop输入三路失败改走PAD SendKeys
+
+- 00:20Z SQL pre_save 复核通过：PO26000784 未保存、历史 GRN 0、A01 剩1/VSL500-B 剩3、供应商 4000/C17、总额 57.56，与授权一致；press --headed f6 成功弹出 "Purchase Order List"(frmSearch) 窗口。
+- 确认 F6 选 PO 不自动带出供应商，需 txtCode 单独 SendKeys 输入（代码→txtCompany 自动带出名称，CHIN LAI HARDWARE SDN.BHD）。Agent Desktop 往 IRS 文本框输入三路全失败（set-value 不响应 / type 语义 POLICY_DENIED / type--headed 焦点丢失），印证 PAD SendKeys 才是唯一正解。
+- [待核实] 当前 IRS 画面残留 txtCode="4000/C17、"（带顿号，上次会话手工填），txtCompany 空、PO 空、Grid 空、未保存；PO 列表弹窗已关闭恢复干净。
