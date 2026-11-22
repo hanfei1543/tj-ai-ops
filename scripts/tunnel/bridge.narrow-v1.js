@@ -71,6 +71,20 @@ const ARGS_ALLOW = [
   'focus-window', 'resize-window', 'move-window', 'minimize', 'maximize', 'restore', 'close-app', 'wait',
 ];
 
+// ---- 受控 PAD Run URL 触发通道（Stage30）：只允许白名单 flow 名，执行官方 Run URL。----
+// args ["pad_run", <flowName>] 或 ["pad_run", <flowName>, <runId>]
+// 触发 = Start-Process ms-powerautomate:/console/flow/run?workflowName=...&runId=...；
+// ok:true 仅表示 URL 请求已发出，不等于 flow 已运行（运行证明须另查 PAD Runs 日志或 flow 自写日志）。
+const PAD_RUN_FLOW_ALLOW = [
+  'STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED',
+  'TJ_STAGE29_PAD_PING',
+];
+function makeRunId() {
+  try { return crypto.randomUUID(); } catch (e) {
+    return 'run-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
+  }
+}
+
 // 受控部署通道（档二最小执行入口）：仅允许部署 C:\TJ_STAGE29 下的新 bridge 到 C:\irs\bridge.js。
 // deploy-bridge.ps1 路径固定 + SHA256 固定，参数只允许 -NewBridge（须在 C:\TJ_STAGE29）+ -Port 9000。
 const DEPLOY_SCRIPT = 'C:\\TJ_STAGE29\\deploy-bridge.ps1';
@@ -310,6 +324,30 @@ function createServer() {
           try { sqlResult = JSON.parse(fs.readFileSync(SQL_OUT, 'utf8')); } catch (e) {}
           reply(res, { ok: !err, code: err ? (err.code || 1) : 0, out: stdout, err: stderr, sql_result: sqlResult });
           log('SQL DONE code=' + (err ? err.code : 0));
+        });
+        return;
+      }
+
+      // 受控 PAD Run URL 触发通道：args ["pad_run", <flowName>] 或 ["pad_run", <flowName>, <runId>]
+      if (cmd.args && Array.isArray(cmd.args) && String(cmd.args[0] || '').toLowerCase() === 'pad_run') {
+        var padFlow = String(cmd.args[1] || '');
+        if (PAD_RUN_FLOW_ALLOW.indexOf(padFlow) < 0) {
+          log('PAD_RUN DENY ' + padFlow);
+          reply(res, { ok: false, error: 'pad_run: flow name not in whitelist' });
+          return;
+        }
+        var padRunId = cmd.args[2] ? String(cmd.args[2]) : makeRunId();
+        if (!/^[A-Za-z0-9-]{1,64}$/.test(padRunId)) {
+          reply(res, { ok: false, error: 'pad_run: invalid runId' });
+          return;
+        }
+        var padUrl = 'ms-powerautomate:/console/flow/run?workflowName=' + encodeURIComponent(padFlow) + '&runId=' + padRunId;
+        var psExePad = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+        var padCmd = '"' + psExePad + '" -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath \'' + padUrl + '\'"';
+        log('PAD_RUN ' + padFlow + ' runId=' + padRunId);
+        exec(padCmd, { timeout: 30000, maxBuffer: 200 * 1024 * 1024, windowsHide: true }, function (err, stdout, stderr) {
+          reply(res, { ok: !err, code: err ? (err.code || 1) : 0, out: stdout, err: stderr, flow_name: padFlow, run_id: padRunId, url: padUrl, note: 'URL launch requested; NOT execution proof' });
+          log('PAD_RUN DONE code=' + (err ? err.code : 0) + ' flow=' + padFlow);
         });
         return;
       }
