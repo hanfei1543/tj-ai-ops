@@ -39,7 +39,7 @@
 - 真实生产 Save 仅针对新的合法已审批任务，不以 synthetic QA 或历史单据测试。
 
 ## 下一步（按序）
-1. 验收 GRN 循环骨架（TJ_STAGE30_MANUAL_MAIN，子代理构建中：Loop + 心跳 + 列 req + 按 action 分发 + 写 resp + idle 退出）。
+1. ~~验收 GRN 循环骨架~~ **已完成（部分验证，2026-11-22 23:22）**：TJ_STAGE30_MANUAL_MAIN 建成 30 动作（变量初始化 + Loop(1..1000000000) + 脚本A写心跳/列req/提取request_id+action + 分发 saveEntry/commitSave stub + 脚本B写resp/删req + Else idle计数 + 超时Exit loop + Wait 2）。收尾完成：commitSave stub 补上、G_IdleCount/G_MaxIdle 改 Number、清 3 处残留断点、Status: Saved + Errors 0。Run 验证：心跳每 2 秒 ISO 刷新 ✓、无 req 走 Else/idle 分支 ✓、循环能跑能 Stop ✓。**未验证：有 req→分发→写resp→删req 段**——bridge write 白名单缺 `GR_Queue\IPC\req`（只含 PO_Queue\Pending、GR_Queue\Pending、Downloads\TJ-Hermes-Exchange\Outbox），测试 req 写不进。待办：把 `IPC\req` 加入 bridge write 白名单重部署，或由真实 GR 生产端投递 req 后再验 resp/删除。脚本A 已插入 New-Item 创建 IPC 目录（否则 Set-Content 报错）。
 2. 实测 Windows PAD 当前 Auto PO Flow/子流程清单（哪些存在/DISABLE/已实测），与附件逐项对照。
 3. 复用 Auto PO 已成功的 Supplier/Item/UOM/Qty/Price/Reference/Queue 逻辑，补齐 PO 侧 Save 前核对 + Save Intent + 单次 Save + SQL readback + Website ACK。
 4. 完成 GRN 统一 Main：F6、PO 匹配、>>、Invoice、Qty V4、日期、Grid 核对、Save、SQL readback。

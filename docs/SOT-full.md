@@ -138,3 +138,7 @@
 - [机器铁证] Stage30 pad_run 受控通道已部署上线：C:\irs\bridge.js 换新（sha 39e1070ee5a3 / 19652B / 含 pad_run），bridge 重启正常（version ok），pad_run 白名单拒绝测试通过（NOPE → flow name not in whitelist）。测试 flow 定 = TJ_STAGE29_PAD_PING（仅 Display message 弹通知，无害，不碰 IRS）。
 - 坑（已入全局 memory）：execute_code 的 terminal() 对 >50KB stdout 会 head/tail 截断（JSON 被截断、b64 损坏成带 . 的残缺串，曾致 hash mismatch 假象）；经 bridge 读大文件/snapshot 必须 curl -o 落文件再 python 读。另：deploy-bridge.ps1 写回执缺失（bridge_deploy_receipt.json 未生成），部署真伪以 C:\irs\bridge.js hash + pad_run 白名单测试为准。
 - 档二续：读回 flow #55~#115 结构——OK=button[Id=btnOK]、>>=button[Id=sbAddAll]、txtPO=pane[Id=txtPO]>edit（selector 其实正确，非错 selector）；>> 被 F_POFieldExact 门拦住；根因是多余「Click POH_DOCNO row 0」选行动作（用户不点行）。已删除该动作 166→165 并保存读回确认。正跑 NO SAVE 回归（deleg_b24eb11d）验证「搜索→关列表→点>>」自动走通。
+
+## 2026-11-22 23:26 — Stage30 统一架构：GRN 循环骨架建成+收尾（resp 待验）+ Auto PO 源码审计
+
+- GRN 循环骨架 TJ_STAGE30_MANUAL_MAIN 建成+收尾（30 动作，心跳/idle 验证过；resp 分支待验——bridge write 白名单缺 GR_Queue\IPC\req，需加白名单重部署或由真实 GR 端投递 req 再验）
