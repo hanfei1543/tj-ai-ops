@@ -1,9 +1,15 @@
 # 任务交接单：Stage30 — 统一 Dispatcher/Main（Auto PO + Auto GRN 一次 Run）
 
 ## 接续锚点
-新会话先读下面最新停机切面及唯一helper包REPORT，先把GR录入从空G_InputXlsx的旧工作簿依赖改为当前payload.scope.lines直接绑定，保持业务关闭，再补PO实际草稿/整表接线。消息接线/GR实际CALL/完整控件仓库包已通过离线验收，不再重做；Auto PO primary仍为TJ_STAGE26_AUTOPO_DEV，不从零录入，不重取源码。绝不重做PO26000778/PO26000785/GN26007060。
+新会话先读下面最新停机切面。统一 Main 离线构建已完成并主脑验收（run_all.sh 60/60 + npm test 411/411 全绿、字节级可复现）：GR 已从 G_InputXlsx 改为 payload.scope.lines 直接绑定、PO 分支已 CALL STAGE30_PO_ENTRY、合并 ControlRepository 16 GR+8 PO 控件字节级核对。下一步是真机 PAD 导入（用户手动）+ PS 5.1 + 真机证据（PO draft_id/空表/整表、GR 收货日期/多行 Qty）+ PO/GR 独立 Save。下一张 GRN 如实标 MANUAL_ASSISTED，不冒充全自动。Auto PO primary 仍为 TJ_STAGE26_AUTOPO_DEV，不从零录入，不重取源码。绝不重做 PO26000778/PO26000785/GN26007060。
 
 ## 停机接续切面（最高优先，覆盖下方较旧进度）
+### 2026-11-23 15:57 UTC 统一 Main 离线完成（主脑验收，覆盖上方 09:20 切面的待办）
+- **接续锚点**：统一 Main 离线构建已完成并主脑验收——run_all.sh 60/60 全绿 + 字节级可复现、npm test 411/411 全绿。下一步是真机 PAD 导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt（用户手动）+ PS 5.1 + 真机证据，再后才可开门。下一张 GRN 如实标 MANUAL_ASSISTED。
+- **已完成（主脑实跑验证）**：① GR 录入已从 G_InputXlsx 工作簿改为 payload.scope.lines 直接绑定（grep 0 处 Excel/G_InputXlsx，唯一行源、逐行校验）；② PO 分支已 CALL STAGE30_PO_ENTRY（三函数：Main + STAGE30_GRN_ENTRY + STAGE30_PO_ENTRY，3 处 FUNCTION ... GLOBAL）；③ 合并 ControlRepository 16 GR + 8 PO 控件字节级核对（appmask 47 引用全解析，导入包 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 996010 字节）；④ worker/adapter 侧 po-worker-core/po-pad-adapter/pad-adapter.readBackPo 已齐，SQL post_readback_po 通道已部署。以上均只离线，状态 CANDIDATE_NOT_IMPORT_VERIFIED、业务门全 CLOSED。
+- **剩余全为真机/边界**：PAD 导入与 PS 5.1 未验；PO draft_id/空表/整表回查、GR 收货日期/多行 Qty 未产真实证据；PO/GR 独立 Save（SQL pre_save→durable intent→单次 Save→SQL readback→ACK）未接；helper+shell 未部署到 <ipc>\_tj_ipc\helper\。
+- **边界**：不据离线绿灯开业务门、不冒充全自动；下一张 GRN 如实 MANUAL_ASSISTED。历史三单（PO26000778/PO26000785/GN26007060）不重做。
+
 ### 2026-11-23 09:20 UTC 接线增量（优先于下方旧切面）
 - **接续锚点**：直接读唯一包REPORT及grn/build_grn_entry.py，先消除G_InputXlsx为空导致INPUT_FEED_MISSING的实际缺口：GR当前payload.scope.lines直接绑定，保持默认关闭并验证同一Main消费路径；再补PO实际草稿/整表证据。不再重做已验收消息接线/合包，不重取原源码，历史三单不动。
 - **已验证（仅离线）**：唯一 helper 仍在 `private/stage30/session-prep/unified-build/stage31-po-gr-ipc/artifacts/ipc/`。`artifacts/native/STAGE31_UNIFIED_MAIN_NATIVE_CANDIDATE.txt` 已由真实 JSON 动作生成，PO+GR 同一 Main 走 prepare→JSON 字段→独占 session/result→complete；Main 真实调用固定 `tj-ipc-run.ps1`，无内联镜像协议。helper 补 BOM 解码。
