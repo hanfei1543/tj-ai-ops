@@ -142,3 +142,9 @@
 ## 2026-11-22 23:26 — Stage30 统一架构：GRN 循环骨架建成+收尾（resp 待验）+ Auto PO 源码审计
 
 - GRN 循环骨架 TJ_STAGE30_MANUAL_MAIN 建成+收尾（30 动作，心跳/idle 验证过；resp 分支待验——bridge write 白名单缺 GR_Queue\IPC\req，需加白名单重部署或由真实 GR 端投递 req 再验）
+
+## 2026-11-23 05:45 — Stage30 统一架构：Auto PO 现状实测 + PO Save 路径 bridge 侧打通
+
+- Auto PO 现状实测完成（2026-11-23）：primary flow = TJ_STAGE26_AUTOPO_DEV（34 子流程，纠正历史文档误记的 V5_IRS_TEST）；STAGE26 子流程 368 动作 NO SAVE 动态录入护栏齐全；selector 全集收集（STAGE26 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2），Auto PO 录入逻辑非从零。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
+- PO Save 路径准备完成（2026-11-23）：post-save-readback-po.ps1 写好（SHA256=6a16cb5d…，按 POH_Reference 查 POH_DocNo 拿 PO Number）；commitSave 动作体+selector 素材（po_commit_save_material.md）；bridge 本地副本加 post_readback_po 白名单（node --check 通过）。两文件已 write 到 Outbox（bridge-postreadbackpo.js + post-save-readback-po.ps1，hash 一致）。待办：用户远程桌面复制 Outbox→C:\TJ_STAGE29 → args deploy → 验证 post_readback_po 通道。
+- [机器铁证] bridge 部署 + post_readback_po 通道验证通过（2026-11-23）：生产 bridge.js SHA256=f4ee932d3628c1c80bc7d2a9773d3c47067eaf3ed9527e58d2df124303826b97（含 post_readback_po + validatePoRef）；实测 sql post_readback_po PO-000011 4000/C17 → 回查 POH_DocNo=PO26000778（供应商 4000/C17，3 行明细 1010001000002/1010001000004/1010002000006，Qty 各 1，Price 19.76/12.60/2.80）。PO readback 链路（按 Website PO ID 拿 IRS PO Number）已打通。

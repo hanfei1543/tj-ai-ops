@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-22 23:26（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
+> 最后归档: 2026-11-23 05:45（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：复用 STAGE26 录入逻辑补 PO 侧 Save 路径。**第一动作 = 读 scratch/tj-auto-po/auto_po_current_state_report.md，然后合成「STAGE26 录入 + Save（Save/Yes 3/Close 2 selector 已收集）」完整 PO flow。绝不重做历史成功记录（PO26000778/PO26000785/GN26007060）。**
@@ -10,7 +10,7 @@
 - **对外简报**：第一张真实入库单做成了，单号 GN26007060，两行货、供应商、发票号、金额都核对无误，已写进生产账。现在开始把这条流程做成自动接线——以后收货不用 AI 每次手点，网站下单会自动跑机器人生成入库单。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md（统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）
+- REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）
 - 参考: docs/handoffs/stage30-manual-main-build.md（FREE_MANUAL PAD Main 构建：循环骨架 + 参数化录入 + Save + SQL 核对，含批准边界/避坑/下一步）
 - 参考: docs/handoffs/stage30-pad-ipc-protocol.md（Worker↔PAD 双向 IPC 协议）
 - 已完成归档: docs/handoffs/stage29f-real-irs-unsaved.md（第一张 GRN GN26007060 已交付）、stage30-pad-auto-wiring.md（Run URL 方案，PREMIUM_AUTO 预留）
@@ -23,6 +23,4 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] Auto PO 现状实测完成（2026-11-23）：primary flow = TJ_STAGE26_AUTOPO_DEV（34 子流程，纠正历史文档误记的 V5_IRS_TEST）；STAGE26 子流程 368 动作 NO SAVE 动态录入护栏齐全；selector 全集收集（STAGE26 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2），Auto PO 录入逻辑非从零。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
-- [PROGRESS] PO Save 路径准备完成（2026-11-23）：post-save-readback-po.ps1 写好（SHA256=6a16cb5d…，按 POH_Reference 查 POH_DocNo 拿 PO Number）；commitSave 动作体+selector 素材（po_commit_save_material.md）；bridge 本地副本加 post_readback_po 白名单（node --check 通过）。两文件已 write 到 Outbox（bridge-postreadbackpo.js + post-save-readback-po.ps1，hash 一致）。待办：用户远程桌面复制 Outbox→C:\TJ_STAGE29 → args deploy → 验证 post_readback_po 通道。
-- [机器铁证] bridge 部署 + post_readback_po 通道验证通过（2026-11-23）：生产 bridge.js SHA256=f4ee932d3628c1c80bc7d2a9773d3c47067eaf3ed9527e58d2df124303826b97（含 post_readback_po + validatePoRef）；实测 sql post_readback_po PO-000011 4000/C17 → 回查 POH_DocNo=PO26000778（供应商 4000/C17，3 行明细 1010001000002/1010001000004/1010002000006，Qty 各 1，Price 19.76/12.60/2.80）。PO readback 链路（按 Website PO ID 拿 IRS PO Number）已打通。
+- (空)
