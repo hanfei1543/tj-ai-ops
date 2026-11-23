@@ -24,3 +24,4 @@
 ## 3 未归档缓冲池
 
 - [PROGRESS] Auto PO 现状实测完成（2026-11-23）：primary flow = TJ_STAGE26_AUTOPO_DEV（34 子流程，纠正历史文档误记的 V5_IRS_TEST）；STAGE26 子流程 368 动作 NO SAVE 动态录入护栏齐全；selector 全集收集（STAGE26 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2），Auto PO 录入逻辑非从零。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
+- [PROGRESS] PO Save 路径准备完成（2026-11-23）：post-save-readback-po.ps1 写好（SHA256=6a16cb5d…，按 POH_Reference 查 POH_DocNo 拿 PO Number）；commitSave 动作体+selector 素材（po_commit_save_material.md）；bridge 本地副本加 post_readback_po 白名单（node --check 通过）。两文件已 write 到 Outbox（bridge-postreadbackpo.js + post-save-readback-po.ps1，hash 一致）。待办：用户远程桌面复制 Outbox→C:\TJ_STAGE29 → args deploy → 验证 post_readback_po 通道。
