@@ -1,7 +1,7 @@
 # 任务交接单：Stage30 — 统一 Dispatcher/Main（Auto PO + Auto GRN 一次 Run）
 
 ## 接续锚点
-新会话第一动作：读本交接单，然后继续「统一 Main」构建。**Auto PO 之前已开发过（非从零），GRN 循环骨架已建到一半**。绝不重做两条历史成功记录。当前正在等 GRN 循环骨架（TJ_STAGE30_MANUAL_MAIN）子代理构建完成，之后实测 Windows PAD 当前 Auto PO Flow/子流程清单，再设计统一 Dispatcher。
+新会话第一动作：读 SOT `## 1` + 本交接单，然后继续补 PO 侧 Save 路径。**Auto PO 现状已实测（2026-11-23）：primary = TJ_STAGE26_AUTOPO_DEV，录入 368 动作非从零；PO 侧 SQL readback 已打通（bridge post_readback_po 部署 + 验证 PO-000011→PO26000778）；pad-adapter 已加 readBackPo（测试通过）。剩：worker-core 加 PO 任务类型 + PAD 合成统一 flow（导入需用户）+ 端到端验收。** 绝不重做历史成功记录（PO26000778/PO26000785/GN26007060）。
 
 ## 目标（用户 2026-11-22 明确，统一架构）
 员工每天 IRS Backup 完成 → 打开 PAD Console → 点一次统一 Main 的 Run → 自动依次处理 PO Queue + GRN Queue → IRS 单次受控 Save → SQL 独立核验 → Website ACK → 输出成功/异常报告。**不是只做 GRN，也不是开两个独立 PAD Runner**——一个统一 Dispatcher/Main，复用现有 Auto PO 与 Auto GRN 业务模块。
