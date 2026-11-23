@@ -40,8 +40,8 @@
 
 ## 下一步（按序）
 1. ~~验收 GRN 循环骨架~~ **已完成（部分验证，2026-11-22 23:22）**：TJ_STAGE30_MANUAL_MAIN 建成 30 动作（变量初始化 + Loop(1..1000000000) + 脚本A写心跳/列req/提取request_id+action + 分发 saveEntry/commitSave stub + 脚本B写resp/删req + Else idle计数 + 超时Exit loop + Wait 2）。收尾完成：commitSave stub 补上、G_IdleCount/G_MaxIdle 改 Number、清 3 处残留断点、Status: Saved + Errors 0。Run 验证：心跳每 2 秒 ISO 刷新 ✓、无 req 走 Else/idle 分支 ✓、循环能跑能 Stop ✓。**未验证：有 req→分发→写resp→删req 段**——bridge write 白名单缺 `GR_Queue\IPC\req`（只含 PO_Queue\Pending、GR_Queue\Pending、Downloads\TJ-Hermes-Exchange\Outbox），测试 req 写不进。待办：把 `IPC\req` 加入 bridge write 白名单重部署，或由真实 GR 生产端投递 req 后再验 resp/删除。脚本A 已插入 New-Item 创建 IPC 目录（否则 Set-Content 报错）。
-2. 实测 Windows PAD 当前 Auto PO Flow/子流程清单（哪些存在/DISABLE/已实测），与附件逐项对照。
-3. 复用 Auto PO 已成功的 Supplier/Item/UOM/Qty/Price/Reference/Queue 逻辑，补齐 PO 侧 Save 前核对 + Save Intent + 单次 Save + SQL readback + Website ACK。
+2. ~~实测 Windows PAD 当前 Auto PO Flow/子流程清单~~ **已完成（2026-11-23）**：primary Auto-PO flow = **TJ_STAGE26_AUTOPO_DEV（34 子流程）**，非历史文档误记的 TJ_MULTI_PO_V5_IRS_TEST（V5 演进副本）。STAGE26 子流程 368 动作（NO SAVE 动态录入，护栏齐全）。selector 全集已收集（STAGE26 4 控件 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2）。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
+3. ~~复用 Auto PO 成功逻辑，补 PO 侧 Save 路径~~ **部分完成（2026-11-23）**：SQL readback 已打通——post-save-readback-po.ps1 + bridge post_readback_po 白名单 + 部署 + 验证（sql post_readback_po PO-000011 4000/C17 → 回查 PO26000778）。commitSave 动作体+selector 素材已备。**剩**：① pad-adapter 加 readBackPo（走 post_readback_po 查 POH_DocNo）② worker-core 加 PO 任务类型 ③ PAD 合成统一 flow（导入需用户手动）。
 4. 完成 GRN 统一 Main：F6、PO 匹配、>>、Invoice、Qty V4、日期、Grid 核对、Save、SQL readback。
 5. 建共享 Queue 批量入口（统一 Dispatcher/Main）：一次 Run 依次处理 PO + GRN，GRN 必须确认来源 PO 已存在且真正收货审批。
 6. 固定 Worker 与 PAD 请求/响应 + 结果持久化，正常运行不依赖 AI 手动点击。
