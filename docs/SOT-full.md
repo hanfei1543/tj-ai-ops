@@ -161,3 +161,7 @@
 - Main真实CALL GR子流程并用唯一helper prepare.request_json绑定当前claim，GR子流程唯一result写手→complete已由主脑复测，日志tj-stage30-integrated-parent-tests.log。主脑发现动作包含appmask引用但无ControlRepository，已派仅补原字节仓库的打包修复；未导入/运行目标机。
 - 完整STAGE30_UNIFIED_IMPORT_CANDIDATE已补原始marker/repo，引用覆盖和原字节保真通过主脑run_all复测，日志tj-stage30-import-parent-tests.log；仅FORMAT_CANDIDATE_NOT_IMPORT_VERIFIED。无部署/导入/业务运行/新单/commit/push。
 - 档三停机接续以docs/handoffs/stage30-unified-po-grn-dispatcher.md为准；完整候选、唯一helper、生成器和摘要清单位于private/stage30/session-prep/unified-build/stage31-po-gr-ipc/，原源码不再取。父脑验收日志已复制并核对到private/stage30/parent-verification/receipt.json所列路径；private目录Git忽略，仅本机留存，不等于异机备份。执行器均已返回，无运行中任务待接收；无MEM-CANDIDATE待处理。
+
+## 2026-11-23 12:45 — Stage30 离线结构完成 + 真机侦察 + 用户授权TEST GRN Save
+
+- 离线结构完成：GR scope.lines + PO request_json + 两子流程集成进同一 Main + PO/GR 双 ControlRepository 合并（24 控件），run_all.sh 60/60；真机只读侦察完成（gridcPO 9 列/gridcInvoiceDTL 18 列、无独立收货日期控件、Qty 是 grid 列、桥无写闸、PAD 无 Import）。用户授权真实受控 TEST GRN Save 拿新 GRN Number。
