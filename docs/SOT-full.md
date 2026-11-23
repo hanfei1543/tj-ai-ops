@@ -153,3 +153,11 @@
 
 - PO Worker 本地实现与安全修复已完成离线回归；详见 docs/handoffs/stage30-po-worker-local-validation.md。独立暂停审查已返回，新增外泄异常暂停、缺锁拒绝和常驻明确退出回归已通过。PAD 仅准备保存候选，未导入/未运行；生产与三张历史成功单据未操作；当前全部业务代码未提交，未 push/部署。
 - 已取回 IRS_Add_Item / IRS_Select_UOM、现有统一 Main、GRN 原生整表回读源；父脑重读远端源核对一致。参数化候选修正初始化覆写与供应商编码误拒，父脑纠正测试入口后行为测试实际执行通过。新增 submitted_unverified 只开 SQL 核验、不提前 saved/ACK，父脑全量回归通过。最新唯一 helper 的真实部署代码已离线执行验证，非 PS 镜像；JSON 原生语法已从新建非业务准备 flow 复制取得，仅保存命令无独立落盘证明、未 Run；最新 helper 尚未与该语法/GRN 合成可导入 Main。详见交接单停机切面；只归档，不启用/部署/跑业务。
+
+## 2026-11-23 10:47 — Stage30真实JSON唯一helper与GR子流程接线及完整导入候选归档
+
+- 真实 JSON 已接到唯一 helper 的原生 Main 候选，固定薄壳、独占 session、UTF-16 BOM 往返、业务回执绑定及结果不明停整轮已由主脑复跑；证据日志 tj-stage30-native-parent-accepted.log。GRN 候选主脑复现 accepted_qty 被工作簿改成 999/-1 仍尝试录入，已拒验并派修；全程离线，未运行生产、重做历史单或提交 Git。
+- GRN 修复主脑复跑成功，日志 tj-stage30-grn-parent-fixed.log；当前请求逐行绑定和加货前空表门已补，独立日期/保存仍缺。已派唯一 helper 包内实际 CALL 合入任务，不把分别测试通过当整合完成。
+- Main真实CALL GR子流程并用唯一helper prepare.request_json绑定当前claim，GR子流程唯一result写手→complete已由主脑复测，日志tj-stage30-integrated-parent-tests.log。主脑发现动作包含appmask引用但无ControlRepository，已派仅补原字节仓库的打包修复；未导入/运行目标机。
+- 完整STAGE30_UNIFIED_IMPORT_CANDIDATE已补原始marker/repo，引用覆盖和原字节保真通过主脑run_all复测，日志tj-stage30-import-parent-tests.log；仅FORMAT_CANDIDATE_NOT_IMPORT_VERIFIED。无部署/导入/业务运行/新单/commit/push。
+- 档三停机接续以docs/handoffs/stage30-unified-po-grn-dispatcher.md为准；完整候选、唯一helper、生成器和摘要清单位于private/stage30/session-prep/unified-build/stage31-po-gr-ipc/，原源码不再取。父脑验收日志已复制并核对到private/stage30/parent-verification/receipt.json所列路径；private目录Git忽略，仅本机留存，不等于异机备份。执行器均已返回，无运行中任务待接收；无MEM-CANDIDATE待处理。

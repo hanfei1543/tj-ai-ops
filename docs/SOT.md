@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-23 08:43（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
+> 最后归档: 2026-11-23 10:47（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：读 docs/handoffs/stage30-unified-po-grn-dispatcher.md 的「停机接续切面」；直接把已取回的 STAGE30_JSON_BINDING_NATIVE.txt 原生语法接到 stage31-po-gr-ipc 的唯一真实 helper，补生成可导入且默认关闭的 Main。不要再派语法侦察、重取子流程或新造镜像实现。绝不重做 PO26000778/PO26000785/GN26007060。
-- **当前焦点**：PO Worker 与提交待核验语义已接线，主脑全量离线回归通过；现有 PO 子流程、统一 Main、GRN 整表回读源和真实 JSON 原生语法均已取回。双通道唯一文件 helper 主脑离线回归通过，但最新 PAD 产物仍不可导入规格、未合入 JSON/GRN、业务恒关闭；绝非一次 Run 完成。只新建非业务 JSON 语法准备 flow，未运行任何 flow、Worker、真实任务或新订单。
-- **下一步**：① 用真实 JSON 动作接唯一 helper（prepare/complete），不要复用被拒 V2 共享 current.json/enter回执 ② 接 PO 实际草稿与 draft_id、真实空表/整表证据，并参数化 GRN 源及独立保存；不能非空 attestation 解锁 ③ 收紧 GR adapter 能力闸并补实际同一消费路径验收；固定队列生产者、统一锁路径及网站投递/ACK 实际部署状态 ④ 满足运行边界后才导入/启用并执行新的合法已审批订单，最终拿 PO+GRN 号。
+- **接续锚点**：读统一交接单停机切面及唯一helper包REPORT，先把GR录入从空G_InputXlsx的旧工作簿依赖改为当前payload.scope.lines直接绑定，保持业务关闭，再补PO实际草稿/整表接线。不要再重做消息骨架、重取源码或重做历史单。
+- **当前焦点**：真实JSON→唯一helper→同session Main/CALL GR→单结果回执已离线接通，完整候选含原字节ControlRepository且所有引用覆盖；主脑复测通过。业务仍关闭：PO录入/草稿证据尚未合入，GR输入feed/日期/多行Qty/独立保存未接，未真机导入，绝非全线跑通。
+- **下一步**：① GR用当前payload.scope.lines替代旧工作簿中间层，保持关闭并验证同一消费路径 ② 补PO当前请求变量绑定与真实draft_id/空表/整表证据，以及GR日期/多行数量/独立保存与持久审批 ③ 收紧GR能力闸、固定生产者与统一锁，实查网站投递/ACK ④ 满足运行边界后完成目标机导入/语法验收，再用新审批订单拿PO+GRN号。
 - **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
-- **对外简报**：采购单处理代码和防重复保护已通过离线测试，现有桌面流程与所缺语法都已取回；正在接成统一入口，尚未运行新订单，不能交员工直接使用。
+- **对外简报**：统一入口消息接线和入货子流程已合成完整候选并通过离线复测；采购单实际录入、入货日期和保存仍待接通，尚未真机运行或生成新单。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）

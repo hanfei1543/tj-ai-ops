@@ -1,9 +1,20 @@
 # 任务交接单：Stage30 — 统一 Dispatcher/Main（Auto PO + Auto GRN 一次 Run）
 
 ## 接续锚点
-新会话先读下面「停机接续切面」，直接合并真实 JSON 原生语法与唯一 helper，补 Main 实际变量绑定；不要重新侦察已经取得的源码。Auto PO primary 仍为 TJ_STAGE26_AUTOPO_DEV，录入不从零。绝不重做 PO26000778/PO26000785/GN26007060。
+新会话先读下面最新停机切面及唯一helper包REPORT，先把GR录入从空G_InputXlsx的旧工作簿依赖改为当前payload.scope.lines直接绑定，保持业务关闭，再补PO实际草稿/整表接线。消息接线/GR实际CALL/完整控件仓库包已通过离线验收，不再重做；Auto PO primary仍为TJ_STAGE26_AUTOPO_DEV，不从零录入，不重取源码。绝不重做PO26000778/PO26000785/GN26007060。
 
 ## 停机接续切面（最高优先，覆盖下方较旧进度）
+### 2026-11-23 09:20 UTC 接线增量（优先于下方旧切面）
+- **接续锚点**：直接读唯一包REPORT及grn/build_grn_entry.py，先消除G_InputXlsx为空导致INPUT_FEED_MISSING的实际缺口：GR当前payload.scope.lines直接绑定，保持默认关闭并验证同一Main消费路径；再补PO实际草稿/整表证据。不再重做已验收消息接线/合包，不重取原源码，历史三单不动。
+- **已验证（仅离线）**：唯一 helper 仍在 `private/stage30/session-prep/unified-build/stage31-po-gr-ipc/artifacts/ipc/`。`artifacts/native/STAGE31_UNIFIED_MAIN_NATIVE_CANDIDATE.txt` 已由真实 JSON 动作生成，PO+GR 同一 Main 走 prepare→JSON 字段→独占 session/result→complete；Main 真实调用固定 `tj-ipc-run.ps1`，无内联镜像协议。helper 补 BOM 解码。
+- **主脑验收补丁**：分离 `status` 与 `receipt_status`；空 complete/ERROR/ALREADY_RESPONDED 留本 session 审计，不造业务回执，随后 `EXIT LOOP` 停共享桌面整轮，不继续 GR/下一轮。状态和动作精确 `=` 比较。主脑实跑 `bash run_all.sh`：清单前后核验、生成漂移检查和测试均成功；日志 `/home/hermes/.hermes/cache/scratch/tj-stage30-native-parent-accepted.log`。测试执行同一 JS 和生成文本，但 PS 为语义替身，不是 PS5.1/PAD 真机证明。
+- **GRN 修复已离线验收，并已合入下述Main**：`private/stage30/grn-current-binding/` 保留真实 Data Panel TSV；父脑原先复现请求qty=5被工作簿999/-1替换仍尝试输入，现已修为UI前完整 scope.lines 绑定、数量有效性/唯一行核验，Qty取请求。加货前真实 Data Panel 读空表，已有行/不可读/缺面板零 `>>`。父脑实跑 `bash run_all.sh` 成功，日志 `tj-stage30-grn-parent-fixed.log`；JSON数组/真实空表形态仍未真机验证。非空approved_by不是持久审批证明，G_ApprovalProof恒False，GR接受仍恒false。
+- **Main消费路径已离线合入**：唯一helper PREPARED输出 `request_json`（已验证claim原文），Main单键绑定并拼helper UUID session目录→实际CALL STAGE30_GRN_ENTRY→子流程唯一result写手→同session complete。父脑实跑run_all通过，日志tj-stage30-integrated-parent-tests.log。CLOSED无需Excel且零UI；Main明确feed为空，OPEN则INPUT_FEED_MISSING，不猜历史工作簿；这仍是关闭状态的接线不是业务闭环。
+- **完整导入候选包已离线验收（2026-11-23 09:45 UTC）**：唯一包内 `artifacts/native/STAGE30_UNIFIED_IMPORT_CANDIDATE.txt` 已包含原始marker/repo suffix（原字节不重编码截图），所有appmask引用覆盖，完整包剥repo后为同一Main/CALL实际消费文本。父脑实跑 `bash run_all.sh` 成功，日志 `tj-stage30-import-parent-tests.log`；摘要/字节数/覆盖明细以 `artifacts/native/import-package.build.json` 和MANIFEST机器记录为准。状态严格为FORMAT_CANDIDATE_NOT_IMPORT_VERIFIED，PAD实际导入/PS5.1仍未验证。旧STAGE31...txt是动作体，不单独作为完整导入文件交付。
+- **下个实际缺口**：PO分支当前仍只写关闭回执，未CALL参数化录入候选、未产真实draft/fullgrid；GR Main明确G_InputXlsx为空，开门会INPUT_FEED_MISSING，不能说只剩导入。优先当前JSON scope直接喂料或实现独占feed，再补持久审批、日期/多行Qty及独立保存；不再扩建消息骨架/重扫旧功能。目标机导入验证须保持非业务关闭，不能据离线测试启用生产。
+- **边界**：所有业务仍关闭；未部署 helper/薄壳、未导入/运行 PAD、未启动 Worker/服务、未投递真实队列、未 Save/SQL/ACK/新订单，无 commit/push。PO 实际草稿证据、GRN 日期/独立保存、GR adapter 能力闸及生产投递链仍未完成。
+
+### 上次停机切面（保留历史，已变项以上方增量为准）
 - **接续锚点**：把 `STAGE30_JSON_BINDING_NATIVE.txt` 的真实动作接入最新单一部署 helper，生成真正可导入的默认关闭 Main，再补 PO/GRN 实际业务接线。当前不是“只剩点导入”，更不是已全自动。
 - **已验证的仓库代码**：PO 独立编排/XLSX reader/ACK/严格账本/预检/整轮锁/跨轮次持久暂停已接 worker.mjs；生产入口强制统一绝对锁路径。新增提交回执 `{outcome:'submitted_unverified',confirmation_clicked:true,po_id,supplier_code,xlsx_sha256,draft_id}` 严格绑定当前条目与非空当前 draft_id，只记待核验，SQL 逐行核对才 ACK；重启不重放 Save。旧 `{saved:false,confirm_clicked:true}` 不提升。主脑最近全量测试输出在 `tj-po-worker-final-parent-tests.log`（不把测试通过当真实业务执行）。
 - **最新 helper（下一步用这一份）**：`/home/hermes/.hermes/cache/scratch/tj-stage30-unified-build/stage31-po-gr-ipc/`，唯一部署代码 `artifacts/ipc/tj-ipc-helper.mjs` + 固定薄壳 `tj-ipc-run.ps1`；双通道 po-req/po-resp 与 req/resp，独占 session、原子 claim、expires、fsync attempted、固定请求回执、write-once。主脑实际跑 `bash run_all.sh` 通过；执行的是同一将部署 JS，不是镜像。PS 5.1 与 Windows 实际行为未验；所有业务能力 false，GR 永远 fail-closed。
