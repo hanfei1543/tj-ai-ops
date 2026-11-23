@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-22 23:26（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：统一 Dispatcher/Main（Auto PO + Auto GRN 一次 Run）。**第一动作 = 读 docs/handoffs/stage30-unified-po-grn-dispatcher.md，然后实测 Windows PAD 当前 Auto PO Flow/子流程清单。GRN 循环骨架已建成（心跳/idle 验证过，resp 分支待验需先加 IPC\req 白名单）。绝不重做历史成功记录（PO26000778/PO26000785/GN26007060）。**
-- **当前焦点**：GRN 循环骨架 TJ_STAGE30_MANUAL_MAIN 建成并收尾（30 动作，心跳/idle 验证通过，resp 分支待验因 bridge write 白名单缺 IPC\req）。转实测 Auto PO 现状。
-- **下一步**：① 实测 Windows PAD 当前 Auto PO Flow/子流程（哪些存在/DISABLE/已实测）② 复用 Auto PO 成功逻辑，补 PO 侧 Save 前核对+Save Intent+单次 Save+SQL readback+Website ACK ③ 完成 GRN 统一 Main（saveEntry/commitSave 子流程；resp 分支验 req 需先加 IPC\req 白名单）④ 建统一 Dispatcher 一次 Run 依次处理 PO+GRN ⑤ 真实验收：自建订单直接跑，拿 PO Number + GRN 单号（用户全权授权）。
+- **接续锚点**：复用 STAGE26 录入逻辑补 PO 侧 Save 路径。**第一动作 = 读 scratch/tj-auto-po/auto_po_current_state_report.md，然后合成「STAGE26 录入 + Save（Save/Yes 3/Close 2 selector 已收集）」完整 PO flow。绝不重做历史成功记录（PO26000778/PO26000785/GN26007060）。**
+- **当前焦点**：Auto PO 现状实测完成——primary = TJ_STAGE26_AUTOPO_DEV（34 子流程，非历史文档误记的 V5_IRS_TEST）；STAGE26 子流程 368 动作（NO SAVE 动态录入，护栏齐全）；selector 全集已收集（STAGE26 4 控件 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2）。
+- **下一步**：① 补 PO 侧 Save 路径（Save 动作 + Save Intent + PO 侧 SQL readback 拿 PO Number + Website ACK）② 完成 GRN 统一 Main（saveEntry/commitSave 子流程；resp 分支验 req 需先加 IPC\req 白名单）③ 建统一 Dispatcher 一次 Run 依次处理 PO+GRN ④ 真实验收：自建订单直接跑，拿 PO Number + GRN 单号（用户全权授权）。
 - **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
 - **对外简报**：第一张真实入库单做成了，单号 GN26007060，两行货、供应商、发票号、金额都核对无误，已写进生产账。现在开始把这条流程做成自动接线——以后收货不用 AI 每次手点，网站下单会自动跑机器人生成入库单。
 
@@ -23,4 +23,4 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] Auto PO 现状实测完成（2026-11-23）：primary flow = TJ_STAGE26_AUTOPO_DEV（34 子流程，纠正历史文档误记的 V5_IRS_TEST）；STAGE26 子流程 368 动作 NO SAVE 动态录入护栏齐全；selector 全集收集（STAGE26 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2），Auto PO 录入逻辑非从零。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
