@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-23 11:32（本会话：GR scope.lines 直接绑定 + PO request_json 绑定，两子流程集成进同一 Main，59/59 离线全绿）
+> 最后归档: 2026-11-23 12:43（本会话：离线结构 60/60 + 真机只读侦察完成；用户授权真实受控 TEST GRN Save 拿新单号）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：合并 PO+GR 双 ControlRepository 进单一导入包（byte-exact 不重编码截图；PO 9 控件有 8 个不在现导入包的 GR 16 控件仓库里，导入前必须补齐），并复核 IRS_Add_Item 子流程第 8 行自带 `PressButton 'Button Yes'`（加货确认 vs 保存确认，po/sidecar 已记 child_subflow_audit）。
-- **当前焦点**：离线结构已基本完成并独立验收——GR scope.lines 直接绑定 + PO request_json 绑定，两子流程都集成进同一 Main（3 个 GLOBAL 函数 Main/STAGE30_GRN_ENTRY/STAGE30_PO_ENTRY，run_all.sh 59/59 全绿）。po_enter→CALL STAGE30_PO_ENTRY、saveEntry→CALL STAGE30_GRN_ENTRY；po_commit/commitSave 仍 fail-closed 不接保存。业务门全 CLOSED，未真机、未部署。
-- **下一步**：① 合并 PO+GR 双 ControlRepository 进单一导入包（byte-exact） ② 真机 selector 捕获（PO 明细 grid、GR 收货日期、Qty row N>0） ③ 独立 Save（F8/Yes，SQL 前置） ④ SQL 回查拿 PO/GRN 号 + 网站 ACK 回写 ⑤ 真机导入 + 员工点一次 Run。
-- **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
-- **对外简报**：统一 Main 已离线一次跑通 PO+GRN 两路但业务门全关；采购单和入货的真机证据（草稿号、空表/整表、收货日期）与保存仍未接，尚未真机运行或生成新单。
+- **接续锚点**：执行新授权——一笔真实受控 TEST 收货，拿新 GRN Number（TEST Reference；SQL pre_save 防重 + Durable Save Intent；避开 GN26007060/PO26000784/PO-000028/PO-000011/PO26000778/PO26000785；结果不明只读调查禁止再 Save；执行方式如实标 MANUAL_ASSISTED 或 PAD_AUTO，不冒充全自动）。
+- **当前焦点**：真机只读侦察已完成——irsPOS 停在 frmGoodsReceive（GRN 页）；gridcPO 9 列/gridcInvoiceDTL 18 列已抓到、当前 0 行空白；无独立收货日期控件（走 deInvoiceDate Invoice Date，UIA 读不到值，靠坐标点+物理键）；Qty 是 grid 列无 native_id；桥无写保护闸（全命令透传，须自建白名单挡写命令）；PAD 2.74 无 Import + 桥 clipboard 阻（导入需用户手动粘一次或逐条插）。
+- **下一步**：① SQL 找有效 PO（有未收数量、供应商/Item 映射明确、未重复入库，优先合法测试 PO）② 冻结 PO/Supplier/Item/UOM/Qty/Price/日期/预期库存 + SQL pre_save 防重 + Durable Save Intent ③ IRS 完成 GRN 录入 + 完整 Grid 校验 + F8 Save + 必要 Yes ④ SQL 独立回查真实 GRN Number + 逐行核对 Supplier/来源 PO/Item/UOM/Qty/实际过账日期 ⑤ 结果不明只读调查 ⑥ 拿到 GRN 后接 Auto PO+GRN 统一 Main 全自动接线（员工一次 Run）。
+- **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重复收历史已完成单据；不重测已通过 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；不把 Invoice Date 自动当 GR Post Date；不对子代理开放无约束任意 Save。
+- **对外简报**：已获授权做一笔真实受控 TEST 收货拿新 GRN 单号；先 SQL 挑有效 PO、防重、留保存意图，再录入保存并 SQL 回查；全程标清是机器自动还是人工辅助，不冒充全自动。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）
@@ -23,4 +23,4 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] GR scope.lines 直接绑定（去 G_InputXlsx）+ PO request_json 绑定（去 vIpc*），两子流程集成进同一 Main（3 GLOBAL 函数），run_all.sh 59/59；业务门全 CLOSED，未真机。新缺口：导入包只含 GR 16 控件仓库、PO 9 控件缺 8 个；IRS_Add_Item 自带 PressButton Yes 待复核。
+- [PROGRESS] 离线结构完成：GR scope.lines + PO request_json + 两子流程集成进同一 Main + PO/GR 双 ControlRepository 合并（24 控件），run_all.sh 60/60；真机只读侦察完成（gridcPO 9 列/gridcInvoiceDTL 18 列、无独立收货日期控件、Qty 是 grid 列、桥无写闸、PAD 无 Import）。用户授权真实受控 TEST GRN Save 拿新 GRN Number。
