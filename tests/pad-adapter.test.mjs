@@ -142,7 +142,8 @@ test('readBackPo: 走 post_readback_po 通道，映射 POH_DocNo 为 irs_po_no',
     assert.strictEqual(r.po_ref, 'PO-000011')
     assert.strictEqual(r.irs_po_no, 'PO26000778')
     assert.strictEqual(r.supplier_code, '4000/C17')
-    assert.strictEqual(r.lines.length, 1)
+    assert.strictEqual(r.lines.length, 2) // 真实返回 2 行全部保留（不再按 scope 投影/回填）
+    assert.strictEqual(r.lines[1].item_code, '1010001000004')
     assert.strictEqual(r.lines[0].item_code, '1010001000002')
     assert.strictEqual(r.lines[0].qty, '1')
     assert.strictEqual(r.lines[0].unit_price, '19.76')
@@ -160,4 +161,187 @@ test('readBackPo: 缺 po_ref 抛 PAD_IPC_READBACK_PO_NO_REF', async () => {
     (e) => e.message,
   )
   assert.match(msg, /PAD_IPC_READBACK_PO_NO_REF/)
+})
+
+test('readBackPo: 缺行绝不回填期望输入（只返回真实行 + doc_nos）', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const origFetch = global.fetch
+  global.fetch = async () => ({
+    json: async () => ({
+      ok: true,
+      sql_result: {
+        generated_at: '2026-11-23T00:00:00Z',
+        rows: [
+          { POH_DocNo: 'PO26000778', POH_Reference: 'PO-123456', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A1', POD_UOM: 'UNIT', POD_Quantity: 1, POD_Price: 5 },
+        ],
+        match: { distinct_doc_nos: ['PO26000778'] },
+      },
+    }),
+  })
+  try {
+    const task = {
+      mapping: { po_ref: 'PO-123456', supplier_code: '4000/C17' },
+      scope: { lines: [
+        { line_id: 'l1', item_code: 'A1', uom: 'UNIT', qty: '1', unit_price: '5' },
+        { line_id: 'l2', item_code: 'A2', uom: 'UNIT', qty: '2', unit_price: '7' },
+      ] },
+    }
+    const r = await pad.readBackPo(task)
+    assert.equal(r.lines.length, 1) // 缺的行不得回填
+    assert.deepEqual(r.lines.map((l) => l.item_code), ['A1'])
+    assert.deepEqual(r.doc_nos, ['PO26000778'])
+    assert.equal(r.row_count, 1)
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('readBackPo: 多张单据号原样暴露（由上层拒绝，不在适配器里猜）', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const origFetch = global.fetch
+  global.fetch = async () => ({
+    json: async () => ({
+      ok: true,
+      sql_result: {
+        rows: [
+          { POH_DocNo: 'PO26000778', POH_Reference: 'PO-123456', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A1', POD_UOM: 'UNIT', POD_Quantity: 1, POD_Price: 5 },
+          { POH_DocNo: 'PO26000779', POH_Reference: 'PO-123456', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A2', POD_UOM: 'UNIT', POD_Quantity: 2, POD_Price: 7 },
+        ],
+        match: { distinct_doc_nos: ['PO26000778', 'PO26000779'] },
+      },
+    }),
+  })
+  try {
+    const task = { mapping: { po_ref: 'PO-123456', supplier_code: '4000/C17' }, scope: { lines: [] } }
+    const r = await pad.readBackPo(task)
+    assert.deepEqual(r.doc_nos, ['PO26000778', 'PO26000779'])
+    assert.equal(r.irs_po_no, null) // 多张单据不取首行猜唯一值
+    assert.equal(r.po_ref, 'PO-123456') // 全行 POH_Reference 一致
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('readBackPo: po_ref/supplier_code 只来自 SQL 行（POH_Reference/POH_ACCTCODE），绝不用输入 mapping 冒充证据', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const origFetch = global.fetch
+  global.fetch = async () => ({
+    json: async () => ({
+      ok: true,
+      sql_result: {
+        generated_at: '2026-11-23T00:00:00Z',
+        rows: [
+          { POH_DocNo: 'PO26123456', POH_Reference: 'PO-654321', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A1', POD_UOM: 'UNIT', POD_Quantity: '1', POD_Price: '5' },
+        ],
+        match: { distinct_doc_nos: ['PO26123456'] },
+      },
+    }),
+  })
+  try {
+    const task = { mapping: { po_ref: 'PO-123456', supplier_code: 'INPUT/FAKE' }, scope: { lines: [] } }
+    const r = await pad.readBackPo(task)
+    assert.equal(r.po_ref, 'PO-654321') // 真实 SQL 行，不是 mapping.po_ref
+    assert.equal(r.supplier_code, '4000/C17') // 真实 SQL 行，不是 mapping.supplier_code
+    assert.equal(r.irs_po_no, 'PO26123456')
+    assert.deepEqual(r.doc_nos, ['PO26123456'])
+    assert.equal(r.lines[0].po_ref, 'PO-654321')
+    assert.equal(r.lines[0].acct_code, '4000/C17')
+    assert.equal(r.lines[0].doc_no, 'PO26123456')
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('readBackPo: 任一行缺 POH_DocNo/POH_Reference/POH_ACCTCODE → 抛 PAD_IPC_READBACK_PO_HEADER（不回填输入）', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const origFetch = global.fetch
+  try {
+    for (const missing of ['POH_DocNo', 'POH_Reference', 'POH_ACCTCODE']) {
+      const row = { POH_DocNo: 'PO26123456', POH_Reference: 'PO-123456', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A1', POD_UOM: 'UNIT', POD_Quantity: '1', POD_Price: '5' }
+      delete row[missing]
+      global.fetch = async () => ({ json: async () => ({ ok: true, sql_result: { rows: [row], match: { distinct_doc_nos: ['PO26123456'] } } }) })
+      const msg = await pad.readBackPo({ mapping: { po_ref: 'PO-123456', supplier_code: '4000/C17' }, scope: { lines: [] } }).then(
+        () => { throw new Error('should not resolve') },
+        (e) => e.message,
+      )
+      assert.match(msg, /PAD_IPC_READBACK_PO_HEADER/, `缺 ${missing} 必须拒绝`)
+    }
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('readBackPo: 行内 POH_Reference/POH_ACCTCODE 不一致 → 不猜唯一值（null），由上层拒绝', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const origFetch = global.fetch
+  global.fetch = async () => ({
+    json: async () => ({
+      ok: true,
+      sql_result: {
+        rows: [
+          { POH_DocNo: 'PO26123456', POH_Reference: 'PO-111111', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A1', POD_UOM: 'UNIT', POD_Quantity: '1', POD_Price: '5' },
+          { POH_DocNo: 'PO26123456', POH_Reference: 'PO-222222', POH_ACCTCODE: '9999/X', POD_ItemNo: 'A2', POD_UOM: 'UNIT', POD_Quantity: '2', POD_Price: '7' },
+        ],
+        match: { distinct_doc_nos: ['PO26123456'] },
+      },
+    }),
+  })
+  try {
+    const r = await pad.readBackPo({ mapping: { po_ref: 'PO-123456', supplier_code: '4000/C17' }, scope: { lines: [] } })
+    assert.equal(r.po_ref, null)
+    assert.equal(r.supplier_code, null)
+    assert.equal(r.irs_po_no, 'PO26123456')
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('readBackPo: bridge match.distinct_doc_nos 与 SQL 行实际单号不一致 → 抛 PAD_IPC_READBACK_PO_DOCS', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const origFetch = global.fetch
+  global.fetch = async () => ({
+    json: async () => ({
+      ok: true,
+      sql_result: {
+        rows: [
+          { POH_DocNo: 'PO26123456', POH_Reference: 'PO-123456', POH_ACCTCODE: '4000/C17', POD_ItemNo: 'A1', POD_UOM: 'UNIT', POD_Quantity: '1', POD_Price: '5' },
+        ],
+        match: { distinct_doc_nos: ['PO26999999'] },
+      },
+    }),
+  })
+  try {
+    const msg = await pad.readBackPo({ mapping: { po_ref: 'PO-123456', supplier_code: '4000/C17' }, scope: { lines: [] } }).then(
+      () => { throw new Error('should not resolve') },
+      (e) => e.message,
+    )
+    assert.match(msg, /PAD_IPC_READBACK_PO_DOCS/)
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('probePoReadbackChannel：通道存在且返回 sql_result → true；未知模式/桥异常 → false', async () => {
+  const { probePoReadbackChannel } = await import('../scripts/windows/gr-worker/pad-adapter.mjs')
+  const origFetch = global.fetch
+  global.fetch = async () => ({ json: async () => ({ ok: true, sql_result: { rows: [] } }) })
+  try {
+    assert.equal(await probePoReadbackChannel({ bridgeUrl: 'http://bridge' }), true)
+  } finally { global.fetch = origFetch }
+
+  global.fetch = async () => ({ json: async () => ({ ok: false, error: 'sql: unknown mode' }) })
+  try {
+    assert.equal(await probePoReadbackChannel({ bridgeUrl: 'http://bridge' }), false)
+  } finally { global.fetch = origFetch }
+
+  global.fetch = async () => { throw new Error('ECONNREFUSED') }
+  try {
+    assert.equal(await probePoReadbackChannel({ bridgeUrl: 'http://bridge' }), false)
+  } finally { global.fetch = origFetch }
 })

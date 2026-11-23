@@ -229,31 +229,110 @@ export function createPadAdapter(config = {}) {
     if (!sql) throw new Error('PAD_IPC_READBACK_PO_EMPTY_SQL: bridge 未返回 sql_result')
 
     const rows = Array.isArray(sql.rows) ? sql.rows : []
-    const docNo = String((sql.match?.distinct_doc_nos ?? [])[0] ?? rows[0]?.POH_DocNo ?? '').trim()
+    const rawDocNos = Array.isArray(sql.match?.distinct_doc_nos) ? sql.match.distinct_doc_nos : null
 
-    const lines = scopeLines.map((sl) => {
-      const row = rows.find((r) => String(r.POD_ItemNo ?? '') === String(sl.item_code ?? ''))
+    // 零行是明确证据：返回空数组（不给任何输入回填），由上层判定「IRS 尚无此单」。
+    if (rows.length === 0) {
       return {
-        line_id: sl.line_id ?? null,
-        item_code: sl.item_code ?? null,
-        description: row ? String(row.POD_Description ?? '') : (sl.description ?? null),
-        uom: row ? String(row.POD_UOM ?? '') : String(sl.uom ?? ''),
-        qty: row ? String(row.POD_Quantity ?? '') : String(sl.qty ?? ''),
-        unit_price: row ? String(row.POD_Price ?? '') : String(sl.unit_price ?? ''),
+        bridge_ok: true,
+        po_ref: null,
+        irs_po_no: null,
+        doc_nos: [],
+        row_count: 0,
+        expected_line_count: lineCount,
+        evidence_ref: `sql-post-readback-po-${sql.generated_at ?? Date.now()}`,
+        source: 'bridge-sql-post-readback-po',
+        saved_at: sql.generated_at ?? isoNow(),
+        supplier_code: null,
+        lines: [],
       }
+    }
+
+    // 全部 SQL 行必须自带 POH_DocNo / POH_Reference / POH_ACCTCODE：
+    // 缺字段意味着无法把行绑定到真实单据 -> 直接拒绝，绝不拿输入 mapping 回填。
+    const header = rows.map((r, i) => {
+      const docNo = String(r.POH_DocNo ?? '').trim()
+      const poRefRow = String(r.POH_Reference ?? '').trim()
+      const acct = String(r.POH_ACCTCODE ?? '').trim()
+      if (!docNo || !poRefRow || !acct) {
+        throw new Error(
+          `PAD_IPC_READBACK_PO_HEADER: 第 ${i + 1} 行缺 POH_DocNo/POH_Reference/POH_ACCTCODE（拒绝用输入回填）`,
+        )
+      }
+      return { docNo, poRef: poRefRow, acct }
     })
+    const docNos = [...new Set(header.map((h) => h.docNo))]
+    const poRefs = [...new Set(header.map((h) => h.poRef))]
+    const accts = [...new Set(header.map((h) => h.acct))]
+
+    // bridge 的 match 汇总与逐行实际值必须一致；不一致说明证据不可信。
+    if (rawDocNos) {
+      const declared = [...new Set(rawDocNos.map((x) => String(x).trim()).filter(Boolean))].sort()
+      const actual = [...docNos].sort()
+      if (JSON.stringify(declared) !== JSON.stringify(actual)) {
+        throw new Error(
+          `PAD_IPC_READBACK_PO_DOCS: bridge match.distinct_doc_nos=${JSON.stringify(declared)} 与 SQL 行单号=${JSON.stringify(actual)} 不一致`,
+        )
+      }
+    }
+
+    // 只有全行唯一时才给出单个值；多值保持 null，绝不取首行猜一个。
+    const docNo = docNos.length === 1 ? docNos[0] : null
+    const poRefOut = poRefs.length === 1 ? poRefs[0] : null
+    const acctOut = accts.length === 1 ? accts[0] : null
+
+    // 只映射真实返回的明细行；缺失的行绝不回填期望输入（否则会把「没查到」伪装成「核对通过」）。
+    // 每行保留自身 header 字段，由 po-worker-core.verifyPoReadBackEvidence 逐行核对一致性。
+    const lines = rows.map((r, i) => ({
+      line_id: null,
+      item_code: String(r.POD_ItemNo ?? ''),
+      description: r.POD_Description == null ? null : String(r.POD_Description),
+      uom: String(r.POD_UOM ?? ''),
+      qty: r.POD_Quantity == null ? null : String(r.POD_Quantity),
+      unit_price: r.POD_Price == null ? null : String(r.POD_Price),
+      doc_no: header[i].docNo,
+      po_ref: header[i].poRef,
+      acct_code: header[i].acct,
+    }))
 
     return {
       bridge_ok: true,
-      po_ref: poRef,
+      po_ref: poRefOut,
       irs_po_no: docNo,
+      doc_nos: docNos,
+      row_count: rows.length,
+      expected_line_count: lineCount,
       evidence_ref: `sql-post-readback-po-${sql.generated_at ?? Date.now()}`,
       source: 'bridge-sql-post-readback-po',
       saved_at: sql.generated_at ?? isoNow(),
-      supplier_code: rows[0]?.POH_ACCTCODE ?? acctCode,
+      supplier_code: acctOut,
       lines,
     }
   }
 
   return { isConnected, isReady, saveEntry, commitSave, readBack, readBackPo }
+}
+
+/**
+ * 只读探测 bridge 是否部署了 post_readback_po 通道（能力检查，不是配置开关）。
+ * 用不存在的引用 PO-000000 查一次：通道存在 → ok:true + sql_result；未知模式/桥不可达 → false。
+ * 绝不写库、绝不保存；worker 在 PO 保存之前用它决定是否允许动作。
+ */
+export async function probePoReadbackChannel({ bridgeUrl = DEFAULT_BRIDGE_URL, fetchImpl = fetch, timeoutMs = 5000 } = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const r = await fetchImpl(bridgeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ args: ['sql', 'post_readback_po', 'PO-000000', '', '1'] }),
+      signal: controller.signal,
+    })
+    const body = await r.json().catch(() => null)
+    return body?.ok === true && body?.sql_result != null
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
 }

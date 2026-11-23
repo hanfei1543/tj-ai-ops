@@ -1,12 +1,35 @@
 # 任务交接单：Stage30 — 统一 Dispatcher/Main（Auto PO + Auto GRN 一次 Run）
 
 ## 接续锚点
-新会话第一动作：读 SOT `## 1` + 本交接单，然后继续补 PO 侧 Save 路径。**Auto PO 现状已实测（2026-11-23）：primary = TJ_STAGE26_AUTOPO_DEV，录入 368 动作非从零；PO 侧 SQL readback 已打通（bridge post_readback_po 部署 + 验证 PO-000011→PO26000778）；pad-adapter 已加 readBackPo（测试通过）。剩：worker-core 加 PO 任务类型 + PAD 合成统一 flow（导入需用户）+ 端到端验收。** 绝不重做历史成功记录（PO26000778/PO26000785/GN26007060）。
+新会话先读下面「停机接续切面」，直接合并真实 JSON 原生语法与唯一 helper，补 Main 实际变量绑定；不要重新侦察已经取得的源码。Auto PO primary 仍为 TJ_STAGE26_AUTOPO_DEV，录入不从零。绝不重做 PO26000778/PO26000785/GN26007060。
 
-## 目标（用户 2026-11-22 明确，统一架构）
+## 停机接续切面（最高优先，覆盖下方较旧进度）
+- **接续锚点**：把 `STAGE30_JSON_BINDING_NATIVE.txt` 的真实动作接入最新单一部署 helper，生成真正可导入的默认关闭 Main，再补 PO/GRN 实际业务接线。当前不是“只剩点导入”，更不是已全自动。
+- **已验证的仓库代码**：PO 独立编排/XLSX reader/ACK/严格账本/预检/整轮锁/跨轮次持久暂停已接 worker.mjs；生产入口强制统一绝对锁路径。新增提交回执 `{outcome:'submitted_unverified',confirmation_clicked:true,po_id,supplier_code,xlsx_sha256,draft_id}` 严格绑定当前条目与非空当前 draft_id，只记待核验，SQL 逐行核对才 ACK；重启不重放 Save。旧 `{saved:false,confirm_clicked:true}` 不提升。主脑最近全量测试输出在 `tj-po-worker-final-parent-tests.log`（不把测试通过当真实业务执行）。
+- **最新 helper（下一步用这一份）**：`/home/hermes/.hermes/cache/scratch/tj-stage30-unified-build/stage31-po-gr-ipc/`，唯一部署代码 `artifacts/ipc/tj-ipc-helper.mjs` + 固定薄壳 `tj-ipc-run.ps1`；双通道 po-req/po-resp 与 req/resp，独占 session、原子 claim、expires、fsync attempted、固定请求回执、write-once。主脑实际跑 `bash run_all.sh` 通过；执行的是同一将部署 JS，不是镜像。PS 5.1 与 Windows 实际行为未验；所有业务能力 false，GR 永远 fail-closed。
+- **最新 PAD 产物仍不可导入**：该目录 `artifacts/STAGE31_PO_GR_DISPATCHER_PREP.txt` 只是两动作规格；JSON 未合、GRN 未合、PO 实际证据未接。目录名 stage31 是执行器产物名，不代表项目已越过 Stage30。上层旧 `STAGE30_UNIFIED_MAIN_V2_CANDIDATE.txt` 已被主脑拒绝：共享 current.json 串位风险、把 PREPARED 状态当 enter 提交、enter/commit 错用同型回执、仅 PO 非统一；不得部署。
+- **真实 JSON 原生语法已到手**：`/home/hermes/.hermes/cache/scratch/tj-stage30-json-native/STAGE30_JSON_BINDING_NATIVE.txt`，原文三动作：`SET JsonText ...` → `Variables.ConvertJsonToCustomObject Json: JsonText CustomObject=> JsonAsCustomObject` → `SET JsonA TO JsonAsCustomObject['a']`。目标机新建 `TJ_STAGE30_JSON_SYNTAX_PREP`，只含非业务动作，未 Run；ctrl+s 无报错不等于独立落盘验证，保存状态 UNKNOWN/UNVERIFIED。remote Outbox 同名 txt 已由执行器读回，主脑尚未二次查回这份。
+- **真源码不再缺**：`private/stage30/source-native/`（gitignored，内嵌截图不得入 Git）已持久保存 IRS_Add_Item、IRS_Select_UOM、原统一 Main、`STAGE29G_MANUAL_AUTHORIZED_TEST_ENTRY.txt` 与 `STAGE29G_ENTRY_ACTION_BODY.txt`。前三项父脑重读远端比字节一致；GRN 是从现存 Outbox 原件重拉，不是新录入。GRN 有真实 Data Panel→Ctrl+A/C→TSV→逐行核对逻辑，勿再称没有整表路径；该 selector 是 GR 专用，不可直接套 PO。
+- **PO 参数化候选**：`/home/hermes/.hermes/cache/scratch/tj-stage30-po-entry-adapt/`。初始化覆盖绑定、4000/C17 误拒已修；主脑发现 unittest.main 位于新增类之前，已移到底并实跑包含行为解释器的全部测试。该候选未导入，仍缺真实空表/整表/供应商名称证据与 draft_id，不能以 attestation 非空冒充机器证明；待与真实 JSON 绑定后再验收。修改测试入口后 MANIFEST 中该测试文件摘要过期，需程序重建，不能误判业务原件损坏。
+- **历史错误须保留纠正**：UOM Display 在真实源码中 DISABLE，不是活跃阻塞；Add_Item 的 Yes 是加货确认，不是保存确认；SendTextAsHardwareKeys=False 不能写成硬件输入已证。空 UIA grid 本轮只说明该快照无行；旧 grn_snap_start.json 同 grid 曾有 Qty row0/1，不能断言机器无法读表。
+- **范围与审批**：本轮未运行任何 PAD flow、未启动 Worker/常驻服务、未投递真实队列、未 Save/ACK/新建真实业务订单、未改桥/DB/UI/推送器；三张历史成功单未动。只新增源文件与非业务语法准备 flow。原业务全权授权仍受当前全局运行边界约束，不得凭离线绿灯启用生产。
+- **剩余业务缺口**：PO 实际 draft/独立整表证据/保存确认上下文；GRN JSON 参数化、日期与独立保存分支；GR adapter isReady 目前只看旧心跳需能力闸；本地 runtime 仍 GR→PO 非依赖调度；worker 专有 PO 队列尚无生产者；public 投递意图/ACK/RLS 本轮未实查；单机锁不能代替跨主机服务端 claim。
+- **归档副本入口**：`/home/hermes/projects/TJ-AI-Ops/private/stage30/session-prep/` 已按程序逐文件复制并核对摘要，`archive-receipt.json` 为机器清单，目录 Git 忽略。`json-native/` 是真实 JSON 语法；`unified-build/stage31-po-gr-ipc/` 是最新唯一 helper；`entry-adapt/` 是参数化候选；`po-save-prep/` 是保存候选；`original-po/` 是构建所需旧原件。内嵌截图/原件不得入 Git。缓存失效后用此副本，不重新取源。
+- **下一步第一步**：从归档副本读真实 JSON txt 与最新 helper/PS/REPORT，接到同一个原生 Main，按实际消费者检验变量绑定与 enter 真 draft 回执；不要再写镜像、再做全量旧功能盘点、或把所有门关闭当完成。构建脚本的旧 scratch 绝对路径须先核对实际存在，再显式适配到归档源，不把字符串替换当迁移已完成。
+
+## 本轮本地推进（优先于下方历史步骤）
+- PO 实际投递是 XLSX，不是 GR receipt_event task；无 PO 服务端 claim RPC，未发明。真实 ACK 契约位于 Stage25 分支，本轮仅按源码实现客户端，未实时核实 public 是否已部署。
+- `po-worker-core` 与统一 runtime 已接进 `worker.mjs`；PO 队列配置与真实授权均默认关闭。SQL 回查不再用期望输入补缺行/引用，回执要求完整身份，保存前核对本单投递 SHA 和 IRS 预存在；严格 PO 账本与整轮锁已实现。
+- 主脑复跑全套测试通过；跨轮次/重启持久暂停（`.halt.json`）独立审查已返回，其指出的处理器外泄异常绕过已补测试修复。生产入口强制显式统一绝对锁路径，暂停/撞锁时常驻进程失败退出；均属离线验证，不视为生产验收。
+- PAD 候选在 `/home/hermes/.hermes/cache/scratch/tj-stage30-pad-prep/`，仅 PREPARED_NOT_IMPORTED/NOT_RUN。静态通过不证明 PAD 语法执行或保存成功；非空 intent 字段也不证明持久授权。
+- STAGE26 主体仍有人工确认与剪贴板令牌；CALL 子流程原生体现已从目标机取回，副本在 gitignored `private/stage30/source-native/`。新源证实 UOM Display 已 DISABLE，不能再当作活跃弹窗。参数化初版主脑发现初始化覆盖与供应商格式错误，已退修，未导入。PO 保存候选只报告 confirm_clicked，`saved` 恒 false，与 Worker 成功路径未对齐；不能伪造 saved=true。
+- 现有 PO 推送器投 PAD 自管 Pending，Worker 要独占队列；生产者未适配，不能指向同一 Pending 抢文件。PAD 未实现 `po_enter/po_commit/po_ipc_expiry`，因此保持不就绪。
+- 更详细的验收证据、剩余限制与接续入口见 `stage30-po-worker-local-validation.md`。本轮不触碰生产、历史成功单、真实队列、凭据；没有 commit/push/部署。
+
+## 目标及完成标准
 员工每天 IRS Backup 完成 → 打开 PAD Console → 点一次统一 Main 的 Run → 自动依次处理 PO Queue + GRN Queue → IRS 单次受控 Save → SQL 独立核验 → Website ACK → 输出成功/异常报告。**不是只做 GRN，也不是开两个独立 PAD Runner**——一个统一 Dispatcher/Main，复用现有 Auto PO 与 Auto GRN 业务模块。
 
-## 重要历史真相（勿重蹈「以为 Auto PO 没做过」的覆辙）
+## 已定结论与理由
 - **Auto PO 之前已经开发过**，不是从零。附件 `flow auto po.txt`（357KB，PAD 原生导出）在 IRS 机 `C:\Users\Administrator\Downloads\flow auto po.txt`；本地副本 `/home/hermes/.hermes/cache/scratch/tj-auto-po/flow_auto_po.txt`。
 - **两条 Auto PO 成功记录（都不重做）**：
   - PO-000011 → IRS PO26000778（人工监督 Save + 核对，历史文档 IRS_POS_SOT_v1.0_DRAFT 记录）
@@ -14,7 +37,7 @@
 - **Auto GRN 成功记录（不重做）**：PO26000784 → GRN GN26007060（录入 PAD flow + Save/F8/Yes/日期此前是人工经 bridge 补做，非 PAD 自动）。
 - 两条都要保留，但不能把「人工监督成功」冒充「完整自动化 PASS」。
 
-## Auto PO 源码审计结论（2026-11-22，基于附件 + 历史文档）
+## 当前事实与证据
 - **附件 Main 动作链**：扫 `PO_Queue\Pending` 的 *.xlsx → LOOP FOREACH → 跳过 Done/Failed/Processing 已存在文件（防重复）→ File.Move Pending→Processing → 读 Excel `PO_Lines` 工作表 → CALL 5 子流程 → Save → Yes → Close。
 - **5 个子流程（附件只含 Main，子流程本体在 Windows PAD）**：
   - `IRS_Check_PO_Reference`（查 PO 引用）
@@ -27,18 +50,18 @@
 - **Auto PO 距「一次 Run 全自动保存 + ACK」缺**：自动 Save 前核对、durable Save Intent + 单次 Save、保存后 SQL readback（拿 PO Number）、Website ACK 回写、批量循环崩溃恢复。
 - **待实测（下一步）**：Windows PAD 当前实际 Flow/子流程清单——哪些存在、哪些 DISABLE、哪些已实测。**不得用附件覆盖，不得凭历史文档猜**，以最新真实代码 + 实测为准。
 
-## 关键文件位置
+## 按需读取
 - 附件源码：IRS 机 `C:\Users\Administrator\Downloads\flow auto po.txt`（357KB）+ 本地 `/home/hermes/.hermes/cache/scratch/tj-auto-po/flow_auto_po.txt`
 - Auto PO 历史交接文档（已拉本地 `/home/hermes/.hermes/cache/scratch/tj-auto-po/`）：`IRS_POS_AUTOMATION_SOT.md`、`IRS_POS_AUTOMATION_SOT_v0.2.md`、`IRS_POS_SOT_v1.0_DRAFT_2026-11-12_MULTI_PO_GR_HANDOFF.md`、`IRS_MultiPO_PAD_Handoff_V3_READONLY.ps1`、`IRS_POS_Project_Sources_Update_v1.0_2026-11-12.md`
 - Downloads 还有 `PAD_STAGE20C_PO878329_TWO_LINES_UNSAVED_V2_COMPLETE_WITH_REPOSITORY.txt`（626KB，另一份 PO flow）等历史产物。
 
-## 批准边界 / 授权
+## 批准边界
 - 全权授权（用户 2026-11-22）：需要真实订单可自建（进 PO/GRN），当真实处理直接跑，最终要 PO Number 和 GRN 单号，不反复做测试订单。保留底线：绝不重收 GN26007060/PO26000784、绝不重做 PO-000011(→PO26000778)/PO-000028(→PO26000785)、防重复、SQL 核对。
 - 统一 Main 时 PO、GRN 保持各自录入/保存/回查逻辑，**不能把 GRN 的 F8/Yes/日期操作直接套用到 PO**，也不能把 PO 的 Save 套到 GRN。
 - 保存结果不明一律 NEEDS_REVIEW，禁止盲目重试；只有保存后逐行 SQL 核验通过才 ACK。
 - 真实生产 Save 仅针对新的合法已审批任务，不以 synthetic QA 或历史单据测试。
 
-## 下一步（按序）
+## 下一步
 1. ~~验收 GRN 循环骨架~~ **已完成（部分验证，2026-11-22 23:22）**：TJ_STAGE30_MANUAL_MAIN 建成 30 动作（变量初始化 + Loop(1..1000000000) + 脚本A写心跳/列req/提取request_id+action + 分发 saveEntry/commitSave stub + 脚本B写resp/删req + Else idle计数 + 超时Exit loop + Wait 2）。收尾完成：commitSave stub 补上、G_IdleCount/G_MaxIdle 改 Number、清 3 处残留断点、Status: Saved + Errors 0。Run 验证：心跳每 2 秒 ISO 刷新 ✓、无 req 走 Else/idle 分支 ✓、循环能跑能 Stop ✓。**未验证：有 req→分发→写resp→删req 段**——bridge write 白名单缺 `GR_Queue\IPC\req`（只含 PO_Queue\Pending、GR_Queue\Pending、Downloads\TJ-Hermes-Exchange\Outbox），测试 req 写不进。待办：把 `IPC\req` 加入 bridge write 白名单重部署，或由真实 GR 生产端投递 req 后再验 resp/删除。脚本A 已插入 New-Item 创建 IPC 目录（否则 Set-Content 报错）。
 2. ~~实测 Windows PAD 当前 Auto PO Flow/子流程清单~~ **已完成（2026-11-23）**：primary Auto-PO flow = **TJ_STAGE26_AUTOPO_DEV（34 子流程）**，非历史文档误记的 TJ_MULTI_PO_V5_IRS_TEST（V5 演进副本）。STAGE26 子流程 368 动作（NO SAVE 动态录入，护栏齐全）。selector 全集已收集（STAGE26 4 控件 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2）。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
 3. ~~复用 Auto PO 成功逻辑，补 PO 侧 Save 路径~~ **部分完成（2026-11-23）**：SQL readback 已打通——post-save-readback-po.ps1 + bridge post_readback_po 白名单 + 部署 + 验证（sql post_readback_po PO-000011 4000/C17 → 回查 PO26000778）。commitSave 动作体+selector 素材已备。**剩**：① pad-adapter 加 readBackPo（走 post_readback_po 查 POH_DocNo）② worker-core 加 PO 任务类型 ③ PAD 合成统一 flow（导入需用户手动）。
@@ -47,8 +70,8 @@
 6. 固定 Worker 与 PAD 请求/响应 + 结果持久化，正常运行不依赖 AI 手动点击。
 7. 保留 PAD_TRIGGER_MODE=MANUAL|PREMIUM_AUTO，先完成免费 MANUAL。
 
-## 阻塞与避坑（已踩，勿重蹈）
+## 阻塞与避坑
 - 见 docs/handoffs/stage30-manual-main-build.md 的「阻塞与避坑」整节（IRS 文本框三路死路、剪贴板注入死路、deInvoiceDate 只能坐标+物理键、重跑 flow 变 4 行等）。
 - 连续单页面复位（待核实）：每张单处理前须确保 IRS 在对应起始界面（PO→Vendor/Purchase Order，GRN→Goods Receive）；具体复位逻辑按最新 flow 实测确认，不写死单一固定页。
-- IRS POS 登录 ID=BOTP/PASSWORD=BOTP，见项目记忆 irs-environment.md（不入 Git）。
+- IRS POS 凭据仅查项目私有记忆 irs-environment.md，不复制到交接或 Git。
 - 大文件/大 JSON 经桥读必须 curl -o 落文件再 python 读（terminal >50KB 截断）。

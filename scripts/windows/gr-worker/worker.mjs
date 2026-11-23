@@ -16,12 +16,18 @@
 //   * PAD 未就绪（pad.isReady()=false）→ 不 claim，留 Pending，账本记 waiting_pad。
 //   * 实际 Save 前回报 save_attempted；保存超时/结果不明 → needs_review，绝不重试。
 //   * 不触发真实 IRS Save/Post（那是 PAD 适配器接入并授权后的职责）。
-import { readFileSync, existsSync, readdirSync, renameSync, mkdirSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
-import { createPadAdapter } from './pad-adapter.mjs'
+import { createPadAdapter, probePoReadbackChannel } from './pad-adapter.mjs'
 import { createLedger } from './ledger.mjs'
+import { createPoLedger } from './po-ledger.mjs'
+import { createPoWorker, poItemToReadbackTask, isPoRealAuthorized } from './po-worker-core.mjs'
+import { createPoPadAdapter } from './po-pad-adapter.mjs'
+import { createPoAckAdapter } from './po-ack-adapter.mjs'
+import { createPoPreflightAdapter } from './po-preflight-adapter.mjs'
+import { createUnifiedRuntime, queueDirsFrom } from './worker-runtime.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -64,13 +70,12 @@ async function main() {
   if (!url || !anon || !email || !password || !queueRoot) {
     throw new Error('缺 TJ_SUPABASE_URL / TJ_SUPABASE_ANON_KEY / TJ_GR_EXECUTOR_EMAIL / TJ_GR_EXECUTOR_PASSWORD / TJ_GR_QUEUE_DIR')
   }
-  const pendingDir = path.join(queueRoot, 'Pending')
-  const processingDir = path.join(queueRoot, 'Processing')
-  const doneDir = path.join(queueRoot, 'Done')
-  const failedDir = path.join(queueRoot, 'Failed')
-  const reviewDir = path.join(queueRoot, 'NeedsReview')
+  // 所有共用同一 IRS 桌面的 GR-only/PO-only/统一实例都必须配置同一个绝对锁路径。
+  if (!env.TJ_WORKER_LOCK_FILE || !path.isAbsolute(env.TJ_WORKER_LOCK_FILE)) {
+    throw new Error('TJ_WORKER_LOCK_FILE 必须显式配置为该 IRS 桌面统一使用的绝对路径')
+  }
+  const grDirs = queueDirsFrom(queueRoot)
   const ledgerFile = env.TJ_GR_LEDGER_FILE || path.join(queueRoot, 'ledger.jsonl')
-  for (const d of [pendingDir, processingDir, doneDir, failedDir, reviewDir]) mkdirSync(d, { recursive: true })
 
   const ledger = createLedger({ file: ledgerFile })
 
@@ -152,71 +157,92 @@ async function main() {
     bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000',
   })
   const allowReal = env.TJ_GR_ALLOW_REAL === 'true'
-  const worker = createWorker({ rpc, pad, ledger, allowReal, log: console })
+  const grWorker = createWorker({ rpc, pad, ledger, allowReal, log: console })
 
-  // 崩溃恢复：上次处理中断残留的 Processing 文件 → 放回 Pending 重试（账本/DB 状态机兜底正确性）
-  function recoverProcessing() {
-    if (!existsSync(processingDir)) return []
-    const recovered = []
-    for (const f of readdirSync(processingDir)) {
-      if (!f.startsWith('task-') || !f.endsWith('.json')) continue
-      renameSync(path.join(processingDir, f), path.join(pendingDir, f))
-      recovered.push(f)
+  // —— PO 分支：默认关闭；只有显式配置 worker 自有队列目录才装配 ——
+  // 不能指向 PAD Auto PO 正在扫描的 PO_Queue\Pending（两边会抢文件）。
+  const poQueueRoot = env.TJ_PO_QUEUE_DIR || null
+  const poDirs = poQueueRoot ? queueDirsFrom(poQueueRoot) : null
+  let poWorker = null
+  if (poDirs) {
+    // PO 使用独立严格账本（fsync + hash 链 + head 锚），绝不复用 GR 账本契约。
+    const poLedger = createPoLedger({
+      file: env.TJ_PO_LEDGER_FILE || path.join(poQueueRoot, 'ledger.jsonl'),
+    })
+    const poPad = createPoPadAdapter({
+      connected: env.TJ_PO_PAD_CONNECTED === 'true',
+      ipcDir: env.TJ_PO_PAD_IPC_DIR || env.TJ_GR_PAD_IPC_DIR,
+      requestTimeoutMs: Number(env.TJ_PO_PAD_REQUEST_TIMEOUT_MS || 120000),
+      heartbeatMaxAgeMs: Number(env.TJ_PO_PAD_HEARTBEAT_MAX_AGE_MS || 300000),
+      pollMs: Number(env.TJ_PO_PAD_POLL_MS || 500),
+    })
+    const poAck = createPoAckAdapter({
+      url,
+      anonKey: anon,
+      email: env.TJ_PO_ACK_EMAIL,
+      password: env.TJ_PO_ACK_PASSWORD,
+      rpcName: env.TJ_PO_ACK_RPC || 'tj_po_ack_ingest',
+      timeoutMs: Number(env.TJ_PO_ACK_TIMEOUT_MS || 30000),
+    })
+    // 本单投递意图预检（只读）：delivered + 精确 xlsx_sha256，缺失/不符禁止录入/Save。
+    const poPreflight = createPoPreflightAdapter({
+      url,
+      anonKey: anon,
+      email: env.TJ_PO_ACK_EMAIL,
+      password: env.TJ_PO_ACK_PASSWORD,
+      timeoutMs: Number(env.TJ_PO_PREFLIGHT_TIMEOUT_MS || 30000),
+    })
+    // 回查通道能力也必须在 Save 之前证实：一次只读探测（不存在引用），
+    // 结果缓存 60 秒；通道未部署/桥不可达 → 不进入录入/保存。
+    let readbackProbe = { at: 0, ok: false }
+    const readBackPo = (item) => pad.readBackPo(poItemToReadbackTask(item))
+    readBackPo.isReady = async () => {
+      if (Date.now() - readbackProbe.at < 60000) return readbackProbe.ok
+      const ok = await probePoReadbackChannel({
+        bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000',
+        timeoutMs: Number(env.TJ_PO_READBACK_TIMEOUT_MS || 5000),
+      })
+      readbackProbe = { at: Date.now(), ok }
+      return ok
     }
-    return recovered
+    poWorker = createPoWorker({
+      padPo: poPad,
+      readBackPo,
+      ack: { isReady: () => poAck.isReady(), send: (payload) => poAck.send(payload) },
+      preflight: { check: (item) => poPreflight.check(item) },
+      ledger: poLedger,
+      // 显式授权：能力就绪不等于授权；默认 false，只有 TJ_PO_ALLOW_REAL 字面量 'true' 才允许录入/保存。
+      allowReal: isPoRealAuthorized(env),
+      log: console,
+    })
   }
 
-  function routeTarget(result) {
-    // 终态：verified/duplicate_skipped → Done；needs_review/sha_conflict/claim_rejected → NeedsReview。
-    // 非终态：waiting_pad/claim_leased/claim_rpc_error/draft_failed/reconcile_failed → 放回 Pending 重试。
-    if (result.terminal) {
-      if (result.status === 'verified' || result.status === 'duplicate_skipped') return { dir: doneDir }
-      return { dir: reviewDir }
-    }
-    return { dir: pendingDir }
-  }
-
-  async function runOnce() {
-    const recovered = recoverProcessing()
-    const files = readdirSync(pendingDir).filter((f) => f.startsWith('task-') && f.endsWith('.json'))
-    const summary = { scanned: files.length, recovered, processed: [], failed: [] }
-    for (const f of files) {
-      const src = path.join(pendingDir, f)
-      const taskId = f.replace(/^task-/, '').replace(/\.json$/, '')
-      let envelope
-      try {
-        envelope = JSON.parse(readFileSync(src, 'utf8'))
-      } catch (e) {
-        renameSync(src, path.join(failedDir, f))
-        summary.failed.push({ task_id: taskId, error: `bad json: ${e.message}` })
-        continue
-      }
-      // 原子落地：先移到 Processing，再处理；处理完按 terminal + status 路由
-      renameSync(src, path.join(processingDir, f))
-      try {
-        const result = await worker.processTask(envelope)
-        const target = routeTarget(result)
-        renameSync(path.join(processingDir, f), path.join(target.dir, f))
-        summary.processed.push({ task_id: taskId, ...result })
-      } catch (e) {
-        // 信封/契约/SHA 校验失败（WorkerError）→ Failed（保留现场，不重复投递）
-        renameSync(path.join(processingDir, f), path.join(failedDir, f))
-        summary.failed.push({ task_id: taskId, error: e?.message || String(e), code: e?.code })
-      }
-    }
-    return summary
-  }
+  const runtime = createUnifiedRuntime({
+    grWorker,
+    poWorker,
+    dirs: { gr: grDirs, po: poDirs },
+    // 整轮独占锁：默认按 GR/PO 队列根的共同父目录推导；生产建议显式指定。
+    lockFile: env.TJ_WORKER_LOCK_FILE || undefined,
+    log: console,
+  })
 
   if (args.once || !args.loop) {
-    console.log(JSON.stringify({ ok: true, worker_version: WORKER_VERSION, ...(await runOnce()) }, null, 2))
+    const summary = await runtime.runOnce()
+    const stopped = summary.gr?.stopped || summary.po?.stopped
+    console.log(JSON.stringify({ ok: !stopped, worker_version: WORKER_VERSION, ...summary }, null, 2))
+    if (stopped) process.exitCode = 1
     return
   }
   // 常驻轮询
   const POLL_MS = Number(env.TJ_GR_POLL_MS || 5000)
   for (;;) {
     try {
-      await runOnce()
+      const summary = await runtime.runOnce()
+      if (summary.gr?.stopped || summary.po?.stopped) {
+        throw new WorkerError('WORKER_HALTED', 'IRS 桌面已持久暂停，停止常驻进程，须先核对真实单据与界面')
+      }
     } catch (e) {
+      if (['WORKER_HALTED', 'WORKER_LOCKED', 'WORKER_LOCK_REQUIRED'].includes(e?.code)) throw e
       console.error('[worker]', e.message)
     }
     await new Promise((r) => setTimeout(r, POLL_MS))

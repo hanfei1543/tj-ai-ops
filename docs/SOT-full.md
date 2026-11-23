@@ -148,3 +148,8 @@
 - Auto PO 现状实测完成（2026-11-23）：primary flow = TJ_STAGE26_AUTOPO_DEV（34 子流程，纠正历史文档误记的 V5_IRS_TEST）；STAGE26 子流程 368 动作 NO SAVE 动态录入护栏齐全；selector 全集收集（STAGE26 + Stage20C 15 控件 + 旧 flow_auto_po 的 Save/Yes 3/Close 2），Auto PO 录入逻辑非从零。详见 scratch/tj-auto-po/auto_po_current_state_report.md。
 - PO Save 路径准备完成（2026-11-23）：post-save-readback-po.ps1 写好（SHA256=6a16cb5d…，按 POH_Reference 查 POH_DocNo 拿 PO Number）；commitSave 动作体+selector 素材（po_commit_save_material.md）；bridge 本地副本加 post_readback_po 白名单（node --check 通过）。两文件已 write 到 Outbox（bridge-postreadbackpo.js + post-save-readback-po.ps1，hash 一致）。待办：用户远程桌面复制 Outbox→C:\TJ_STAGE29 → args deploy → 验证 post_readback_po 通道。
 - [机器铁证] bridge 部署 + post_readback_po 通道验证通过（2026-11-23）：生产 bridge.js SHA256=f4ee932d3628c1c80bc7d2a9773d3c47067eaf3ed9527e58d2df124303826b97（含 post_readback_po + validatePoRef）；实测 sql post_readback_po PO-000011 4000/C17 → 回查 POH_DocNo=PO26000778（供应商 4000/C17，3 行明细 1010001000002/1010001000004/1010002000006，Qty 各 1，Price 19.76/12.60/2.80）。PO readback 链路（按 Website PO ID 拿 IRS PO Number）已打通。
+
+## 2026-11-23 08:43 — Stage30 PO Worker安全接线与原生源码接续归档
+
+- PO Worker 本地实现与安全修复已完成离线回归；详见 docs/handoffs/stage30-po-worker-local-validation.md。独立暂停审查已返回，新增外泄异常暂停、缺锁拒绝和常驻明确退出回归已通过。PAD 仅准备保存候选，未导入/未运行；生产与三张历史成功单据未操作；当前全部业务代码未提交，未 push/部署。
+- 已取回 IRS_Add_Item / IRS_Select_UOM、现有统一 Main、GRN 原生整表回读源；父脑重读远端源核对一致。参数化候选修正初始化覆写与供应商编码误拒，父脑纠正测试入口后行为测试实际执行通过。新增 submitted_unverified 只开 SQL 核验、不提前 saved/ACK，父脑全量回归通过。最新唯一 helper 的真实部署代码已离线执行验证，非 PS 镜像；JSON 原生语法已从新建非业务准备 flow 复制取得，仅保存命令无独立落盘证明、未 Run；最新 helper 尚未与该语法/GRN 合成可导入 Main。详见交接单停机切面；只归档，不启用/部署/跑业务。

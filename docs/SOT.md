@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-23 05:45（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
+> 最后归档: 2026-11-23 08:43（本会话：F6 选单根因修正 + agent-desktop 驱动 PAD 改动作通道打通）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：复用 STAGE26 录入逻辑补 PO 侧 Save 路径。**第一动作 = 读 scratch/tj-auto-po/auto_po_current_state_report.md，然后合成「STAGE26 录入 + Save（Save/Yes 3/Close 2 selector 已收集）」完整 PO flow。绝不重做历史成功记录（PO26000778/PO26000785/GN26007060）。**
-- **当前焦点**：PO 侧 SQL readback 已打通并验证——bridge 部署 post_readback_po 白名单（生产 SHA f4ee932d…），实测 sql post_readback_po PO-000011 → 回查 PO26000778（3 行明细）。commitSave 素材已备。剩：pad-adapter readBackPo 接线 + worker-core PO 类型 + PAD 合成统一 flow。
-- **下一步**：① 补 PO 侧 Save 路径（Save 动作 + Save Intent + PO 侧 SQL readback 拿 PO Number + Website ACK）② 完成 GRN 统一 Main（saveEntry/commitSave 子流程；resp 分支验 req 需先加 IPC\req 白名单）③ 建统一 Dispatcher 一次 Run 依次处理 PO+GRN ④ 真实验收：自建订单直接跑，拿 PO Number + GRN 单号（用户全权授权）。
+- **接续锚点**：读 docs/handoffs/stage30-unified-po-grn-dispatcher.md 的「停机接续切面」；直接把已取回的 STAGE30_JSON_BINDING_NATIVE.txt 原生语法接到 stage31-po-gr-ipc 的唯一真实 helper，补生成可导入且默认关闭的 Main。不要再派语法侦察、重取子流程或新造镜像实现。绝不重做 PO26000778/PO26000785/GN26007060。
+- **当前焦点**：PO Worker 与提交待核验语义已接线，主脑全量离线回归通过；现有 PO 子流程、统一 Main、GRN 整表回读源和真实 JSON 原生语法均已取回。双通道唯一文件 helper 主脑离线回归通过，但最新 PAD 产物仍不可导入规格、未合入 JSON/GRN、业务恒关闭；绝非一次 Run 完成。只新建非业务 JSON 语法准备 flow，未运行任何 flow、Worker、真实任务或新订单。
+- **下一步**：① 用真实 JSON 动作接唯一 helper（prepare/complete），不要复用被拒 V2 共享 current.json/enter回执 ② 接 PO 实际草稿与 draft_id、真实空表/整表证据，并参数化 GRN 源及独立保存；不能非空 attestation 解锁 ③ 收紧 GR adapter 能力闸并补实际同一消费路径验收；固定队列生产者、统一锁路径及网站投递/ACK 实际部署状态 ④ 满足运行边界后才导入/启用并执行新的合法已审批订单，最终拿 PO+GRN 号。
 - **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重测已通过的 F6/Qty V4/Bridge v3.2/第一张 GRN；不新增 Mock 阶段；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；语义 click/select 画布动作（DevExpress 不支持）；重跑 flow 会再点 sbAddAll 变 4 行（勿重跑）。
-- **对外简报**：第一张真实入库单做成了，单号 GN26007060，两行货、供应商、发票号、金额都核对无误，已写进生产账。现在开始把这条流程做成自动接线——以后收货不用 AI 每次手点，网站下单会自动跑机器人生成入库单。
+- **对外简报**：采购单处理代码和防重复保护已通过离线测试，现有桌面流程与所缺语法都已取回；正在接成统一入口，尚未运行新订单，不能交员工直接使用。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）

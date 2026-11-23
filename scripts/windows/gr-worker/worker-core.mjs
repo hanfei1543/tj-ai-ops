@@ -29,7 +29,7 @@ import { canonicalTaskPayloadFromPayload } from '../../../web/src/lib/core/recei
 export const sha256Hex = (s) => createHash('sha256').update(String(s)).digest('hex')
 
 // Worker 版本（每次安全修复递增；部署后自查 / verify-deploy.ps1 用它确认跑的是哪一版）
-export const WORKER_VERSION = '3'
+export const WORKER_VERSION = '5'
 
 // 七阶段（只用于账本/日志标记；数据库状态由 tj_gr_task_* 权威维护）
 export const PHASE = Object.freeze({
