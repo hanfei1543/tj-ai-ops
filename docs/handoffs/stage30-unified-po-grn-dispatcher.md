@@ -4,10 +4,17 @@
 新会话先读下面最新停机切面。统一 Main 离线构建已完成并主脑验收（run_all.sh 60/60 + npm test 411/411 全绿、字节级可复现）：GR 已从 G_InputXlsx 改为 payload.scope.lines 直接绑定、PO 分支已 CALL STAGE30_PO_ENTRY、合并 ControlRepository 16 GR+8 PO 控件字节级核对。下一步是真机 PAD 导入（用户手动）+ PS 5.1 + 真机证据（PO draft_id/空表/整表、GR 收货日期/多行 Qty）+ PO/GR 独立 Save。下一张 GRN 如实标 MANUAL_ASSISTED，不冒充全自动。Auto PO primary 仍为 TJ_STAGE26_AUTOPO_DEV，不从零录入，不重取源码。绝不重做 PO26000778/PO26000785/GN26007060。
 
 ## 停机接续切面（最高优先，覆盖下方较旧进度）
+### 2026-11-23 23:45 UTC 真机复制继承路线打通（覆盖上方 15:57 切面的「下一步」）
+- **接续锚点**：副本 `STAGE30_UNIFIED_IMPORT_V2` 已建成（Console 对 TJ_PO_GRN_INTEGRATION_TEST Create a copy，继承 22 控件），库内搜索框逐条精确验证 24 目标控件 22 命中（各 2 matches）+ 2 缺失（`Data Item 'Qty row 0'` + `Edit 'Editing control'`，0 matches），与离线预期一致。下一步第一动作 = 在副本 Designer 删光 Main 8 动作 + 59 旧子流程 → clip_set 粘三动作体 → 验证 22 控件解析只剩 2 错误。
+- **已完成（真机实测）**：① 复制继承路线打通——Create a copy 会连控件一起复制；② 副本 22/24 控件精确命中已坐实（库内搜索框逐条搜精确名，非滚动枚举猜）；③ 三个剥包裹动作体已在 Outbox（MAIN 6994B / GRN 27086B sha256 2decb747 / PO 27857B sha256 b04bfa94）。
+- **关键机制/避坑（新）**：① Create a copy 前必须关闭原件 Designer——原件编辑中会锁定，右键菜单 Edit/Rename/Delete/Create a copy 全 disabled（仅 Run 可用），关原件时无保存提示、内容未改；② 原件 TJ_PO_GRN_INTEGRATION_TEST 是 59 子流程 + Main 8 个 Run subflow 动作的大杂烩测试 flow，副本控件库很大（Button 'Purchase Order' 1~24、Edit 'PO26000778' 1~9、PO-TEST-999999/PO-000005 历史残留），删动作/子流程前先明确删哪些；③ 库内搜索框计数 N 比树实际条目多 1，但 0/非0 判定一致（0 = 缺失），用搜索框逐条搜精确名是验证控件继承的正确方法。
+- **剩余全为删粘+抓控件+真机 Run**：副本 Main 8 动作 + 59 旧子流程未删；三个动作体未粘；`Qty row 0` / `Editing control` 两控件未抓（需开 IRS 窗口，有误触 Save/Yes 风险）；PO/GR 独立 Save、PO grid/GR 日期/多行 Qty selector、Worker 队列联调、真实端到端（自建 PO→GRN 拿新 GRN 单号）均未做。
+- **边界**：未 Run 未 Save，原件未改，旧 STAGE30_UNIFIED_IMPORT（0 控件 49 错误）作废待删。不据离线绿灯开业务门，下一张 GRN 如实标 MANUAL_ASSISTED。
+
 ### 2026-11-23 15:57 UTC 统一 Main 离线完成（主脑验收，覆盖上方 09:20 切面的待办）
 - **接续锚点**：统一 Main 离线构建已完成并主脑验收——run_all.sh 60/60 全绿 + 字节级可复现、npm test 411/411 全绿。下一步是真机 PAD 导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt（用户手动）+ PS 5.1 + 真机证据，再后才可开门。下一张 GRN 如实标 MANUAL_ASSISTED。
 - **已完成（主脑实跑验证）**：① GR 录入已从 G_InputXlsx 工作簿改为 payload.scope.lines 直接绑定（grep 0 处 Excel/G_InputXlsx，唯一行源、逐行校验）；② PO 分支已 CALL STAGE30_PO_ENTRY（三函数：Main + STAGE30_GRN_ENTRY + STAGE30_PO_ENTRY，3 处 FUNCTION ... GLOBAL）；③ 合并 ControlRepository 16 GR + 8 PO 控件字节级核对（appmask 47 引用全解析，导入包 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 996010 字节）；④ worker/adapter 侧 po-worker-core/po-pad-adapter/pad-adapter.readBackPo 已齐，SQL post_readback_po 通道已部署。以上均只离线，状态 CANDIDATE_NOT_IMPORT_VERIFIED、业务门全 CLOSED。
-- **剩余全为真机/边界**：PAD 导入与 PS 5.1 未验；PO draft_id/空表/整表回查、GR 收货日期/多行 Qty 未产真实证据；PO/GR 独立 Save（SQL pre_save→durable intent→单次 Save→SQL readback→ACK）未接；helper+shell 未部署到 <ipc>\_tj_ipc\helper\。
+- **剩余全为真机/边界**：PAD 导入与 PS 5.1 未验；PO draft_id/空表/整表回查、GR 收货日期/多行 Qty 未产真实证据；PO/GR 独立 Save（SQL pre_save→durable intent→单次 Save→SQL readback→ACK）未接；helper+shell 未部署到 IPC\_tj_ipc\helper\。
 - **边界**：不据离线绿灯开业务门、不冒充全自动；下一张 GRN 如实 MANUAL_ASSISTED。历史三单（PO26000778/PO26000785/GN26007060）不重做。
 
 ### 2026-11-23 09:20 UTC 接线增量（优先于下方旧切面）
