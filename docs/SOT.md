@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-23 12:45（本会话：离线结构 60/60 + 真机只读侦察完成；用户授权真实受控 TEST GRN Save 拿新单号）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：副本 STAGE29F_GRN_TEST_PO26000776（Designer 窗口 w-6557772）已建好、5 处硬编码已改并 ctrl+s 保存，已独立读回画布摘要核实：动作30 F_IRSPO='PO26000776'、31 F_REFERENCE='PO-000005'、33 F_TEST_ITEM=1010001000005、35 F_EXPECTED_ROWS=1、126 SendKeys='TEST-INV-776'；32 F_VENDOR='4000/C17'、34 F_TEST_QTY='1' 不变。下一步 Run 副本做 GRN 录入（先 SQL pre_save 防重）。
-- **当前焦点**：副本已就绪待 Run。注意画布动作行号与 PAD 内部 action 编号偏移 1（SOT 原记"动作127 SendKeys"实为画布行号 126，已按唯一值 'TEST-INV-784' 定位改正）；画布 Set variable 动作赋值 ≠ Variables 面板默认值（面板 F_IRSPO 仍显示旧默认值 PO26000784/F_EXPECTED_ROWS 2，运行时被动作30/35 覆盖，不影响）。
-- **下一步**：① Run 副本 STAGE29F_GRN_TEST_PO26000776 做 GRN 录入（SQL pre_save 防重、结果不明禁再 Save）② bridge 补 deInvoiceDate(坐标点+物理数字键)+press f8+Yes ③ SQL post_readback 回查新 GRN 逐行核对 Supplier/来源PO/Item/UOM/Qty/实际PostDate ④ 拿到 GRN 后接 Auto PO+GRN 统一 Main。
-- **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重复收历史已完成单据；不重测已通过 F6/Qty V4/Bridge v3.2/第一张 GRN；不在原 flow STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED 上改值（已 Save as 副本、原 flow 保基线）；agent-desktop type/set-value 往 IRS 文本框输入（三路死路，只有 deInvoiceDate 的 DateEdit 可坐标点击+物理数字键）；剪贴板注入 PAD（死路）；不把 Invoice Date 自动当 GR Post Date；不对子代理开放无约束任意 Save。
-- **对外简报**：PAD 副本已建好并改完 5 处参数、逐项核实改对并保存，待 Run 录入做真实收货拿新 GRN；全程标清机器自动 vs 人工辅助。
+- **接续锚点**：真实 GRN Save 前置检查——SQL pre_save 全过（PO26000776 在/供应商 4000/C17/Item 1010001000005 UNIT/价 11.10/剩余 1/0 历史 GRN 无重复），但 IRS 业务日期=22/Nov/2026 与授权测试日期 23/Nov/2026 不一致，按授权已停止、未 Save。待用户决定日期口径：①用 22 号跑 ②先翻业务日期到 23 号再跑 ③停。
+- **当前焦点**：日期阻塞待决定，未保存。irsPOS 停在干净 frmGoodsReceive（Account=T、DocNo/Invoice No/Invoice Date/Due Date/PO# 全空、两明细表 0 行、无 Purchase Order List 弹窗）。
+- **下一步**：用户定日期口径后——若同意用 22 号或翻到 23 号，则 Run 副本 STAGE29F_GRN_TEST_PO26000776 读 Grid 核对字段 → 一次 F8+Yes Save → SQL post_readback 回查 GRN 逐行核对。
+- **已排除/勿重试**：绝不对 GN26007060（PO26000784）再次 Save；不重复收历史已完成单据；不在原 flow STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED 上改值；agent-desktop type/set-value 往 IRS 文本框输入（死路）；剪贴板注入 PAD（死路）；不把 Invoice Date 自动当 GR Post Date；不对子代理开放无约束任意 Save；业务日期与授权不一致时不得擅自继续 Save。
+- **对外简报**：真实收货测试因 IRS 业务日期（22号）与授权测试日期（23号）对不上已暂停，SQL 防重那关已全过，等用户定日期口径再继续，目前没保存任何东西。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main：Auto PO 审计 + 两条成功记录 + 统一架构 + 下一步）
@@ -25,3 +25,4 @@
 
 - [PROGRESS] 2026-11-23：冻结 PO26000776(PO-000005, 4000/C17, VSL500-C 1010001000005 qty1 @11.10)，pre_save 通过(0历史GRN,剩余1)，Save Intent 落盘 tmp/grn-save-intent-PO26000776.json。完整反解 STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED(w-6557772)：动作30 F_IRSPO='PO26000784'/31 F_REFERENCE='PO-000026'/32 F_VENDOR='4000/C17'/33 F_TEST_ITEM='1010001000004'/34 F_TEST_QTY='1'/35 F_EXPECTED_ROWS='2'/65 SendKeys=%F_IRSPO%变量/127 SendKeys='TEST-INV-784'。PAD Designer 机制：canvas=listbox(role=listbox)，scroll --amount N 滚动，双击 action 开对话框改值，File 菜单→Save as... 建副本（上次点击 AMBIGUOUS_TARGET，需重抓）。irsPOS 已停 frmGoodsReceive，F6 可开 frmSearch(靠左屏0-956，主窗右953-1927)。复验 agent-desktop type=POLICY_DENIED/set-value 死/press 焦点不可靠；仅 deInvoiceDate DateEdit 可坐标+物理数字键。
 - [PROGRESS] 2026-11-23：完成 File→Save as 建副本 STAGE29F_GRN_TEST_PO26000776（Designer 窗口 w-6557772 标题已切到副本，原 flow 保基线），并在副本上改 5 处硬编码并 ctrl+s 保存，独立读回画布摘要核实：动作30 F_IRSPO='PO26000776'、31 F_REFERENCE='PO-000005'、33 F_TEST_ITEM=1010001000005、35 F_EXPECTED_ROWS=1、126 SendKeys='TEST-INV-776'；32 F_VENDOR='4000/C17'、34 F_TEST_QTY='1' 不变。关键发现：①画布动作行号与 PAD 内部 action 编号偏移 1（原记"动作127 SendKeys"实为画布行号 126）；②画布 Set variable 动作赋值 ≠ Variables 面板默认值（面板 F_IRSPO 仍显旧默认 PO26000784/F_EXPECTED_ROWS 2，运行时被动作30/35 覆盖不影响）；③File 菜单项与画布动作双击均报 AMBIGUOUS_TARGET，统一改物理坐标点击/双击；④纯数字值（F_TEST_ITEM/F_EXPECTED_ROWS）不能带引号否则画布摘要出现双引号。证据落盘 tmp/grn/（RESULT_evidence.json + dlg_*.json + snap_*.json）。原 flow 基线已独立核实保留：Console Flows 搜索 STAGE29F_REAL_IRS_UNSAVED_MAIN_FIXED 命中 1 行(Status=Not running, Modified=1 day ago)、副本 STAGE29F_GRN_TEST_PO26000776 命中 1 行(Currently editing, 10 min ago)。下一步 Run 副本做 GRN 录入。
+- [PROGRESS] 2026-11-23：真实 GRN Save 前置检查——SQL pre_save 真实读回全过（PO26000776 在/供应商 4000/C17/Item 1010001000005 UNIT/价 11.10/剩余 1/0 历史 GRN/duplicate_risk=false），Save Intent 冻结参数与授权逐项一致。但截图核实 IRS 底部状态栏 Business Date=22/Nov/2026，与授权测试日期 23/Nov/2026 不一致，按授权"日期不一致不得继续 Save"已停止、未 Run 未 Save。irsPOS 停在干净 frmGoodsReceive（Account=T、DocNo/Invoice/InvoiceDate/DueDate/PO# 全空、两表 0 行）。截图落盘 tmp/grn/irs_date_shot.png。待用户定日期口径。
