@@ -197,5 +197,63 @@ export function createPadAdapter(config = {}) {
     }
   }
 
-  return { isConnected, isReady, saveEntry, commitSave, readBack }
+  /**
+   * PO 独立回查（不经过 PAD）：经 bridge 受控 SQL 通道 post_readback_po 读回真实 PO，
+   * 返回 IRS PO Number（POH_DocNo）+ 明细行（按 scope.lines 逐行镜像）。
+   * 与 readBack（GRN 版）对称：走已部署的 post_readback_po 通道，字段名映射 POD/POH。
+   */
+  async function readBackPo(task) {
+    const mapping = task?.mapping ?? {}
+    const snapshot = task?.approved_event_snapshot ?? {}
+    const poRef = String(mapping.po_ref ?? task?.task?.po_ref ?? snapshot?.po_ref ?? '')
+    const acctCode = String(snapshot?.supplier_code ?? mapping?.supplier_code ?? '')
+    const scopeLines = task?.scope?.lines ?? task?.lines ?? []
+    const lineCount = scopeLines.length
+    if (!poRef) throw new Error('PAD_IPC_READBACK_PO_NO_REF: payload 缺 po_ref')
+
+    let bridgeResp
+    try {
+      const r = await fetch(bridgeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ args: ['sql', 'post_readback_po', poRef, acctCode, String(lineCount)] }),
+      })
+      bridgeResp = await r.json()
+    } catch (e) {
+      throw new Error(`PAD_IPC_READBACK_PO_BRIDGE_FAIL: ${e?.message || e}`)
+    }
+    if (bridgeResp?.ok !== true) {
+      throw new Error(`PAD_IPC_READBACK_PO_BRIDGE_ERROR: ${bridgeResp?.error || 'unknown'}`)
+    }
+    const sql = bridgeResp.sql_result
+    if (!sql) throw new Error('PAD_IPC_READBACK_PO_EMPTY_SQL: bridge 未返回 sql_result')
+
+    const rows = Array.isArray(sql.rows) ? sql.rows : []
+    const docNo = String((sql.match?.distinct_doc_nos ?? [])[0] ?? rows[0]?.POH_DocNo ?? '').trim()
+
+    const lines = scopeLines.map((sl) => {
+      const row = rows.find((r) => String(r.POD_ItemNo ?? '') === String(sl.item_code ?? ''))
+      return {
+        line_id: sl.line_id ?? null,
+        item_code: sl.item_code ?? null,
+        description: row ? String(row.POD_Description ?? '') : (sl.description ?? null),
+        uom: row ? String(row.POD_UOM ?? '') : String(sl.uom ?? ''),
+        qty: row ? String(row.POD_Quantity ?? '') : String(sl.qty ?? ''),
+        unit_price: row ? String(row.POD_Price ?? '') : String(sl.unit_price ?? ''),
+      }
+    })
+
+    return {
+      bridge_ok: true,
+      po_ref: poRef,
+      irs_po_no: docNo,
+      evidence_ref: `sql-post-readback-po-${sql.generated_at ?? Date.now()}`,
+      source: 'bridge-sql-post-readback-po',
+      saved_at: sql.generated_at ?? isoNow(),
+      supplier_code: rows[0]?.POH_ACCTCODE ?? acctCode,
+      lines,
+    }
+  }
+
+  return { isConnected, isReady, saveEntry, commitSave, readBack, readBackPo }
 }

@@ -108,3 +108,56 @@ test('req 文件含 action/task_id/request_id，resp 读后清理', async () => 
   assert.strictEqual(readdirSync(path.join(dir, 'req')).length, 0)
   assert.strictEqual(readdirSync(path.join(dir, 'resp')).length, 0)
 })
+
+test('readBackPo: 走 post_readback_po 通道，映射 POH_DocNo 为 irs_po_no', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+
+  let capturedBody = null
+  const origFetch = global.fetch
+  global.fetch = async (url, opts) => {
+    capturedBody = JSON.parse(opts.body)
+    return {
+      json: async () => ({
+        ok: true,
+        sql_result: {
+          generated_at: '2026-11-23T00:00:00Z',
+          rows: [
+            { POH_DocNo: 'PO26000778', POH_Reference: 'PO-000011', POH_ACCTCODE: '4000/C17', POD_ItemNo: '1010001000002', POD_Description: 'desc2', POD_UOM: 'UNIT', POD_Quantity: 1, POD_Price: 19.76 },
+            { POH_DocNo: 'PO26000778', POH_Reference: 'PO-000011', POH_ACCTCODE: '4000/C17', POD_ItemNo: '1010001000004', POD_Description: 'desc4', POD_UOM: 'UNIT', POD_Quantity: 1, POD_Price: 12.6 },
+          ],
+          match: { distinct_doc_nos: ['PO26000778'] },
+        },
+      }),
+    }
+  }
+  try {
+    const task = {
+      mapping: { po_ref: 'PO-000011', supplier_code: '4000/C17' },
+      scope: { lines: [{ line_id: 'l1', item_code: '1010001000002', uom: 'UNIT', qty: '1', unit_price: '19.76' }] },
+    }
+    const r = await pad.readBackPo(task)
+    assert.deepStrictEqual(capturedBody.args, ['sql', 'post_readback_po', 'PO-000011', '4000/C17', '1'])
+    assert.strictEqual(r.bridge_ok, true)
+    assert.strictEqual(r.po_ref, 'PO-000011')
+    assert.strictEqual(r.irs_po_no, 'PO26000778')
+    assert.strictEqual(r.supplier_code, '4000/C17')
+    assert.strictEqual(r.lines.length, 1)
+    assert.strictEqual(r.lines[0].item_code, '1010001000002')
+    assert.strictEqual(r.lines[0].qty, '1')
+    assert.strictEqual(r.lines[0].unit_price, '19.76')
+    assert.strictEqual(r.lines[0].description, 'desc2')
+  } finally {
+    global.fetch = origFetch
+  }
+})
+
+test('readBackPo: 缺 po_ref 抛 PAD_IPC_READBACK_PO_NO_REF', async () => {
+  const dir = tmpDir()
+  const pad = createPadAdapter({ connected: true, ipcDir: dir, bridgeUrl: 'http://mock-bridge' })
+  const msg = await pad.readBackPo({ mapping: {}, scope: { lines: [] } }).then(
+    () => { throw new Error('should not resolve') },
+    (e) => e.message,
+  )
+  assert.match(msg, /PAD_IPC_READBACK_PO_NO_REF/)
+})
