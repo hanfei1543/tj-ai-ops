@@ -1,11 +1,11 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-24 15:50（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
+> 最后归档: 2026-11-24 17:19（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：真实出队锁已全放开（DB：tj_gr_tasks 的 mock_only check 放开+ tj_gr_task_payload 改 false + tj_gr_receipt_release 改 false；代码：gr-dispatch-core mode 推导真相源 payload.task.mock_only + 派单 SQL 去掉 mock_only=true + 网站 assertTaskIdentity 放开，测试 420/420，commit c243fe1）。建测试单进行中：网站 PO-000030（po_header_id=e80deee0-e1fd-4f0c-8b82-a431f2b71b7d、po_line_id=2a9cea98-232a-4408-9062-31d5c1d7c48c）+ 收货单草稿 GR-20261124-ea9d39d3（receipt_id=dfcb2e2b-8123-4508-948c-1d1314b15b80、receipt_line_id=8c681781-b69b-4a62-89c1-d8730a80ba12，status=draft）已建；IRS 测试 PO 已建成 PO26000795（子代理 deleg_8a64daf7，供应商 4000/A25 + 货品 1050006000757 Qty10 单价16.40，Save 后按单号重载回读核对）。网站侧 mapping_set(irs_po_no=PO26000795)→receipt_submit→approve→release 全过；真实任务 7f141006-3f1b-4238-bfdf-fa779562cb7a（mock_only=false）已派单到 GR_Queue\Pending、worker 已 claim（attempt=1）。新阻塞已定位：不是「saveEntry 未激活」——helper 心跳的 dispatcher_prep_only=true/save_entry=false 是静态标志（helper 恒写，非真闸门）；真闸门是动态复合闸门且实测已过（pad_status.txt：GATE=OPEN、GATE_REASON=APPROVAL_EVIDENCE_COMPOSITE_OK）。worker 草稿失败真因 = GRN_ENTRY 子流程缺「Goods Receive 导航 + F6 打开」（PO_ENTRY 有 Vendor→Purchase Order 导航，GRN_ENTRY 没有），IRS 当时停在 PO26000795（非收货界面）→ F6_VENDOR_PO_MISMATCH；另缺 deInvoiceDate 日期填写。下一步 = 给 GRN_ENTRY 补导航+F6+日期 → 生成 FUNCTION 包 → clip_set+粘贴到 GRN_ENTRY 子流程 tab → 解除 halt → worker_ctl restart 重跑 task 7f141006。
 - **当前焦点**：跑真实第一张 GRN 测试单（用户授权自建、只要 GRN 号）：IRS PO26000795 已建 + 网站 release + 派单 + worker claim 已通；worker 草稿阶段失败已定位——真因不是「saveEntry 未激活」（gate 是动态复合闸门、实测已过 APPROVAL_EVIDENCE_COMPOSITE_OK），而是 GRN_ENTRY 子流程缺「Goods Receive 导航 + F6 打开」（PO_ENTRY 有 Vendor→Purchase Order 导航，GRN_ENTRY 没有），导致 F6_VENDOR_PO_MISMATCH；另缺 deInvoiceDate 日期填写。
-- **下一步**：① 给 GRN_ENTRY 补 Goods Receive 导航（Tab Item 'Vendor' → Button 'Goods Received' → 填 Account 供应商码 → F6/sbPOList 打开 frmSearch）+ deInvoiceDate 日期填写（坐标点击+物理数字键）② 导入 PAD（替换副本 STAGE30_UNIFIED_IMPORT_V2 的 GRN_ENTRY）③ 核实 task 7f141006 仍 claimed、SQL 无新增 GRN → 解除 .tj-worker.lock.halt.json（正式机制）→ worker_ctl restart 重跑 claim→saveEntry→commitSave(F8/Yes)→SQL readback 拿 GRN 号 ④ 同查 PO_ENTRY/PO_COMMIT 是否有同一缺口（PO_ENTRY 已有 Vendor→Purchase Order 导航，补 PO commit 单次 Save）。
+- **下一步**：① 给 GRN_ENTRY 补 Goods Receive 导航（selector 已到手：Vendor tab → Goods Received 按钮 → Account 输入框 automation_id=18810846，父容器 txtCode 出现2次须先限定 frmGoodsReceive；F6 是键盘快捷键非按钮，press f6 直接弹 frmSearch「Purchase Order List」，本版本无 sbPOList；搜索框 txtSearch automation_id=10685848，6 列 POH_DOCNO/POH_UPDDATE/POH_ACCTCODE/VEN_COMPANY/POH_REFEREN…）+ deInvoiceDate 日期填写（坐标点击+物理数字键）② 导入 PAD（替换副本 STAGE30_UNIFIED_IMPORT_V2 的 GRN_ENTRY）③ 核实 task 7f141006 仍 claimed、SQL 无新增 GRN → 解除 .tj-worker.lock.halt.json（正式机制）→ worker_ctl restart 重跑 claim→saveEntry→commitSave(F8/Yes)→SQL readback 拿 GRN 号 ④ 同查 PO_ENTRY/PO_COMMIT 是否有同一缺口（PO_ENTRY 已有 Vendor→Purchase Order 导航，补 PO commit 单次 Save）。
 - **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）；**点 Run 前必须先切到 Main tab——选中子流程 tab 点 Run 只跑该子流程，不跑 Main 循环（心跳不刷新、无报错、stderr 不生成，易误判 flow 没跑）**；**不碰业务单 PO26000787（未保存收货草稿，已关不保存）/PO15000367（历史单）——测试单全部自建**；agent-desktop click 直接用 snapshot ref 会 AMBIGUOUS_TARGET，必须先 find --exact 拿唯一 ref 再 click。
 - **对外简报**：第一张真实测试收货单已跑到最后一步：IRS 采购单 PO26000795 建好、网站审批放行、任务已派给电脑去领。卡在 PAD 里的收货录入动作还没接好（save_entry 没开），电脑安全停机了。下一步接上 PAD 收货录入/保存、解除停机标记、重启 worker 就能跑出 GRN 单号。
 
@@ -22,7 +22,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 真因定位：gate 动态复合闸门已过（APPROVAL_EVIDENCE_COMPOSITE_OK），GRN_ENTRY 缺 Goods Receive 导航+F6 打开（对比 PO_ENTRY 有 Vendor→Purchase Order），致 F6_VENDOR_PO_MISMATCH；helper 的 dispatcher_prep_only/save_entry=false 是静态标志非真闸门。commitSave(GRN_COMMIT) 的 F8/Yes 单次保存已在 body。clip_set 命令已存在（bridge v3.5），导入包 Outbox\STAGE30_UNIFIED_IMPORT_CANDIDATE.txt(996KB, Main+GRN_ENTRY+PO_ENTRY+Repo)+GRN_ENTRY.function.txt(27KB)。子代理 deleg_8057069f 正取 Goods Received/F6/Account 导航 selector。
+- [待核实] Goods Receive 导航 selector 已到手：F6 是键盘快捷键非按钮，据此补 GRN_ENTRY 导航块。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -33,12 +33,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:1117984666c5d88e2144 -->
+<!-- cli-handover:18e9b7215dc793d671ff -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-24T15:50:58+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/1117984666c5d88e2144.json`
-- 原会话：`20261124_150417_63f7ad`；安全回合结束，历史已持久化。
+- 时间：2026-11-24T17:19:14+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/18e9b7215dc793d671ff.json`
+- 原会话：`20261124_155058_115d0f`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

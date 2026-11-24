@@ -273,3 +273,24 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/1117984666c5d88e2144.json`
 - 原会话：`20261124_150417_63f7ad`；数据库消息数：298；末条消息：80980。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-24 17:19 — CLI自动交接前归档
+
+- 真因定位：gate 动态复合闸门已过（APPROVAL_EVIDENCE_COMPOSITE_OK），GRN_ENTRY 缺 Goods Receive 导航+F6 打开（对比 PO_ENTRY 有 Vendor→Purchase Order），致 F6_VENDOR_PO_MISMATCH；helper 的 dispatcher_prep_only/save_entry=false 是静态标志非真闸门。commitSave(GRN_COMMIT) 的 F8/Yes 单次保存已在 body。clip_set 命令已存在（bridge v3.5），导入包 Outbox\STAGE30_UNIFIED_IMPORT_CANDIDATE.txt(996KB, Main+GRN_ENTRY+PO_ENTRY+Repo)+GRN_ENTRY.function.txt(27KB)。子代理 deleg_8057069f 正取 Goods Received/F6/Account 导航 selector。
+- [机器铁证] git commit: 420c340 docs(sot): 档二——真因定位GRN_ENTRY缺Goods Receive导航+F6(非saveEntry未激活)，clip_set可导入
+- [机器铁证] git commit: a7a779d docs(sot): 档二——真因定位：gate已过但GRN_ENTRY缺Goods Receive导航+F6打开，致F6_VENDOR_PO_MISMATCH
+- [机器铁证] git commit: d4319d5 docs(sot): 档二——IRS测试PO建成PO26000795+网站release+派单+worker claim；卡PAD saveEntry未激活→worker安全停机
+- [机器铁证] git commit: fced3aa docs(sot): 档二——当前焦点对齐DeepSeek 402阻塞+缓冲池补[待核实]结论；flush归档至SOT-full
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① 给 GRN_ENTRY 补 Goods Receive 导航（Tab Item 'Vendor' → Button 'Goods Received' → 填 Account 供应商码 → F6/sbPOList 打开 frmSearch）+ deInvoiceDate 日期填写（坐标点击+物理数字键）② 导入 PAD（替换副本 STAGE30_UNIFIED_IMPORT_V2 的 GRN_ENTRY）③ 核实 task 7f141006 仍 claimed、SQL 无新增 GRN → 解除 .tj-worker.lock.halt.json（正式机制）→ worker_ctl restart 重跑 claim→saveEntry→commitSave(F8/Yes)→SQL readback 拿 GRN 号 ④ 同查 PO_ENTRY/PO_COMMIT 是否有同一缺口（PO_ENTRY 已有 Vendor→Purchase Order 导航，补 PO commit 单次 Save）。 <!-- work-event:focus-20261124_155058_115d0f-0 -->
+- [待核实] **对外简报**：第一张真实测试收货单已跑到最后一步：IRS 采购单 PO26000795 建好、网站审批放行、任务已派给电脑去领。卡在 PAD 里的收货录入动作还没接好（save_entry 没开），电脑安全停机了。下一步接上 PAD 收货录入/保存、解除停机标记、重启 worker 就能跑出 GRN 单号。 <!-- work-event:focus-20261124_155058_115d0f-1 -->
+
+## 2026-11-24 17:19 — CLI 自动交接留证
+
+<!-- cli-handover:18e9b7215dc793d671ff -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/18e9b7215dc793d671ff.json`
+- 原会话：`20261124_155058_115d0f`；数据库消息数：250；末条消息：83010。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
