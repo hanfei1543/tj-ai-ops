@@ -979,3 +979,81 @@ test('旧 {saved:false,confirm_clicked:true} 保持 needs_review(save_unverified
   assert.equal(calls.ack.length, 0)
   assert.ok(!records.some((e) => e.status === 'submitted_unverified'))
 })
+
+// —— 复合授权证据（authorization）：必须在两项闸门通过后、enterPo 之前盖章 ——
+test('授权证据：enterPo 收到复合 authorization（六字段、字面 true、SHA 绑定本单小写）', async () => {
+  let seen = null
+  const { worker, item, calls } = makePoHarness({
+    pad: {
+      enterPo: async (it) => {
+        seen = it
+        return poDraft(it)
+      },
+    },
+  })
+  const r = await worker.processItem(item)
+  assert.equal(r.status, 'verified')
+  assert.equal(calls.enter, 1)
+  assert.ok(seen, 'enterPo 必须被调用')
+
+  const auth = seen.authorization
+  assert.ok(auth && typeof auth === 'object' && !Array.isArray(auth), 'authorization 必须是对象（不得为单布尔/字符串）')
+  assert.deepEqual(
+    Object.keys(auth).sort(),
+    ['authorized_at', 'authorized_by', 'entry_authorized', 'irs_preexistence_zero', 'push_intent_sha256', 'push_intent_verified'],
+    'authorization 字段集合必须与契约完全一致',
+  )
+  assert.equal(auth.entry_authorized, true)
+  assert.equal(auth.push_intent_verified, true)
+  assert.equal(auth.irs_preexistence_zero, true)
+  for (const k of ['entry_authorized', 'push_intent_verified', 'irs_preexistence_zero']) {
+    assert.equal(typeof auth[k], 'boolean', `${k} 必须是布尔，不能是字符串 'true'`)
+  }
+  assert.equal(auth.push_intent_sha256, item.xlsx_sha256)
+  assert.match(auth.push_intent_sha256, /^[0-9a-f]{64}$/, 'push_intent_sha256 必须是 64 位小写 hex')
+  assert.equal(auth.authorized_by, 'po-worker')
+  assert.match(auth.authorized_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, 'authorized_at 必须是 ISO8601 UTC')
+  assert.ok(!Number.isNaN(Date.parse(auth.authorized_at)))
+
+  // 业务字段原样保留，可供 PAD 复核
+  assert.equal(seen.task_id, item.task_id)
+  assert.equal(seen.po_id, item.po_id)
+  assert.deepEqual(seen.lines, item.lines)
+})
+
+test('授权证据：原始 item 不被改写，commit/回查沿用的仍是未盖章条目', async () => {
+  let enterItem = null
+  let commitItem = null
+  const { worker, item } = makePoHarness({
+    pad: {
+      enterPo: async (it) => { enterItem = it; return poDraft(it) },
+      commitPo: async (it) => { commitItem = it; return { saved: true } },
+    },
+  })
+  const before = structuredClone(item)
+  const r = await worker.processItem(item)
+  assert.equal(r.status, 'verified')
+  assert.equal(item.authorization, undefined, '不得把 authorization 写回原条目')
+  assert.deepEqual(item, before)
+  assert.notEqual(enterItem, item, 'enterPo 收到的必须是独立副本')
+  assert.ok(enterItem.authorization, '副本带授权')
+  assert.ok(commitItem, 'commit 必须被调用')
+  assert.equal(commitItem.authorization, undefined, 'commit 用的仍是原条目（不带授权）')
+})
+
+test('授权证据：前置闸门未通过（无 delivered 投递意图）→ 不产生 authorization、不调用 enterPo', async () => {
+  const { worker, item, calls } = makePoHarness({
+    preflight: { check: async () => ({ ok: false, code: 'PO_PUSH_INTENT_MISSING', reason: 'intent_missing' }) },
+  })
+  const r = await worker.processItem(item)
+  assert.notEqual(r.status, 'verified')
+  assert.equal(calls.enter, 0, '闸门未过绝不下发录入')
+})
+
+test('授权证据：IRS 已有同 po_ref → 不录入、不盖章', async () => {
+  const { worker, item, calls } = makePoHarness({ readBack: { preexisting: true } })
+  const r = await worker.processItem(item)
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.reason, 'irs_po_exists')
+  assert.equal(calls.enter, 0)
+})

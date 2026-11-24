@@ -786,12 +786,28 @@ export function createPoWorker({ padPo, readBackPo, ack, preflight = null, ledge
     }
     await record(item, PO_PHASE.DELIVERY, 'irs_preexistence_zero', false)
 
+    // —— 复合授权证据：三项前置闸门（push_intent / xlsx_sha256 / IRS 预存在=0）刚全部通过，
+    // 在此盖章后随 enterPo 一起下发给 PAD，供其动态闸门复核。布尔必须是字面 true；
+    // push_intent_sha256 必须严格等于本单 item.xlsx_sha256（小写）。只给 enterPo 用，
+    // 后续 reconcile / Save Intent / commit / readBack / ACK 一律继续用原 item。
+    const authorizedItem = {
+      ...item,
+      authorization: {
+        entry_authorized: true,
+        push_intent_verified: true,
+        push_intent_sha256: String(item.xlsx_sha256).toLowerCase(),
+        irs_preexistence_zero: true,
+        authorized_at: now().toISOString(),
+        authorized_by: 'po-worker',
+      },
+    }
+
     // —— 1) 未保存录入（PAD 复用 STAGE26 既有 368 动作，不在此重造）——
     // 录入超时/身份不符/异常都可能意味着 IRS 界面已经留下草稿：
     // 一律 needs_review 终态，禁止自动重录（UI 可能已有草稿，重录会产生重复行）。
     let draft
     try {
-      draft = await padPo.enterPo(item)
+      draft = await padPo.enterPo(authorizedItem)
     } catch (e) {
       await record(item, PO_PHASE.ENTRY, 'needs_review', true, { error: e?.message, reason: 'entry_uncertain' })
       return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.ENTRY, status: 'needs_review', terminal: true, ok: false, error: e?.message, reason: 'entry_uncertain' }
