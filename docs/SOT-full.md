@@ -191,3 +191,85 @@
 ## 2026-11-24 12:35 — Stage30 四阻塞全实现+真机重粘完成，剩抓2控件+部署+Run
 
 - 2026-11-24 子代理 deleg_a2ca4545 完成真机重粘：Main 87/PO_ENTRY 487/GRN_ENTRY 528 动作重粘 + 新建 STAGE30_PO_COMMIT(117)/STAGE30_GRN_COMMIT(94) + 43 变量自动建好，错误仍 4 条（仅 Qty row 0×2+Editing control×2 控件缺失，留给手动抓）。顺修 GRN_COMMIT 的 UIAutomation.PressButton 双段写法并重传 Outbox。已派 deleg_4ab2d1f9 准备抓控件（摆 Goods Receive+开拾取器）。
+
+## 2026-11-24 13:07 — CLI自动交接前归档
+
+- 2026-11-24 deleg_4ab2d1f9 摆好抓控件：IRS 置 Goods Receive（PO26000787/4000/A25/4行/374.00 未保存草稿，Qty row 0 单元格中心 1684,450、Qty 列 x1655-1712），Designer 打开 GRN_ENTRY line469 动作对话框 + 启动 UI element picker（提示 "Ctrl + Left click" 捕获，捕获后点 Select 回填）。用户已 Ctrl+左键、屏幕已弹回，Qty row 0 是否捕获成功【未验证】。抓法要点：悬停至出现高亮框 → Ctrl+左键 → Select；Editing control 需先双击 Qty 单元格进编辑态（瞬时出现，native_id 5901916）。
+- [机器铁证] git commit: 8ead02d docs(sot): 换会话归档——真机重粘完+抓控件进行中(Qty row 0 未验证)+部署桥/helper 待做
+- [机器铁证] git commit: 2d8e88a docs(sot): 档三 flush——四阻塞全实现+真机重粘完成，缓冲池归档至 SOT-full
+- [机器铁证] git commit: 6247f4d feat(stage30): 复合授权盖章 + PO/GRN 保存/闸门实现 + SOT 归档
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① 抓 Qty row 0 + Editing control（用户真鼠标悬停+点击，拾取器摆好后通知，约 1 分钟）② 部署桥 v3.4（用户复制 Outbox\bridge-v3.4.js 到 C:\TJ_STAGE29 → `args deploy`，读回 sha256 b7da6416…）+ 写 helper tj-ipc-run.ps1/tj-ipc-helper.mjs 到 GR_Queue\IPC\_tj_ipc\helper ③ 0 错误 → 真机 Run 自建 PO→GRN 拿真实 GRN 单号（sql post_readback 核对）④ 结果回写网站显示（收货单列表/详情页已建，缺回写接线）。 <!-- work-event:focus-20261124_102001_40b74f-0 -->
+- [待核实] **对外简报**：流程代码和保存逻辑已全部改好并粘进 PAD（7 个子流程，错误只剩 2 个控件缺失），这一步需要你手动点两下鼠标抓控件；之后部署桥和助手、真机跑出第一张自建 GRN 单。 <!-- work-event:focus-20261124_102001_40b74f-1 -->
+
+## 2026-11-24 13:07 — CLI 自动交接留证
+
+<!-- cli-handover:8e15062a2fe1c0e2a6d4 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/8e15062a2fe1c0e2a6d4.json`
+- 原会话：`20261124_102001_40b74f`；数据库消息数：214；末条消息：78617。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-24 14:02 — CLI自动交接前归档
+
+- [待核实] Qty row 0 已入库（用户重抓+点 Select 成功）；4 错误清零（Errors list (0)，Qty row 0=2 matches、Editing control 已解决）。子代理探针验证计数实时刷新非缓存。
+- 桥 v3.4 已部署 + helper 两文件已写 GR_Queue\IPC\_tj_ipc\helper（读回 sha 一致）；预览网站登录凭据核实（tohgl@tj-preview.internal 密码实测登录通过，存项目记忆 preview-site-login.md）。真机 Run 触发链路已核实：worker 在目标机跑、GR 走 Supabase RPC claim + PO 走推送器 XLSX，PAD 是被驱动执行器。
+- [机器铁证] git commit: f78cbd0 docs(sot): 桥v3.4+helper已部署+真机Run链路核实+预览网站凭据记录
+- [机器铁证] git commit: bd1ddb7 docs(sot): 桥v3.4+helper已部署(sha读回一致)，下一步真机Run
+- [机器铁证] git commit: 7f157d4 docs(sot): 抓控件完成——Qty row 0 入库+4错误清零，下一步部署桥v3.4/helper+真机Run
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① 确认目标机 worker 状态（node worker.mjs 是否在跑、.env 是否配好 TJ_PO_ALLOW_REAL/TJ_GR_EXECUTOR 等）② 真机 Run 自建 PO→GRN 拿真实 GRN 单号（sql post_readback 核对）③ 结果回写网站显示（收货单列表/详情页已建，缺回写接线）。 <!-- work-event:focus-20261124_130735_76fec4-0 -->
+- [待核实] **对外简报**：桥和助手程序都部署好了（桥升级到 v3.4，两个助手文件已写到目标机并核对一致）。下一步就是真机跑第一张自建收货单，拿 GRN 单号。 <!-- work-event:focus-20261124_130735_76fec4-1 -->
+
+## 2026-11-24 14:02 — CLI 自动交接留证
+
+<!-- cli-handover:083e5bd3b9a2214dfefc -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/083e5bd3b9a2214dfefc.json`
+- 原会话：`20261124_130735_76fec4`；数据库消息数：267；末条消息：79488。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-24 15:04 — CLI自动交接前归档
+
+- [待核实] 桥v3.4+helper已部署、预览网站登录凭据与真机Run触发链路均已核实（worker在目标机跑，Run前先确认其状态）
+- 实测：网站↔worker 数据库层已打通（同一 tj_gr_api/tj_gr_tasks，4 条 QA mock 任务有 claimed/verified 回执，11-13 旧联调无真实订单）；目标机 worker 执行端三重断——未部署 Stage30 新版（现有 stage29c/d 是旧 V3）、.env 只有模板未配、进程未跑（start.bat 只启桥+隧道不启 worker，GR_Queue 缺 Processing/Done/Failed/NeedsReview）。
+- worker 四阻塞全解决：bridge v3.5 部署（worker_ctl 通道）+ worker Stage30 v5 部署启动（node v26 --loop pid 13176）+ 专用 executor 账号 tj-worker@tj-preview.internal（纯 executor 最小权限）+ 自启 TJ-Worker-Autostart 已建。GR_Queue 六子目录已创建。
+- [待核实] 用户点 STAGE30_UNIFIED_IMPORT_V2 Run 后 heartbeat 未刷新（仍 11-22）→ 推断 Main 循环没真正执行 helper prepare。需查：用户在 Designer（w-3149970 焦点）还是 Console 点的 Run、Run 报错信息。另发现两缺口：Main 动作体第一行 SET G_BusinessGate TO CLOSED（闸门硬编码关，任务来了也 fail-closed）；派单程序 scripts/tj-gr-dispatch.mjs 写死 mock_only=true 只投 mock 不投真实单。
+- [机器铁证] git commit: f1004c7 docs(sot): worker四阻塞解决+桥v3.5+专用executor；点Run后heartbeat未刷新待诊断
+- [机器铁证] git commit: 706912e feat(stage30): worker 部署维护通道——bridge v3.5(worker_ctl) + 专用executor + worker启动自启
+- [机器铁证] git commit: e17c6ce docs(sot): 实测确认worker三重断——网站↔worker数据库层已打通但目标机执行端未就绪
+- [机器铁证] git commit: 93907e3 docs(sot): 档二——接续锚点补worker状态确认前置 + 缓冲池补[待核实]业务结论
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① 诊断 Main Run：确认用户在 Console 还是 Designer 点的 Run + 读 Run 报错（Designer w-3149970 是焦点、Console 停在 Get started 页）② 让 Main 循环真正跑起来（heartbeat 刷新为证）③ 真实任务闭环：派单程序放开 mock_only=false + 网站放行真实收货单 → worker claim → PAD 录入 → Save → SQL readback → Website ACK。 <!-- work-event:focus-20261124_140201_d1470c-0 -->
+- [待核实] **对外简报**：worker 已装好、跑起来、开机自启了。但员工点了一次 Run 后心跳没刷新，说明 PAD 主流程还没真正跑起来，正在查是点错地方还是流程报错。 <!-- work-event:focus-20261124_140201_d1470c-1 -->
+
+## 2026-11-24 15:04 — CLI 自动交接留证
+
+<!-- cli-handover:301df64840b3d1fd3afa -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/301df64840b3d1fd3afa.json`
+- 原会话：`20261124_140201_d1470c`；数据库消息数：341；末条消息：80036。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-24 15:50 — CLI自动交接前归档
+
+- 真实出队锁已全放开：DB 三层（tj_gr_tasks mock_only check 放开+task_payload 改 false+receipt_release 改 false）+ 代码三层（dispatcher mode 推导 payload.task.mock_only + 派单 SQL + 网站 assert），测试 420/420。建测试单进行中：网站 PO-000030 + 收货单草稿 GR-20261124-ea9d39d3（receipt_id=dfcb2e2b-8123-4508-948c-1d1314b15b80）已建，IRS 测试 PO 子代理 deleg_15373b78 因 DeepSeek 余额耗尽失败（HTTP 402），停在 IRS 空白新 PO 表单。测试数据：供应商 4000/A25，货品 1050006000757（5861AC CZ CYLINRICAL LOCK）Qty10 Price16.40，invoice TEST-INV-001。不碰业务单 PO26000787/PO15000367。
+- [机器铁证] git commit: b9f1451 docs(sot): 真实锁全放开+建测试单进行中；IRS测试PO子代理余额耗尽停空白表单
+- [机器铁证] git commit: c243fe1 feat(gr): 放开真实出队锁——dispatcher mode=real(mock_only=false)+派单投全部+网站assert放开
+- [机器铁证] git commit: 9be5598 docs(sot): Main跑起来心跳刷新+worker isReady；真因=子流程tab点Run非Main；剩mock_only+闸门
+- [机器铁证] git commit: c8647b5 docs(sot): 档二——接续锚点对齐+缓冲池补[待核实]点Run心跳未刷新结论
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① 收 IRS 测试 PO 号（子代理 deleg_15373b78）→ mapping_set{po_header_id, irs_po_no, evidence} ② receipt_submit{id,revision} → receipt_approve → receipt_release（用 tohgl@tj-preview.internal 账号，密码见项目记忆 preview-site-login.md）③ 派单 node scripts/tj-gr-dispatch.mjs --once（投真实单到 GR_Queue\Pending）④ worker claim → PAD 录入 Save（闸门 OPEN，需 IRS 有测试 PO）→ readback → 拿 GRN 号。 <!-- work-event:focus-20261124_150417_63f7ad-0 -->
+- [待核实] **对外简报**：执行端全打通、真实锁也放开了。正在建一张测试收货单跑真实第一张 GRN，网站 PO 和收货单草稿已建好，等 IRS 里建好测试采购单后就能审批放行、跑出 GRN 单号。 <!-- work-event:focus-20261124_150417_63f7ad-1 -->
+
+## 2026-11-24 15:50 — CLI 自动交接留证
+
+<!-- cli-handover:1117984666c5d88e2144 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/1117984666c5d88e2144.json`
+- 原会话：`20261124_150417_63f7ad`；数据库消息数：298；末条消息：80980。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
