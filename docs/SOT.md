@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-24 15:04（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：worker 就绪（桥 v3.5 worker_ctl 通道 + Stage30 v5 部署启动 pid 13176 + 自启 TJ-Worker-Autostart，专用 executor tj-worker@tj-preview.internal）。但用户已点 STAGE30_UNIFIED_IMPORT_V2 的 Run 后，heartbeat 仍是 11-22 旧值未刷新——Main 循环（STAGE30_MAIN.body.txt：LOOP 1..1e9 调 helper prepare，helper prepare 会写 heartbeat）没真正跑起来。下一步 = 诊断 Main Run 为何没刷新心跳（用户在 Console 还是 Designer 点的、Run 报什么错），再打通真实任务闭环。
-- **当前焦点**：业务闭环卡在「Main 循环没刷新 heartbeat」——用户点了 Run 但心跳未变，需先查清 Run 在哪点/为何没进循环，再谈真实任务。
-- **下一步**：① 诊断 Main Run：确认用户在 Console 还是 Designer 点的 Run + 读 Run 报错（Designer w-3149970 是焦点、Console 停在 Get started 页）② 让 Main 循环真正跑起来（heartbeat 刷新为证）③ 真实任务闭环：派单程序放开 mock_only=false + 网站放行真实收货单 → worker claim → PAD 录入 → Save → SQL readback → Website ACK。
-- **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）。
-- **对外简报**：worker 已装好、跑起来、开机自启了。但员工点了一次 Run 后心跳没刷新，说明 PAD 主流程还没真正跑起来，正在查是点错地方还是流程报错。
+- **接续锚点**：Main 已跑起来——心跳每 2 秒刷新（runner=tj-ipc-helper/1，新版格式），worker isReady（TJ_GR_PAD_CONNECTED=true + TJ_GR_ALLOW_REAL=true + 心跳新鲜）。真因：用户点 Run 时 Design 选中的是 STAGE30_GRN_ENTRY 子流程 tab，跑的是子流程不是 Main 循环（Main 才调 helper prepare 写心跳）。下一步 = 打通真实闭环：修派单 mock_only=false + Main 闸门 G_BusinessGate 动态开闸 + 网站放行真实收货单。
+- **当前焦点**：PAD↔worker 执行端已就绪（Main 循环跑、worker isReady）——剩余全在业务门与投递链：① 派单程序 mock_only=true 只投 mock ② Main 动作体 G_BusinessGate 硬编码 CLOSED（子流程 fail-closed）③ 网站真实收货单未放行。
+- **下一步**：① 修 tj-gr-dispatch.mjs 的 listPending SQL `mock_only = true`→`false` ② 修 Main/子流程 G_BusinessGate 动态复合闸门（任务身份/来源哈希/复合授权证据/IRS 现状/Save Intent 全过才 OPEN，用户 2026-11-24 明确不得单布尔放行）③ 网站放行一张真实收货单 → 派单 → worker claim → PAD 录入 → Save → SQL readback → Website ACK 拿真实 GRN 单号。
+- **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）；**点 Run 前必须先切到 Main tab——选中子流程 tab 点 Run 只跑该子流程，不跑 Main 循环（心跳不刷新、无报错、stderr 不生成，易误判 flow 没跑）**。
+- **对外简报**：PAD 主循环跑起来了、心跳在刷新，worker 也认到了（执行端全部就绪）。下一步改派单程序投真实单 + 开业务闸门，跑真实第一张收货单拿 GRN 单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main；本轮 2026-11-24 停机切面已更新）
@@ -22,7 +22,7 @@
 
 ## 3 未归档缓冲池
 
-- [待核实] 点 Run 后 heartbeat 未刷新，推断 Main 未真正执行 helper prepare，待查 Run 位置与报错定真因。
+- [PROGRESS] Main 已跑起来：心跳每 2 秒刷新（15:23，runner=tj-ipc-helper/1，po-heartbeat/po-req/po-resp/_tj_ipc/gr+po/stderr.log 全生成）。真因 = 用户点 Run 时选中 STAGE30_GRN_ENTRY 子流程 tab，跑的是子流程非 Main。worker isReady 已确认（PAD_CONNECTED=true+ALLOW_REAL=true+心跳新鲜）。剩：派单 mock_only=true、Main G_BusinessGate=CLOSED、网站真实单未放行。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
