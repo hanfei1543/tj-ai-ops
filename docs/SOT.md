@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-24 15:50（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：真实出队锁已全放开（DB：tj_gr_tasks 的 mock_only check 放开+ tj_gr_task_payload 改 false + tj_gr_receipt_release 改 false；代码：gr-dispatch-core mode 推导真相源 payload.task.mock_only + 派单 SQL 去掉 mock_only=true + 网站 assertTaskIdentity 放开，测试 420/420，commit c243fe1）。建测试单进行中：网站 PO-000030（po_header_id=e80deee0-e1fd-4f0c-8b82-a431f2b71b7d、po_line_id=2a9cea98-232a-4408-9062-31d5c1d7c48c）+ 收货单草稿 GR-20261124-ea9d39d3（receipt_id=dfcb2e2b-8123-4508-948c-1d1314b15b80、receipt_line_id=8c681781-b69b-4a62-89c1-d8730a80ba12，status=draft）已建；IRS 测试 PO 子代理 deleg_15373b78 因 DeepSeek 余额耗尽失败（HTTP 402），但已推进到：关草稿（F4 不保存）→ Vendor→Purchase Order 点开→IRS 停在空白新 PO 表单（未填供应商/货品、未 Save、无 PO 号）。下一步 = 续建 IRS 测试 PO（空白表单填 4000/A25 + 货品 1050006000757 Qty10 Price16.40 + Save 拿 PO 号）→ mapping_set → submit → approve → release → 派单 → 端到端拿 GRN 号。
-- **当前焦点**：跑真实第一张 GRN 测试单（用户授权自建、不介意 IRS 留测试记录、只要 GRN 号）：执行端就绪 + 真实锁放开 + 网站 PO/收货单草稿已建；卡在 IRS 测试 PO 未建成（子代理 deepseek-flash 余额耗尽 402），续建前先解决余额或换 provider。
-- **下一步**：① 收 IRS 测试 PO 号（子代理 deleg_15373b78）→ mapping_set{po_header_id, irs_po_no, evidence} ② receipt_submit{id,revision} → receipt_approve → receipt_release（用 tohgl@tj-preview.internal 账号，密码见项目记忆 preview-site-login.md）③ 派单 node scripts/tj-gr-dispatch.mjs --once（投真实单到 GR_Queue\Pending）④ worker claim → PAD 录入 Save（闸门 OPEN，需 IRS 有测试 PO）→ readback → 拿 GRN 号。
+- **接续锚点**：真实出队锁已全放开（DB：tj_gr_tasks 的 mock_only check 放开+ tj_gr_task_payload 改 false + tj_gr_receipt_release 改 false；代码：gr-dispatch-core mode 推导真相源 payload.task.mock_only + 派单 SQL 去掉 mock_only=true + 网站 assertTaskIdentity 放开，测试 420/420，commit c243fe1）。建测试单进行中：网站 PO-000030（po_header_id=e80deee0-e1fd-4f0c-8b82-a431f2b71b7d、po_line_id=2a9cea98-232a-4408-9062-31d5c1d7c48c）+ 收货单草稿 GR-20261124-ea9d39d3（receipt_id=dfcb2e2b-8123-4508-948c-1d1314b15b80、receipt_line_id=8c681781-b69b-4a62-89c1-d8730a80ba12，status=draft）已建；IRS 测试 PO 已建成 PO26000795（子代理 deleg_8a64daf7，供应商 4000/A25 + 货品 1050006000757 Qty10 单价16.40，Save 后按单号重载回读核对）。网站侧 mapping_set(irs_po_no=PO26000795)→receipt_submit→approve→release 全过；真实任务 7f141006-3f1b-4238-bfdf-fa779562cb7a（mock_only=false）已派单到 GR_Queue\Pending、worker 已 claim（attempt=1）。新阻塞：PAD Main flow 的 GRN saveEntry 未激活（心跳 dispatcher_prep_only=true + save_entry=false/commit_save=false），worker 草稿失败后 WORKER_HALTED（halt 标记 .tj-worker.lock.halt.json 已落盘），IRS 界面仍停在 PO26000795（无 GRN 草稿）。下一步 = 查 PAD Main flow 为何 save_entry=false → 解除 halt → 重启 worker 重跑 saveEntry→commitSave→readback 拿 GRN 号。
+- **当前焦点**：跑真实第一张 GRN 测试单（用户授权自建、只要 GRN 号）：IRS PO26000795 已建 + 网站 release + 派单 + worker claim 已通；卡在 PAD Main flow 的 GRN 录入/保存未接线（心跳 save_entry=false），worker 已安全停机。
+- **下一步**：① 查 PAD Main flow（STAGE30_UNIFIED_IMPORT_V2）为何心跳 save_entry=false/commit_save=false（saveEntry 应 CALL STAGE30_GRN_ENTRY、commitSave 应 F8/Yes 单次 Save，当前疑似 fail-closed/dispatcher_prep_only）② 核实 IRS 无 GRN 草稿（已确认停在 PO26000795）→ 解除 .tj-worker.lock.halt.json ③ 重启 worker（worker_ctl restart）重跑 claim→saveEntry→commitSave→SQL readback 拿 GRN 号。
 - **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）；**点 Run 前必须先切到 Main tab——选中子流程 tab 点 Run 只跑该子流程，不跑 Main 循环（心跳不刷新、无报错、stderr 不生成，易误判 flow 没跑）**；**不碰业务单 PO26000787（未保存收货草稿，已关不保存）/PO15000367（历史单）——测试单全部自建**；agent-desktop click 直接用 snapshot ref 会 AMBIGUOUS_TARGET，必须先 find --exact 拿唯一 ref 再 click。
-- **对外简报**：执行端全打通、真实锁也放开了。正在建一张测试收货单跑真实第一张 GRN，网站 PO 和收货单草稿已建好，等 IRS 里建好测试采购单后就能审批放行、跑出 GRN 单号。
+- **对外简报**：第一张真实测试收货单已跑到最后一步：IRS 采购单 PO26000795 建好、网站审批放行、任务已派给电脑去领。卡在 PAD 里的收货录入动作还没接好（save_entry 没开），电脑安全停机了。下一步接上 PAD 收货录入/保存、解除停机标记、重启 worker 就能跑出 GRN 单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main；本轮 2026-11-24 停机切面已更新）
@@ -22,7 +22,7 @@
 
 ## 3 未归档缓冲池
 
-- [待核实] IRS 测试 PO 未建成：子代理 deepseek-flash 余额耗尽(402)，续跑须先充值或换 provider
+- [PROGRESS] IRS 测试 PO 建成 PO26000795 + 网站 mapping/submit/approve/release 全过 + 真实任务 7f141006 派单 + worker claim；卡在 PAD saveEntry 未激活（dispatcher_prep_only/save_entry=false），worker WORKER_HALTED。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
