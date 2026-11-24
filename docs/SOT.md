@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-24 13:07（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：真机重粘完成（7 子流程 + 43 变量），4 错误已清零——用户重抓 Qty row 0 成功（搜 'Qty row 0'=2 matches，Data Item 已入库），Errors list (0)。下一步 = 部署桥 v3.4 + helper → 真机 Run 自建 PO→GRN 拿 GRN 单号。
-- **当前焦点**：部署桥 v3.4（用户复制 Outbox\bridge-v3.4.js 到 C:\TJ_STAGE29 → args deploy）+ 写 helper 到 GR_Queue\IPC\_tj_ipc\helper → 0 错误真机 Run。
-- **下一步**：① 部署桥 v3.4（用户复制 Outbox\bridge-v3.4.js 到 C:\TJ_STAGE29 → `args deploy`，读回 sha256 b7da6416…）② 写 helper tj-ipc-run.ps1/tj-ipc-helper.mjs 到 GR_Queue\IPC\_tj_ipc\helper ③ 真机 Run 自建 PO→GRN 拿真实 GRN 单号（sql post_readback 核对）④ 结果回写网站显示（收货单列表/详情页已建，缺回写接线）。
+- **接续锚点**：桥 v3.4 已部署（C:\irs\bridge.js sha256 b7da6416…）+ helper 两文件已写 GR_Queue\IPC\_tj_ipc\helper（run.ps1 1132B / helper.mjs 38979B，读回 sha 一致）。下一步 = 真机 Run 自建 PO→GRN 拿 GRN 单号。
+- **当前焦点**：真机 Run——worker 投递自建 PO 任务 → PAD 录入+保存 → SQL post_readback 核对 GRN 单号。
+- **下一步**：① 真机 Run 自建 PO→GRN 拿真实 GRN 单号（sql post_readback 核对）② 结果回写网站显示（收货单列表/详情页已建，缺回写接线）。
 - **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）。
-- **对外简报**：抓控件这关过了——4 个错误全清零，「Qty 数量格」已经抓进 PAD 控件库。接下来部署桥和助手程序，然后真机跑第一张自建收货单（PO→GRN 拿 GRN 单号）。
+- **对外简报**：桥和助手程序都部署好了（桥升级到 v3.4，两个助手文件已写到目标机并核对一致）。下一步就是真机跑第一张自建收货单，拿 GRN 单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main；本轮 2026-11-24 停机切面已更新）
