@@ -63,7 +63,7 @@ async function main() {
     const rows = await mgmtQuery(
       `select id, request_id, task_id, receipt_event_id, po_header_id, payload, payload_sha256, status, mock_only
          from tj_preview.tj_gr_outbox
-        where kind = 'gr_task_dispatch' and status = 'pending' and mock_only = true
+        where kind = 'gr_task_dispatch' and status = 'pending'
         order by created_at`,
     )
     return Array.isArray(rows) ? rows : []

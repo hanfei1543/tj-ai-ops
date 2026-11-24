@@ -67,14 +67,64 @@ test('environment 非 preview → 拒绝', async () => {
   assert.equal(calls.mark.length, 0)
 })
 
-test('mock_only=false → 拒绝', async () => {
+test('mock_only=false → 接受，信封 mode=real 并标 dispatched（真实出队）', async () => {
   const row = buildOutboxRow({ task: { mock_only: false }, row: { mock_only: false } })
-  const { dispatcher, calls, listPending } = makeDeps({ deliver: async () => ({ ok: true }) })
+  const delivered = []
+  const { dispatcher, calls, listPending } = makeDeps({
+    deliver: async (filename, envelope) => { delivered.push({ filename, envelope }); return { ok: true } },
+  })
   calls.rows = [row]
   const s = await dispatcher.runOnce()
-  assert.equal(s.rejected.length, 1)
-  assert.equal(s.rejected[0].code, 'GR_DISPATCH_MOCK_ONLY')
-  assert.equal(calls.mark.length, 0)
+  assert.equal(s.scanned, 1)
+  assert.equal(s.delivered.length, 1)
+  assert.equal(s.rejected.length, 0)
+  assert.equal(delivered[0].envelope.mode, 'real')
+  // worker 依据 payload.task.mock_only 判定 real，必须原样透传
+  assert.equal(delivered[0].envelope.task.payload.task.mock_only, false)
+  assert.equal(calls.mark.length, 1)
+  assert.equal(calls.mark[0].status, 'dispatched')
+})
+
+test('row.mock_only=true 但 payload.task.mock_only=false → 仍按 payload 推导 real / dispatched', async () => {
+  // outbox 表字段可能硬编码 true；真相源必须是 payload.task.mock_only（worker/PAD 同源）
+  const row = buildOutboxRow({ task: { mock_only: false }, row: { mock_only: true } })
+  const delivered = []
+  const { dispatcher, calls, listPending } = makeDeps({
+    deliver: async (filename, envelope) => { delivered.push({ filename, envelope }); return { ok: true } },
+  })
+  calls.rows = [row]
+  const s = await dispatcher.runOnce()
+  assert.equal(s.delivered.length, 1)
+  assert.equal(delivered[0].envelope.mode, 'real')
+  assert.equal(calls.mark[0].status, 'dispatched')
+})
+
+test('row.mock_only=false 但 payload.task.mock_only=true → 按 payload 回落 mock / mock_dispatched', async () => {
+  const row = buildOutboxRow({ row: { mock_only: false } })
+  const delivered = []
+  const { dispatcher, calls, listPending } = makeDeps({
+    deliver: async (filename, envelope) => { delivered.push({ filename, envelope }); return { ok: true } },
+  })
+  calls.rows = [row]
+  await dispatcher.runOnce()
+  assert.equal(delivered[0].envelope.mode, 'mock')
+  assert.equal(calls.mark[0].status, 'mock_dispatched')
+})
+
+test('payload.task.mock_only 缺失 → 保守回落 mock / mock_dispatched', async () => {
+  const row = buildOutboxRow({ row: { mock_only: undefined } })
+  row.payload.task.mock_only = undefined
+  const { createHash } = await import('node:crypto')
+  const { canonicalTaskPayloadFromPayload } = await import('../web/src/lib/core/receipt-tasks.js')
+  row.payload_sha256 = createHash('sha256').update(canonicalTaskPayloadFromPayload(row.payload)).digest('hex')
+  const delivered = []
+  const { dispatcher, calls, listPending } = makeDeps({
+    deliver: async (filename, envelope) => { delivered.push({ filename, envelope }); return { ok: true } },
+  })
+  calls.rows = [row]
+  await dispatcher.runOnce()
+  assert.equal(delivered[0].envelope.mode, 'mock')
+  assert.equal(calls.mark[0].status, 'mock_dispatched')
 })
 
 test('payload 内出现 http/bridge 地址 → 拒绝（防真实出队线索）', async () => {
@@ -118,4 +168,13 @@ test('buildDispatchEnvelope 稳定结构（task 字段齐全）', () => {
   assert.equal(env.task.task_id, row.task_id)
   assert.equal(env.task.payload_sha256, row.payload_sha256)
   assert.equal(env.task.payload.task.irs_po_no, 'IRS-PO-1001')
+})
+
+test('buildDispatchEnvelope：mode 由 mock_only 推导，调用方可显式覆盖', () => {
+  const base = { task_id: 'a5000000-0000-4000-8000-000000000001', payload_sha256: 'f'.repeat(64), status: 'pending', payload: {} }
+  assert.equal(buildDispatchEnvelope({ ...base, mock_only: false }).mode, 'real')
+  assert.equal(buildDispatchEnvelope({ ...base, mock_only: true }).mode, 'mock')
+  assert.equal(buildDispatchEnvelope({ ...base }).mode, 'mock')
+  // 显式覆盖（例如干跑复核时强制 mock）
+  assert.equal(buildDispatchEnvelope({ ...base, mock_only: false }, { mode: 'mock' }).mode, 'mock')
 })

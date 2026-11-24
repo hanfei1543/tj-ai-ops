@@ -1,10 +1,11 @@
 // GR Preview Task Dispatcher 核心 —— 纯逻辑、依赖注入、import 无副作用。
-// 职责：把 tj_preview.tj_gr_outbox 里 kind='gr_task_dispatch' / status='pending' /
-//       mock_only=true 的任务，经 bridge 投递到 Windows GR Queue，再把 outbox 标记为
-//       mock_dispatched（幂等：同一 request_id 只投递一次）。
+// 职责：把 tj_preview.tj_gr_outbox 里 kind='gr_task_dispatch' / status='pending' 的任务，
+//       经 bridge 投递到 Windows GR Queue，再把 outbox 标记为 mock_dispatched（mock_only=true）
+//       或 dispatched（mock_only=false，真实出队；幂等：同一 request_id 只投递一次）。
 //
-// 安全边界（永久）：
-//   * 只投递 environment=preview / schema=tj.gr.v1 / type=GOODS_RECEIVE / mock_only=true。
+// 安全边界：
+//   * 只投递 environment=preview / schema=tj.gr.v1 / type=GOODS_RECEIVE。
+//     信封 mode 由条目 mock_only 推导：false → real，其余 → mock；调用方可显式覆盖。
 //   * 投递前必须离线复算 payload_sha256 与 event_payload_sha256（JS==SQL canonical），
 //     任何一项不符即拒绝，绝不投递。
 //   * payload 内出现 http(s)/bridge 地址、Windows 盘符/UNC 路径 → 拒绝（防真实出队线索）。
@@ -65,12 +66,12 @@ export function validateOutboxRow(row, index = 0) {
   if (!row || typeof row !== 'object') refuse('GR_DISPATCH_INVALID', `第 ${index} 行不是对象`)
   const payload = row.payload ?? {}
   const task = payload.task ?? {}
+  // 真实出队判定只认 payload.task.mock_only：worker 的 validateEnvelope 与 PAD 的 GRN_ENTRY 闸门
+  // 都校验 payload.task.mock_only，outbox 表的 row.mock_only 可能硬编码 true，不能作为真相源。
+  const mockOnly = task.mock_only === false ? false : true
 
   if ((task.environment ?? row.environment) !== GR_ENVIRONMENT) {
     refuse('GR_DISPATCH_ENV', `第 ${index} 行 environment=${task.environment}（只允许 preview）`)
-  }
-  if (row.mock_only !== true && task.mock_only !== true) {
-    refuse('GR_DISPATCH_MOCK_ONLY', `第 ${index} 行 mock_only!=true（生产任务不得模拟出队）`)
   }
   if ((task.type ?? task.task_type ?? row.task_type ?? DISPATCH_KIND) !== DISPATCH_KIND) {
     refuse('GR_DISPATCH_TASK_TYPE', `第 ${index} 行 type 非 GOODS_RECEIVE`)
@@ -153,15 +154,18 @@ export function validateOutboxRow(row, index = 0) {
     po_header_id: row.po_header_id ? String(row.po_header_id) : null,
     payload_sha256: String(hash),
     status: row.status ?? 'pending',
+    // mock_only 真相源是 payload.task.mock_only（worker/PAD 闸门只看它，不看 outbox 表字段）
+    mock_only: mockOnly,
     payload,
   }
 }
 
-/** 投递信封（与 mock dispatcher 同款 tj.gr.dispatch.v1 / mode=mock） */
-export function buildDispatchEnvelope(item, { now = () => new Date(), mode = 'mock' } = {}) {
+/** 投递信封（tj.gr.dispatch.v1）。mode 由条目 mock_only 推导：false → real，其余 → mock。 */
+export function buildDispatchEnvelope(item, { now = () => new Date(), mode } = {}) {
+  const resolvedMode = mode ?? (item.mock_only === false ? 'real' : 'mock')
   return {
     schema: DISPATCH_SCHEMA,
-    mode,
+    mode: resolvedMode,
     dispatched_at: now().toISOString(),
     task: {
       task_id: item.task_id,
@@ -199,7 +203,8 @@ export function createDispatcher({ listPending, markDispatched, deliver, log = c
     if (!res || res.ok !== true) {
       throw new Error('bridge 投递失败: ' + (res?.error || JSON.stringify(res)))
     }
-    await markDispatched(row, 'mock_dispatched', now().toISOString())
+    // 状态随 mode：真实出队标 dispatched，模拟出队标 mock_dispatched
+    await markDispatched(row, envelope.mode === 'real' ? 'dispatched' : 'mock_dispatched', now().toISOString())
     return filename
   }
 

@@ -506,7 +506,7 @@ export function assertTaskIdentity({ task, mapping } = {}) {
   if ((t.environment ?? GR_ENVIRONMENT) !== GR_ENVIRONMENT) {
     fail('GR_VALIDATION', 'GR 任务只在 preview 环境（真实出队硬禁）', { field: 'environment' })
   }
-  if (t.mock_only !== true) fail('GR_VALIDATION', 'GR 任务必须 mock_only=true', { field: 'mock_only' })
+  // mock_only 允许 true(模拟) / false(真实出队)；mode 由 dispatcher 按此推导
   if (!mapping?.irs_po_no) fail('GR_MAPPING_REQUIRED', '缺少已验证 IRS PO 映射', { field: 'irs_po_no' })
   return true
 }

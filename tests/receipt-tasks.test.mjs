@@ -11,6 +11,7 @@ import {
   taskPayloadKeyValues,
   canonicalTaskPayloadFromPayload,
   taskPayloadHash,
+  assertTaskIdentity,
 } from '../web/src/lib/core/receipt-tasks.js'
 import { eventPayloadHash } from '../web/src/lib/core/receipt-core.js'
 
@@ -456,4 +457,24 @@ test('taskPayloadKeyValues 不再读取旧 payload.event（必须是完整快照
   const keys = taskPayloadKeyValues(p).map(([k]) => k)
   assert.ok(keys.includes('event.id'))
   assert.ok(keys.includes('lines.0000.id'))
+})
+
+test('assertTaskIdentity：mock_only=true/false 都接受，environment 仍必须 preview', () => {
+  const base = { id: TASK, po_header_id: P1, task_type: 'GOODS_RECEIVE', environment: 'preview' }
+  const mapping = { irs_po_no: '5' }
+  assert.equal(assertTaskIdentity({ task: { ...base, mock_only: true }, mapping }), true)
+  // 真实出队任务（mock_only=false）不再被硬禁
+  assert.equal(assertTaskIdentity({ task: { ...base, mock_only: false }, mapping }), true)
+  // mock_only 缺省也放行（由 dispatcher 保守回落 mock）
+  assert.equal(assertTaskIdentity({ task: base, mapping }), true)
+  // preview 之外的 environment 仍是硬门
+  assert.throws(
+    () => assertTaskIdentity({ task: { ...base, environment: 'production', mock_only: false }, mapping }),
+    (e) => e.code === 'GR_VALIDATION',
+  )
+  // 映射仍是必须
+  assert.throws(
+    () => assertTaskIdentity({ task: { ...base, mock_only: false }, mapping: {} }),
+    (e) => e.code === 'GR_MAPPING_REQUIRED',
+  )
 })
