@@ -187,3 +187,7 @@
 ## 2026-11-24 06:09 — 副本组装到 5 子流程（Stage30 统一 Main）
 
 - 2026-11-24 副本组装推进：删光副本（Main 8 动作 + 58 旧子流程，22 控件保留）→ 粘三动作体（Main 83 + GRN_ENTRY 435 + PO_ENTRY 450）→ 补建 IRS_Add_Item(8)+IRS_Select_UOM(7) 两子流程 → 声明输入参数 TargetItemCode/TargetUOM（2 条 Variable doesn't exist 消除）。剩 6 错误：2 Global-args（scope=Global 不支持参数）+ 4 控件缺失（Qty row 0 ×2 + Editing control ×2）。用户全权授权真机 Run+Save 拿 GRN 单号。
+
+## 2026-11-24 12:35 — Stage30 四阻塞全实现+真机重粘完成，剩抓2控件+部署+Run
+
+- 2026-11-24 子代理 deleg_a2ca4545 完成真机重粘：Main 87/PO_ENTRY 487/GRN_ENTRY 528 动作重粘 + 新建 STAGE30_PO_COMMIT(117)/STAGE30_GRN_COMMIT(94) + 43 变量自动建好，错误仍 4 条（仅 Qty row 0×2+Editing control×2 控件缺失，留给手动抓）。顺修 GRN_COMMIT 的 UIAutomation.PressButton 双段写法并重传 Outbox。已派 deleg_4ab2d1f9 准备抓控件（摆 Goods Receive+开拾取器）。

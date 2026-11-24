@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-24 06:09（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
+> 最后归档: 2026-11-24 12:35（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：真机重粘已完成——副本 STAGE30_UNIFIED_IMPORT_V2 现有 7 子流程（Main 87 + STAGE30_PO_ENTRY 487 + STAGE30_GRN_ENTRY 528 + STAGE30_PO_COMMIT 117 + STAGE30_GRN_COMMIT 94 + IRS_Add_Item + IRS_Select_UOM），43 全局变量已自动建好，错误仍 4 条=仅 STAGE30_GRN_ENTRY 469-475 的 `Data Item 'Qty row 0'`×2 + `Edit 'Editing control'`×2 控件缺失。第一动作 = 用户真鼠标抓这 2 控件（deleg_4ab2d1f9 正在摆 Goods Receive + 开拾取器；抓完 0 错误）→ 部署桥 v3.4/helper → 真机 Run 自建 PO→GRN 拿 GRN 单号。
@@ -21,4 +21,4 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 2026-11-24 子代理 deleg_a2ca4545 完成真机重粘：Main 87/PO_ENTRY 487/GRN_ENTRY 528 动作重粘 + 新建 STAGE30_PO_COMMIT(117)/STAGE30_GRN_COMMIT(94) + 43 变量自动建好，错误仍 4 条（仅 Qty row 0×2+Editing control×2 控件缺失，留给手动抓）。顺修 GRN_COMMIT 的 UIAutomation.PressButton 双段写法并重传 Outbox。已派 deleg_4ab2d1f9 准备抓控件（摆 Goods Receive+开拾取器）。
+- (空)
