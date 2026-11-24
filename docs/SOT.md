@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-24 14:02（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
+> 最后归档: 2026-11-24 15:04（本会话：副本组装推进到 5 子流程——删光旧动作+粘三动作体+补建 Add_Item/UOM+声明输入参数；剩 6 错误）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：worker 就绪（桥 v3.5 worker_ctl 通道 + Stage30 v5 部署启动 pid 13176 + 自启 TJ-Worker-Autostart，专用 executor tj-worker@tj-preview.internal）。但用户已点 STAGE30_UNIFIED_IMPORT_V2 的 Run 后，heartbeat 仍是 11-22 旧值未刷新——Main 循环（STAGE30_MAIN.body.txt：LOOP 1..1e9 调 helper prepare，helper prepare 会写 heartbeat）没真正跑起来。下一步 = 诊断 Main Run 为何没刷新心跳（用户在 Console 还是 Designer 点的、Run 报什么错），再打通真实任务闭环。
@@ -22,10 +22,7 @@
 
 ## 3 未归档缓冲池
 
-- [待核实] 桥v3.4+helper已部署、预览网站登录凭据与真机Run触发链路均已核实（worker在目标机跑，Run前先确认其状态）
-- [PROGRESS] 实测：网站↔worker 数据库层已打通（同一 tj_gr_api/tj_gr_tasks，4 条 QA mock 任务有 claimed/verified 回执，11-13 旧联调无真实订单）；目标机 worker 执行端三重断——未部署 Stage30 新版（现有 stage29c/d 是旧 V3）、.env 只有模板未配、进程未跑（start.bat 只启桥+隧道不启 worker，GR_Queue 缺 Processing/Done/Failed/NeedsReview）。
-- [PROGRESS] worker 四阻塞全解决：bridge v3.5 部署（worker_ctl 通道）+ worker Stage30 v5 部署启动（node v26 --loop pid 13176）+ 专用 executor 账号 tj-worker@tj-preview.internal（纯 executor 最小权限）+ 自启 TJ-Worker-Autostart 已建。GR_Queue 六子目录已创建。
-- [待核实] 用户点 STAGE30_UNIFIED_IMPORT_V2 Run 后 heartbeat 未刷新（仍 11-22）→ 推断 Main 循环没真正执行 helper prepare。需查：用户在 Designer（w-3149970 焦点）还是 Console 点的 Run、Run 报错信息。另发现两缺口：Main 动作体第一行 SET G_BusinessGate TO CLOSED（闸门硬编码关，任务来了也 fail-closed）；派单程序 scripts/tj-gr-dispatch.mjs 写死 mock_only=true 只投 mock 不投真实单。
+- [待核实] 点 Run 后 heartbeat 未刷新，推断 Main 未真正执行 helper prepare，待查 Run 位置与报错定真因。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -36,12 +33,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:083e5bd3b9a2214dfefc -->
+<!-- cli-handover:301df64840b3d1fd3afa -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-24T14:02:01+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/083e5bd3b9a2214dfefc.json`
-- 原会话：`20261124_130735_76fec4`；安全回合结束，历史已持久化。
+- 时间：2026-11-24T15:04:17+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/301df64840b3d1fd3afa.json`
+- 原会话：`20261124_140201_d1470c`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
