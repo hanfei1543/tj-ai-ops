@@ -294,3 +294,27 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/18e9b7215dc793d671ff.json`
 - 原会话：`20261124_155058_115d0f`；数据库消息数：250；末条消息：83010。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-24 22:13 — CLI自动交接前归档
+
+- [待核实] Goods Receive 导航 selector 已到手：F6 是键盘快捷键非按钮，据此补 GRN_ENTRY 导航块。
+- GRN_ENTRY body 已修复并粘贴进副本（572动作）：补 Vendor→Goods Received 导航+Account供应商(%G_BSupplier%+Tab)+F6键盘直输PO号+deInvoiceDate分段日期(23/11/2026)+网格表头/行校验 UOM 在 Qty 前。剩 4 控件错误：Button 'Goods Received' 缺捕获(×2，克隆 Button 'Purchase Order' 改 Name/Id 修复中) + Data Item 'POH_DOCNO row 0' 2 7→已回 2 6(×2，重粘贴即修)。桥 v3.6(unhalt 归档+删 halt) 已写好待部署。SQL pre_save：PO26000795 干净、历史 GRN 0 行、duplicate_risk=false。
+- 控件错误已清零(0错误)：Button 'Goods Received' 用 picker Ctrl+左键捕获成功(Id空未纳入选择器)，POH_DOCNO 回 2 6 后错误自动消除；GRN_ENTRY 572动作 Errors list=0、Status:Ready。桥 v3.7 已部署(unhalt 移到 ARGS_ALLOW 前，v3.6 放错位置被 ARGS_ALLOW 拦)，unhalt 已执行：halt 归档到 C:\TJ_STAGE29\worker\logs\halt-archive-2026-11-24T22-12-09-603Z.json(reason=draft_failed) 并删除。已切 Main tab，Run ref @s9ixe2qkt8oq8:e1 定位好。
+- 2 7 已回退 2 6（源体改回+Outbox+clip_set sha256 9e4b80f6）；grep 完整 ControlRepository.txt 确认无 Button 'Goods Received'（只有 Window 'Goods Received Note #4000/C17'）；桥 v3.6 已写 C:\TJ_STAGE29\worker\bridge-v3.6.js（node --check 过，deploy-bridge.ps1 SHA 匹配，未部署）。子代理 deleg_3c6260ec 派去重粘贴+克隆补 Goods Received 元素。
+- [机器铁证] git commit: 6959091 docs(sot): 档二——控件错误清零(0错误)+Goods Received已捕获+桥v3.7部署+halt已清+切Main待Run
+- [机器铁证] git commit: 24ad90a docs(sot): 档二——2 7回退2 6+ControlRepository确认无Goods Received按钮+桥v3.6已写待部署
+- [机器铁证] git commit: ef894d2 docs(sot): 档二——GRN_ENTRY body修复粘贴(572动作)+剩4控件错误(Goods Received缺捕获+POH_DOCNO回2 6)+桥v3.6待部署
+- [机器铁证] git commit: bc7f920 docs(sot): 档二——收子代理Goods Receive导航selector(F6是键盘快捷键非按钮)，对齐下一步+缓冲池补[待核实]
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① 点 Run（Main tab，ref @s9ixe2qkt8oq8:e1）启动 Main 循环 → 验证心跳刷新（runner tj-ipc-helper）② worker_ctl restart 恢复 worker（halt 已清）③ worker 重 claim task 7f141006 → saveEntry→commitSave(F8/Yes)→单次 Save ④ SQL post_readback（args ["sql","post_readback","PO26000795","4000/A25","1"]）拿 GRN 号 ⑤ Website ACK（tj_gr_flow.py / tj_gr_api）。 <!-- work-event:focus-20261124_171914_aa9bf6-0 -->
+- [待核实] **对外简报**：第一张真实测试收货单已到最后一步：收货录入动作已接好（0 错误）、停机标记已清除。下一步点运行重启 worker，电脑自动录入+保存就能跑出 GRN 单号，再做 SQL 核对和网站回执。 <!-- work-event:focus-20261124_171914_aa9bf6-1 -->
+
+## 2026-11-24 22:13 — CLI 自动交接留证
+
+<!-- cli-handover:f36d7c4531acf0d79cfa -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/f36d7c4531acf0d79cfa.json`
+- 原会话：`20261124_171914_aa9bf6`；数据库消息数：219；末条消息：85352。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
