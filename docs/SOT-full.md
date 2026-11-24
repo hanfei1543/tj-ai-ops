@@ -183,3 +183,7 @@
 - 真机 PAD 复制继承路线打通：Console 对 TJ_PO_GRN_INTEGRATION_TEST Create a copy → STAGE30_UNIFIED_IMPORT_V2 建成（Console 可见，Designer w-3149970）。库内搜索框逐条精确验证 24 目标控件：22 命中（各 2 matches）、2 缺失（Data Item 'Qty row 0' + Edit 'Editing control'，0 matches），与离线预期完全一致。
 - 关键机制：① Create a copy 前必须关闭原件 Designer（原件编辑中会锁定，Create a copy/Edit/Rename/Delete 全 disabled 仅 Run 可用），关原件时无保存提示内容未改；② 原件 TJ_PO_GRN_INTEGRATION_TEST 是 59 子流程 + Main 8 个 Run subflow 动作的大杂烩测试 flow，副本控件库很大（Button 'Purchase Order' 1~24、Edit 'PO26000778' 1~9、PO-TEST-999999/PO-000005 历史残留）；③ 库内搜索框计数 N 比树实际条目多 1，但 0/非0 判定一致（0 matches = 缺失）。
 - 三个剥包裹动作体已在 Outbox（STAGE30_MAIN.body.txt 6994B / STAGE30_GRN_ENTRY.body.txt 27086B / STAGE30_PO_ENTRY.body.txt 27857B）。本轮未删动作、未粘动作体、未 Run 未 Save，原件未改。下一步=删光副本 Main 8 动作 + 59 旧子流程 → clip_set 粘三动作体 → 验证 22 控件解析只剩 2 错误 → 拾取器抓 2 控件凑满 24。
+
+## 2026-11-24 06:09 — 副本组装到 5 子流程（Stage30 统一 Main）
+
+- 2026-11-24 副本组装推进：删光副本（Main 8 动作 + 58 旧子流程，22 控件保留）→ 粘三动作体（Main 83 + GRN_ENTRY 435 + PO_ENTRY 450）→ 补建 IRS_Add_Item(8)+IRS_Select_UOM(7) 两子流程 → 声明输入参数 TargetItemCode/TargetUOM（2 条 Variable doesn't exist 消除）。剩 6 错误：2 Global-args（scope=Global 不支持参数）+ 4 控件缺失（Qty row 0 ×2 + Editing control ×2）。用户全权授权真机 Run+Save 拿 GRN 单号。

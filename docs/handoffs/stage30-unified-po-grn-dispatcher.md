@@ -4,6 +4,14 @@
 新会话先读下面最新停机切面。统一 Main 离线构建已完成并主脑验收（run_all.sh 60/60 + npm test 411/411 全绿、字节级可复现）：GR 已从 G_InputXlsx 改为 payload.scope.lines 直接绑定、PO 分支已 CALL STAGE30_PO_ENTRY、合并 ControlRepository 16 GR+8 PO 控件字节级核对。下一步是真机 PAD 导入（用户手动）+ PS 5.1 + 真机证据（PO draft_id/空表/整表、GR 收货日期/多行 Qty）+ PO/GR 独立 Save。下一张 GRN 如实标 MANUAL_ASSISTED，不冒充全自动。Auto PO primary 仍为 TJ_STAGE26_AUTOPO_DEV，不从零录入，不重取源码。绝不重做 PO26000778/PO26000785/GN26007060。
 
 ## 停机接续切面（最高优先，覆盖下方较旧进度）
+### 2026-11-24 05:57 UTC 副本组装到 5 子流程（覆盖上方 23:45 切面的「下一步」）
+- **接续锚点**：副本 `STAGE30_UNIFIED_IMPORT_V2` 已 5 子流程并保存（Main 83 + GRN_ENTRY 435 + PO_ENTRY 450 + IRS_Add_Item 8 + IRS_Select_UOM 7），输入参数 TargetItemCode/TargetUOM 已声明。剩 6 错误（2 Global-args + 4 控件缺失）。第一动作 = 改文本消除 2 Global-args：IRS_Add_Item 内 `TargetItemCode`→`G_PLineItemText`、IRS_Select_UOM 内 `TargetUOM`→`G_PLineUomText`，PO_ENTRY 334/343 CALL 去参数 → 重粘两子流程 + 改 PO 两处 CALL。
+- **已完成（真机实测）**：① 删光副本（Main 8 动作 + 58 旧子流程，22 控件保留）② 粘三动作体（Main 83 + GRN_ENTRY 435 + PO_ENTRY 450）③ 补建 IRS_Add_Item(8)/IRS_Select_UOM(7) 子流程（粘 NATIVE 动作体，剥 FUNCTION 包裹）④ 声明输入参数 TargetItemCode/TargetUOM（入口：Variables 面板 Add variable(+)→Input→New input variable，Variable name 与 External name 两处都填，External name 不自动同步）。
+- **剩余 6 错误**：① 2 条 Global-args（PO_ENTRY 334/343 带参 CALL，子流程 scope=Global 不支持 input/output 参数）② 4 条控件缺失（Data Item 'Qty row 0' ×2 + Edit 'Editing control' ×2，GRN_ENTRY 386/388/390/392）。
+- **关键机制/避坑（新）**：① 新建子流程 Scope 默认 Global（非 Local），Global 子流程不支持输入/输出参数 → 带参 CALL 报错；② 改 scope 入口 = 子流程 tab 右键→Edit→Edit subflow 对话框 Scope combobox，但该 combobox UIA 标 offscreen 且不在 Tab 顺序，桥 click/set-value/type/focus+Tab 全被拒（死路）；③ 输入参数声明入口见上。
+- **消除 2 Global-args 备选**：改动作体文本用全局变量（IRS_Add_Item/IRS_Select_UOM 内直接读 G_PLineItemText/G_PLineUomText，CALL 去参数，不依赖 scope），或用户在 Windows 手动打开 Edit subflow 把 Scope 选 Local（一次鼠标点击）。
+- **边界**：未 Run 未业务 Save；用户 2026-11-24 全权授权真机 Run+Save 拿 GRN 单号。原件未改。不据离线绿灯开业务门。
+
 ### 2026-11-23 23:45 UTC 真机复制继承路线打通（覆盖上方 15:57 切面的「下一步」）
 - **接续锚点**：副本 `STAGE30_UNIFIED_IMPORT_V2` 已建成（Console 对 TJ_PO_GRN_INTEGRATION_TEST Create a copy，继承 22 控件），库内搜索框逐条精确验证 24 目标控件 22 命中（各 2 matches）+ 2 缺失（`Data Item 'Qty row 0'` + `Edit 'Editing control'`，0 matches），与离线预期一致。下一步第一动作 = 在副本 Designer 删光 Main 8 动作 + 59 旧子流程 → clip_set 粘三动作体 → 验证 22 控件解析只剩 2 错误。
 - **已完成（真机实测）**：① 复制继承路线打通——Create a copy 会连控件一起复制；② 副本 22/24 控件精确命中已坐实（库内搜索框逐条搜精确名，非滚动枚举猜）；③ 三个剥包裹动作体已在 Outbox（MAIN 6994B / GRN 27086B sha256 2decb747 / PO 27857B sha256 b04bfa94）。
