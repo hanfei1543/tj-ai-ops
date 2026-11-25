@@ -492,3 +492,7 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/76867e501af9951dd579.json`
 - 原会话：`20261125_212720_a40cbc`；数据库消息数：304；末条消息：93092。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-25 23:12 — readBack日期映射修复+worker部署+IRS重启登录验证
+
+- [PROGRESS 2026-11-26] readBack日期字段映射已修（receive_date←GRH_InvoiceDate+dateOnly归一化，invoice_date=null），86测试过+真实verify_evidence返回ok/mismatches=[]；worker已重新部署（manifest v7 18/18核对通过）；IRS重启+BOTP登录真机验证通过（关键坑=登录必须click btnOK不能press return，已固化进技能）。剩新PO跑完整闭环（拿号+verified回写都过）。

@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-25 22:41（本会话：GRN_ENTRY 打通到 draft_ready → DB save_attempted；新阻塞=GRN_COMMIT 是 failclosed 桩）
+> 最后归档: 2026-11-25 23:12（本会话：GRN_ENTRY 打通到 draft_ready → DB save_attempted；新阻塞=GRN_COMMIT 是 failclosed 桩）
 
 ## 1 当前焦点与下一步
 - **接续锚点（本会话，最重要）**：readBack 字段映射**已修**（receive_date←GRH_InvoiceDate + dateOnly 归一化，invoice_date=null；86 测试过 + 真实 verify_evidence 返回 ok/mismatches=[]）+ **worker 已重新部署**（manifest v7，18/18 核对通过）+ **IRS 重启+登录流程已真机验证通过**（子代理 deleg_64df4985：关 irsPOS→重开→BOTP/BOTP 登录→frmMain，关键坑=登录必须 click btnOK 不能 press return；已固化进 windows-tunnel-bridge 技能）。**下一步**：新 PO 跑完整闭环验证（拿号+verified 回写都过，用修复后的 readBack）。建单链路已摸清：网站侧 receipt_save→submit→approve→mapping_set→release（tj_gr_api RPC，p_action/p_data；receipt_save 需 id/revision/po_ids/receive_date/lines；需 approver 角色 tohgl@tj-preview.internal），IRS 侧建 PO（Vendor→Purchase Order→填 Account 4000/A25→加货品→F8 保存→拿 POH_DocNo），release 后 dispatcher 投递 GR_Queue\Pending，worker 启动 + PAD Main 跑。真源=本文件 ## 1 下一步第一步。
@@ -33,7 +33,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS 2026-11-26] readBack日期字段映射已修（receive_date←GRH_InvoiceDate+dateOnly归一化，invoice_date=null），86测试过+真实verify_evidence返回ok/mismatches=[]；worker已重新部署（manifest v7 18/18核对通过）；IRS重启+BOTP登录真机验证通过（关键坑=登录必须click btnOK不能press return，已固化进技能）。剩新PO跑完整闭环（拿号+verified回写都过）。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
