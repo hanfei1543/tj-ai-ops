@@ -44,12 +44,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:76867e501af9951dd579 -->
+<!-- cli-handover:29869ee79f8b386fa057 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-25T22:41:44+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/76867e501af9951dd579.json`
-- 原会话：`20261125_212720_a40cbc`；安全回合结束，历史已持久化。
+- 时间：2026-11-25T23:12:31+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/29869ee79f8b386fa057.json`
+- 原会话：`20261125_224144_75f569`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

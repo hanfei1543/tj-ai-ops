@@ -496,3 +496,28 @@
 ## 2026-11-25 23:12 — readBack日期映射修复+worker部署+IRS重启登录验证
 
 - [PROGRESS 2026-11-26] readBack日期字段映射已修（receive_date←GRH_InvoiceDate+dateOnly归一化，invoice_date=null），86测试过+真实verify_evidence返回ok/mismatches=[]；worker已重新部署（manifest v7 18/18核对通过）；IRS重启+BOTP登录真机验证通过（关键坑=登录必须click btnOK不能press return，已固化进技能）。剩新PO跑完整闭环（拿号+verified回写都过）。
+
+## 2026-11-25 23:12 — CLI自动交接前归档
+
+- [机器铁证] git commit: fc36856 docs(sot): 档三flush——readBack修复+worker部署+IRS重启登录验证归档
+- [机器铁证] git commit: ea8974c docs(sot): 档三——readBack已修+worker已部署+IRS重启登录验证通过；建单链路已摸清，剩新PO闭环
+- [机器铁证] git commit: 0178faf docs(sot): 档二——IRS重启+BOTP登录真机验证通过；登录坑=click btnOK非press return已固化进技能
+- [机器铁证] git commit: f69be69 docs(sot): 档二——worker已重新部署(manifest v7 18/18核对通过)；IRS重启真机验证子代理执行中
+- [机器铁证] git commit: ce08d74 docs(sot): 档二——readBack日期映射已修+真实verify验证通过；剩worker重部署+新PO闭环
+- [机器铁证] git commit: 255b369 fix(gr-worker): readBack日期字段映射修正(receive_date←GRH_InvoiceDate+dateOnly归一化,invoice_date=null)
+- [机器铁证] git commit: 460d2bf docs(sot): 档二——对齐##1接续锚点+[待核实]readBack映射修正+IRS重启流程
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .pad_scratch/
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] readBack已修+worker已部署+IRS重启登录真机验证通过，剩新PO闭环 <!-- work-event:focus-20261125_224144_75f569-0 -->
+- [待核实] **下一步**：① 真机聚焦「>> 带入 + 网格读回」实测（F6→搜 PO26000797→选→'>>'→snapshot 网格 find --name 'Qty row 0' 判带没带入）→ ② 据此修 body 重跑 → ③ 越过 EMPTY_FULL_TABLE 后 saveEntry→commitSave(F8/Yes 单次保存)→SQL post_readback 拿 GRN 号→Website ACK。**完成标准＝第一张 GRN（PO26000797）拿到 GRN 号 + 网站回写成功，达到即停并报告；多单验证/PO 侧/批量/上线为后续独立任务。**关键坑：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环；子代理模型 deepseek-flash 曾 402 余额耗尽（已充值）。 <!-- work-event:focus-20261125_224144_75f569-1 -->
+- [待核实] **对外简报**：收货自动化的「录入」已经打通（明细正确带进收货表，系统已记录 save_attempted），只剩「保存」最后一步——要建一个保存子流程（按 F8 保存、点 Yes 确认）。保存子流程一建好，就能拿到 GRN 号 + 网站回写，本次完成。 <!-- work-event:focus-20261125_224144_75f569-2 -->
+
+## 2026-11-25 23:12 — CLI 自动交接留证
+
+<!-- cli-handover:29869ee79f8b386fa057 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/29869ee79f8b386fa057.json`
+- 原会话：`20261125_224144_75f569`；数据库消息数：210；末条消息：93348。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
