@@ -7,9 +7,9 @@
 - **根因定案（推翻前几轮误诊）**：`'>>'` 之前必须让 PO 明细真的载入 PO Information 面板——F6 弹窗关闭后要**点 PO# 字段 (210,397) 再按 Tab 提交**，面板才从 0 行变 1 行；否则 `'>>'` 无货可带 → ROWS=0 / EMPTY_FULL_TABLE。这就是前 18 次 attempt 的真因，不是选择器问题。
 - **三条现场铁律（实测）**：① `View PO` 是 toggle：面板展开时点它会**收起**（`>>` 消失）；(107,946)=最大化窗口下 View PO 物理坐标，面板已展开时**禁止点**。② F6 弹窗 `{Down}`+`{Return}` **关不掉**，必须物理点弹窗 OK **(568,822)** 才关闭并回填 PO#。③ 清网格 F1 前必须先把焦点移出收货网格（点 Account 字段 242,199），焦点在网格内时 F1 是「数量输入框」而不是 Clear。
 - **网格读取真相**：UIA 能抓到行（`find --name 'Qty row 0'` → role=row value=10；`PO row 0` 同理），appmask `'Data Item \'Qty row 0\''` 可匹配；但**网格 Ctrl+A/Ctrl+C 抓不到剪贴板内容**（剪贴板仍留旧值），所以 before.tsv/after.tsv 那套剪贴板证据永远为空。已把 EV_ACTUAL/EV_HEADER/EV_FULL_GRID 改成由 UIA 行判定 + Header 判定驱动（不再依赖 G_GridBefore 文本）。
-- **新阻塞（当前唯一卡点，2026-11-26）**：**第一张 GRN 已真实生成（GN26007113）**，但 verified 回写被 verify_evidence 正确 fail-closed——IRS 单据日期 11-23 vs 网站批准单 receive_date 11-24 不一致。根因=GRN_ENTRY body 第 460-473 行**硬编码日期 23/11/2026**（SendKeys 23→11→2026），未从 task payload 的 receive_date 带入。GRN 字段全部正确（PO26000797/4000/A25/Qty10/16.4/1050006000757/TEST-INV-001，SQL post_readback document_found=true）。
-- **日期口径铁律（实测）**：verify_evidence 对 receive_date/invoice_date 做**逐字节字符串比对**（不做日期规范化），readback 的 `2026-11-23T00:00:00.0000000` ≠ snapshot 的 `2026-11-24`（值不同）也 ≠ `2026-11-23`（格式不同）。body 日期必须**参数化从 payload.receive_date 带入**，绝不能硬编码，否则每次跑都与批准日期不符。
-- **下一步第一步**：日期参数化已完整落地（body v5 部署 Designer：562→576 动作、Errors 0、Saved、剪贴板 sha256=3b288abda… 与本地 v5 逐字节一致、Main 已重启）。**下一阶段**＝用新 PO 跑一张日期正确的 GRN 验证完整闭环（拿号+verified 回写都过），PO26000797 已生成 GN26007113 不可复用（重跑会重复入账）。待用户定下一张测试单或推进方向。
+- **当前状态（2026-11-26）**：第一张 GRN 已生成（GN26007113，用户会 remark 处理），日期参数化已部署（body v5 576动作 sha256 一致）。**用户纠正两个关键点**：① IRS 登录不是 Windows 集成，是专门账号 **BOTP/BOTP**；跑之前应先重启 IRS + BOTP/BOTP 登录再跑 PAD。② 日期字段语义（截图确认）：**Invoice Date（红色左上角）=网站「收货日期 receive_date」**、Due Date（蓝色右边）=一般不填、**Post Date（青色最下面）=写死（几号开 IRS 就几号，改不了）**。业务流程：网站输入 PO 记当天日期（IRS 未生成）→ 收货点算 finalise → 登记收货推送（此时按网站收货日期填 Invoice Date）→ 员工跑 PAD。
+- **readBack 字段映射错（待修，真根因）**：pad-adapter.mjs readBack 把 GRH_PostDate（写死）映射到 receive_date、GRH_InvoiceDate（收货日期）映射到 invoice_date——**反了**。正确：receive_date=GRH_InvoiceDate（Invoice Date 才是收货日期），Post Date 写死不该比对。verify_evidence 因此误报 receive_date/invoice_date 两个 mismatch。**body 从 receive_date 带入 Invoice Date 方向是对的，不用改**。
+- **下一步第一步**：① 修 pad-adapter.mjs readBack 字段映射（receive_date 用 GRH_InvoiceDate）→ 重新部署 worker → 新 PO 跑完整闭环验证（拿号+回写都过）；② 确认 IRS 重启流程（关 irsPOS → 重开 → BOTP/BOTP 登录 → 再跑 PAD），把「跑前重启+登录」加进流程。
 - **commit 契约（从 helper 源码抄下，实现时要照做）**：`result.json` 必须写 `kind:"commit_submitted"`、`confirmation_clicked:true`、`verification:"SUBMITTED_UNVERIFIED"`、`saved:false`（写 true 会被拒），且 `irs_po_no`/`supplier_code`/`payload_sha256` 必须与请求逐字一致；`draft_id` 可选。满足则 helper 返回 `GR_COMMIT_SUBMITTED_UNVERIFIED`。**✅ 已核实并修复（2026-11-26）**：worker-core.mjs 第 5 步原先检查 `saveResult?.saved === true`（line 400），与 helper 回执（无 saved 字段）不匹配会误转 needs_review。已新增 `verifyGrCommitReceipt`（镜像 PO 侧 verifyPoCommitReceipt）：接受 `{outcome:'submitted_unverified', confirmation_clicked:true, irs_po_no/supplier_code/payload_sha256}` 并做逐字身份绑定；旧 `{saved:true}` 走兼容路径；账本 commit 阶段记 `submitted_unverified`（非 committed）。WORKER_VERSION 5→6，已部署 C:\TJ_STAGE29\worker（manifest 18/18 校验通过）。
 - **本地成品文件**：`/home/hermes/.hermes/cache/scratch/STAGE30_GRN_ENTRY.body.v4.txt`（33259B / 578 行 CRLF ASCII，562 动作）＝当前 Designer GRN_ENTRY tab 的实装内容；上游 v3/v2 同目录。
 - **已排除/勿重试**：`STAGE30_GRN_COMMIT`/`STAGE30_PO_COMMIT` tab 在 Designer 里 offscreen 时用语义 click / 点右箭头 / mouse-wheel / Find 结果双击都切不过去（TIMEOUT/AMBIGUOUS_TARGET）；PAD 复制动作到剪贴板是**纯文本**（可粘进 Notepad 读，688KB 含 ControlRepository base64），但 Ctrl+V 回 Designer 才有效；bridge 无删除能力，halt 用 `args ["unhalt"]` 清（已封装 `b.ad('unhalt')`）。
@@ -33,7 +33,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS 2026-11-26] 第一张 GRN GN26007113 已真实生成（PO26000797 全字段匹配）；日期参数化 body v5 已部署 Designer（576动作 sha256 一致）。用户纠正：IRS 登录=BOTP/BOTP（非 Windows 集成），跑前应重启 IRS+BOTP/BOTP 登录；日期字段语义=Invoice Date 是网站收货日期、Post Date 写死、Due Date 不填。待修=pad-adapter readBack 字段映射（receive_date 应映射 GRH_InvoiceDate 非 GRH_PostDate）。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
