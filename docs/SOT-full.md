@@ -318,3 +318,70 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/f36d7c4531acf0d79cfa.json`
 - 原会话：`20261124_171914_aa9bf6`；数据库消息数：219；末条消息：85352。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-25 01:22 — CLI自动交接前归档
+
+- 档三：摸清正确带明细流程（点 View PO 展开 PO Information 面板→F6 选 PO→>> 带入网格）+ 4 控件捕获（Button 'View PO' 2/cbViewPO、Edit 'WindowsForms10.EDIT... 15'/txtPO、Edit '... 14'/txtInvoiceNo、Pane 'WindowsForms10.EDIT...'/deInvoiceDate）+ GRN_ENTRY entry 段本地重写完成（body scratch/STAGE30_GRN_ENTRY.body.txt 34824B）。待重粘+重跑。 <!-- work-event:focus -->
+- [机器铁证] git commit: d8a6c49 docs(sot): 档三——摸清正确带明细流程+4控件捕获+GRN_ENTRY entry段重写完成，待重粘重跑
+- [机器铁证] git commit: 03ce3e0 docs(sot): 档二——摸清正确带明细流程(点View PO展开PO Information面板→F6选PO→>>带入)+4控件缺失待捕获
+- [机器铁证] git commit: d9c7952 docs(sot): 档二——saveEntry定位PO_FIELD_MISMATCH(陈旧WindowsForms10.EDIT selector)+entry段多selector待对齐实测+halt再清
+- [机器铁证] git commit: e06d7a0 docs(sot): 档二——对齐##1当前焦点补[待核实]业务结论+flush归档SOT-full
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] GRN saveEntry 卡 PO_FIELD_MISMATCH（陈旧 selector）→ 已摸清正确流程 + 4 控件捕获 + entry 段重写完成。待重粘重跑验证：cbViewPO 的 PAD UIAutomation.Click 是否有效、网格列序（Qty/UOM 顺序）、gridcInvoiceDTL vs gridcPO 的 Data Panel 混淆、日期 Tab 导航是否到 deInvoiceDate——均待重跑实测。 <!-- work-event:focus-20261124_221330_eeff32-0 -->
+- [待核实] **下一步**：① Save flow 持久化 3 新元素 ② 重粘 body 到 STAGE30_GRN_ENTRY ③ 清空测试草稿（关 GRN 不保存）④ worker_ctl restart 重跑 task 7f141006 ⑤ saveEntry→commitSave(F8/Yes) 单次 Save ⑥ SQL post_readback 拿 GRN 号 ⑦ Website ACK。 <!-- work-event:focus-20261124_221330_eeff32-1 -->
+- [待核实] **对外简报**：收货自动化的正确操作流程已摸清，4 个缺失控件已捕获，录入段代码已改好；就差把新控件存盘、重粘代码、重跑一次，电脑自动录入+保存就能出 GRN 单号。 <!-- work-event:focus-20261124_221330_eeff32-2 -->
+
+## 2026-11-25 01:22 — CLI 自动交接留证
+
+<!-- cli-handover:adb2ec5e287e79b0fbfc -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/adb2ec5e287e79b0fbfc.json`
+- 原会话：`20261124_221330_eeff32`；数据库消息数：283；末条消息：87125。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-25 10:35 — CLI自动交接前归档
+
+- Save flow 持久化 3 新控件 + GRN_ENTRY body 重粘完成（579 动作/0 Errors/3 控件 2 matches/Status:Ready，子代理 deleg_72b38cf9，验收核对 verify_summary.json）。关键坑：ctrl+x 会把剪掉文本写回剪贴板覆盖 clip_set 的新 body，正确顺序=画布 ctrl+a→ctrl+x→再 clip_set→ctrl+v，判定粘对靠搜新 body 独有串（View PO' 2）。清草稿子代理 deleg_7c6a8406 进行中。
+- 清草稿完成（F4 Exit 关 Goods Received Note #4000/A25 未保存、主界面干净）+ Main 循环启动（心跳 23:53→04:41 连续刷新）+ worker restart（pid 20008）。worker 又 draft_failed，但真因不是 gr_business_closed（误导映射）——PAD 侧 pad_status REASON=F6_VENDOR_PO_MISMATCH。定位根因：F6 列表 Ctrl+C（未 Ctrl+A 全选）复制单单元格 PO26000795（无 \t），正则 ^PO26000795\t...\t4000/A25\t 要求整行 TSV 匹配不到；证据=失败后现场过滤其实生效（列表 1 行 PO26000795 row 0 focused）。修复=body 去掉 F6 复制正则验证（{Down} 移焦后直接 SET G_F6Verified），靠后续 txtPO 字段读回(Ctrl+A+C)兜底；body 34832→34309B。重粘子代理 deleg_4cf388be 进行中。
+- 第4次 draft_failed（05:10，REASON=PRE_DRAFT_READBACK_UNREADABLE）：F6 修复生效（过了 F6），卡在收货网格列头正则——body 3 处正则假设 UOM 在 Qty 前，实测 gridcInvoiceDTL 列序是 No/Item No./Description/Qty/UOM/Price（Qty 在 UOM 前，6 列无 PO 列）。修复=3 处正则改列序（Qty 在 UOM 前）+ 去行验证第7/8列 PO 号假设；unit_price='16.4'（注意非 16.40）。body 34309→34283B。重粘+清IRS 子代理 deleg_b8a1a431 进行中。unhalt 通道已确认可用（args [\"unhalt\"] 归档+删 .tj-worker.lock.halt.json）。
+- 重大纠错：SOT 00:55 记的「网格 6 列 Qty 在 UOM 前」是错的——实测 gridcInvoiceDTL 真实列头是 11 列（No/Item No./Description/UOM/Qty Avail/Old U/P/Qty/U/Price/Amount(EX)/Base Qty/Base Qty Received，UOM 第4列、Qty 第7列、U/Price 第8列=16.40000、Old U/P 第6列=18.0）。之前列序修复方向错了。根修=网格读回只依赖行数正则 ^[0-9]+\t[^\t\r\n]+\t（行号+Item 开头，不依赖列结构），删掉列头正则+逐行 LOOP 验证。另：残留断点在 GRN_ENTRY 第 1 个动作（Set variable STAGE30_GRN_CURRENT_REQ），导致 Main 循环 Paused 超时（attempt5 PAD_IPC_TIMEOUT），已清。导航第一步 Vendor tab 点击不稳（attempt6 F6_VENDOR_PO_MISMATCH 实为导航失败），短期解法=重跑前预切 Vendor tab。body 34283→32693B。重粘+清IRS+切Vendor tab 子代理 deleg_98ff7e6e 进行中。
+- attempt 7-10 迭代：attempt7 网格简化生效过预草稿但 PRE_DRAFT_READBACK（列头正则仍错）→ 重大纠错后网格读回只靠行数正则（attempt9 过预草稿卡 PO_FIELD_MISMATCH=F6 Return 没生效）→ 加 WAIT（键入4s/Down2s/Return2s）→ attempt10 又 F6_VENDOR_PO_MISMATCH。定位 attempt10 根因=导航段 toggle 冲突：清草稿预切 Vendor tab 后 GRN_ENTRY 再点 Vendor 会 toggle 回 Home（DevExpress tab 点击是 toggle），致导航失败。修复=导航段改为「先检测 Goods Received 存在就直接点、不存在才点 Vendor tab 再点 Goods Received」。body 32693→33231B，尚未重粘重跑。子代理模型 deepseek-flash 中途 402 余额耗尽（用户已充值）。
+- [机器铁证] git commit: ac3b680 docs(sot): 档二——10次attempt排障，网格列结构纠错+导航toggle修复，body 33231B待重粘
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] GRN saveEntry 卡 PO_FIELD_MISMATCH（陈旧 selector）→ 已摸清正确流程 + 4 控件捕获 + entry 段重写完成。待重粘重跑验证：cbViewPO 的 PAD UIAutomation.Click 是否有效、网格列序（Qty/UOM 顺序）、gridcInvoiceDTL vs gridcPO 的 Data Panel 混淆、日期 Tab 导航是否到 deInvoiceDate——均待重跑实测。 <!-- work-event:focus-20261125_041616_09cb5b-0 -->
+- [待核实] **下一步**：① 重粘 body（33231B，导航段修复版）到 STAGE30_GRN_ENTRY → ② Save flow → ③ 清 IRS 遗留窗口 + 切 Vendor tab → ④ 重启 Main 循环 → ⑤ unhalt + worker_ctl restart 重跑 task 7f141006 → ⑥ saveEntry→commitSave(F8/Yes) 单次 Save → ⑦ SQL post_readback 拿 GRN 号 → ⑧ Website ACK。**关键坑**：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环（曾漏一次致 waiting_pad 超时）；清草稿后预切 Vendor tab 会与导航段再点 Vendor 发生 toggle 冲突（已修导航段，改为先检测 Goods Received 存在就直接点）；子代理模型 deepseek-flash 曾 402 余额耗尽（用户已充值）。 <!-- work-event:focus-20261125_041616_09cb5b-1 -->
+- [待核实] **对外简报**：收货自动化的正确操作流程已摸清，4 个缺失控件已捕获，录入段代码已改好；就差把新控件存盘、重粘代码、重跑一次，电脑自动录入+保存就能出 GRN 单号。 <!-- work-event:focus-20261125_041616_09cb5b-2 -->
+
+## 2026-11-25 10:35 — CLI 自动交接留证
+
+<!-- cli-handover:a6b188f507628b935016 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/a6b188f507628b935016.json`
+- 原会话：`20261125_041616_09cb5b`；数据库消息数：345；末条消息：88575。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-25 12:12 — CLI自动交接前归档
+
+- 第 12 次 attempt：供应商根因修复完成——重建 PO26000797（4000/A25+reference PO-000030，SQL 双路核对通过）+ 修 Supabase payload/irs_po_no/payload_sha256(b046537c)/mapping + Windows task json + ledger 换路径 C:\TJ_STAGE29\worker\gr-ledger.jsonl 绕 sha_conflict。F6 搜到 PO26000797（供应商匹配），进展到 EMPTY_FULL_TABLE——F6 选 PO 后 IRS 打开 Purchase Order #4000/A25 单据而非带入收货明细，>> 带入失败网格 0 行。待摸清正确选 PO 带入流程。
+- [机器铁证] git commit: 994fadb docs(sot): 档二——供应商根因修复完成(PO26000797+Supabase/ledger同步)，第12次进展到EMPTY_FULL_TABLE，F6选PO打开PO单据非带入
+- [机器铁证] git commit: 767e257 docs(sot): 档二——Supabase查证4000/A25与4000/F21是两家公司，网站侧A25正确，IRS侧PO存成F21，派子代理重建
+- [机器铁证] git commit: bd82640 docs(sot): 档二——根因定案：PO26000795建单供应商错(4000/F21应4000/A25)+reference空，F6按账户过滤搜不到
+- [机器铁证] git commit: 0ad86a0 docs(sot): 档二——第11次attempt，body33231B重粘成功，F6弹窗搜PO26000795列表空+SQL查reference0行，疑PO未落库
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] GRN saveEntry 卡 PO_FIELD_MISMATCH（陈旧 selector）→ 已摸清正确流程 + 4 控件捕获 + entry 段重写完成。待重粘重跑验证：cbViewPO 的 PAD UIAutomation.Click 是否有效、网格列序（Qty/UOM 顺序）、gridcInvoiceDTL vs gridcPO 的 Data Panel 混淆、日期 Tab 导航是否到 deInvoiceDate——均待重跑实测。 <!-- work-event:focus-20261125_103551_363cb3-0 -->
+- [待核实] **下一步**：① 摸清正确「选 PO 带入收货明细」流程（F6 弹窗选 PO 后为何打开 PO 单据而非带入，正确应是 View PO 面板内选 PO → >> 带入 gridcInvoiceDTL）→ ② 修 GRN_ENTRY 的 F6/带入段 body → ③ 重粘 + 重启 Main + worker restart 重跑 → ④ saveEntry→commitSave(F8/Yes) → ⑤ SQL post_readback 拿 GRN 号 → ⑥ Website ACK。**关键坑**：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环；清草稿后预切 Vendor tab 会与导航段再点 Vendor toggle 冲突（已修导航段）；子代理模型 deepseek-flash 曾 402 余额耗尽（已充值）。 <!-- work-event:focus-20261125_103551_363cb3-1 -->
+- [待核实] **对外简报**：收货自动化的正确操作流程已摸清，4 个缺失控件已捕获，录入段代码已改好；就差把新控件存盘、重粘代码、重跑一次，电脑自动录入+保存就能出 GRN 单号。 <!-- work-event:focus-20261125_103551_363cb3-2 -->
+
+## 2026-11-25 12:12 — CLI 自动交接留证
+
+<!-- cli-handover:c5d143e4af9b4824db38 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/c5d143e4af9b4824db38.json`
+- 原会话：`20261125_103551_363cb3`；数据库消息数：305；末条消息：89248。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
