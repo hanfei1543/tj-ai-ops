@@ -29,7 +29,7 @@ import { canonicalTaskPayloadFromPayload } from '../../../web/src/lib/core/recei
 export const sha256Hex = (s) => createHash('sha256').update(String(s)).digest('hex')
 
 // Worker 版本（每次安全修复递增；部署后自查 / verify-deploy.ps1 用它确认跑的是哪一版）
-export const WORKER_VERSION = '5'
+export const WORKER_VERSION = '6'
 
 // 七阶段（只用于账本/日志标记；数据库状态由 tj_gr_task_* 权威维护）
 export const PHASE = Object.freeze({
@@ -47,6 +47,16 @@ export const PHASE = Object.freeze({
 export const TERMINAL_STATUS = new Set([
   'verified', 'needs_review', 'duplicate_skipped', 'sha_conflict', 'claim_rejected',
 ])
+
+// PAD 提交回执的合法 outcome（与 PAD/bridge 侧统一协议）：
+//   submitted_unverified = 已点击 Save+Yes 且回执身份属于本单（helper 唯一会产出的 GR 提交回执）。
+//   saved = 旧兼容路径（PAD 明确 saved:true）；两者都只是「开门进入独立 SQL 回查」，绝不等于已过账。
+export const GR_COMMIT_OUTCOME = Object.freeze({
+  SAVED: 'saved',
+  SUBMITTED_UNVERIFIED: 'submitted_unverified',
+})
+
+const SHA_RE = /^[0-9a-f]{64}$/i
 
 export class WorkerError extends Error {
   constructor(code, message, detail = {}) {
@@ -240,6 +250,88 @@ export function verifyReadBackEvidence(readback) {
 }
 
 /**
+ * GR 提交回执的 payload_sha256 绑定（与 tj-ipc-helper.mjs grPayloadShaOf 逐字一致）：
+ *   payload.payload_sha256（若存在），否则 payload.approved_event_snapshot.payload_sha256。
+ * 注意：这是事件哈希（approved_event_snapshot.payload_sha256 = tj_gr_event_hash），
+ * 不是任务级 payload_sha256（envelope.task.payload_sha256）。回执身份绑定靠 irs_po_no 区分单条任务。
+ */
+function grPayloadShaOf(payload) {
+  const direct = String(payload?.payload_sha256 ?? '').toLowerCase()
+  if (direct !== '') return direct
+  return String(payload?.approved_event_snapshot?.payload_sha256 ?? '').toLowerCase()
+}
+
+function grIrsPoNoOf(item) {
+  return String(item?.payload?.mapping?.irs_po_no ?? '').trim()
+}
+
+function grSupplierCodeOf(item) {
+  return String(item?.payload?.approved_event_snapshot?.supplier_code ?? '').trim()
+}
+
+/**
+ * 校验 PAD 的 Save 回执，fail-closed（GR 侧）：
+ *   * {outcome:'submitted_unverified', confirmation_clicked:true,
+ *      irs_po_no, supplier_code, payload_sha256} 是 helper 唯一会产出的提交回执。
+ *     语义边界：只证明「已点击 Save+Yes 且回执身份属于本单」，不证明 IRS 已过账；
+ *     之后必须经独立 SQL 回查（readBack）才能 ACK verified。
+ *   * {saved:true}（旧兼容路径）→ outcome='saved'；若同时给出身份字段必须与本单一致。
+ *     兼容不等于免检：saved 之后仍必须经独立 SQL 回查才能 ACK。
+ *   * 其余（缺字段、字符串 "true"、串单、串事件）一律抛 WorkerError → worker 转 needs_review。
+ * @returns {{outcome:'saved'|'submitted_unverified'}}
+ */
+export function verifyGrCommitReceipt(receipt, item) {
+  if (!isReceiptObject(receipt)) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_INVALID', 'Save 回执为空/非对象')
+  }
+
+  if (receipt.saved === true) {
+    if (receipt.outcome != null && receipt.outcome !== GR_COMMIT_OUTCOME.SAVED) {
+      throw new WorkerError('GR_COMMIT_RECEIPT_INVALID', `saved:true 与 outcome=${String(receipt.outcome)} 自相矛盾`)
+    }
+    // 兼容路径：带上身份字段时必须一致（缺失不算，历史 PAD 不回显身份）。
+    if (receipt.irs_po_no != null && String(receipt.irs_po_no).trim() !== grIrsPoNoOf(item)) {
+      throw new WorkerError('GR_COMMIT_RECEIPT_IDENTITY', 'saved:true 回执 irs_po_no 与条目不符')
+    }
+    if (receipt.supplier_code != null && String(receipt.supplier_code).trim() !== grSupplierCodeOf(item)) {
+      throw new WorkerError('GR_COMMIT_RECEIPT_IDENTITY', 'saved:true 回执 supplier_code 与条目不符')
+    }
+    if (receipt.payload_sha256 != null) {
+      const sha = String(receipt.payload_sha256).trim().toLowerCase()
+      if (!SHA_RE.test(sha) || sha !== grPayloadShaOf(item.payload)) {
+        throw new WorkerError('GR_COMMIT_RECEIPT_IDENTITY', 'saved:true 回执 payload_sha256 与条目不符')
+      }
+    }
+    return { outcome: GR_COMMIT_OUTCOME.SAVED }
+  }
+  if (receipt.saved !== undefined && receipt.saved !== false) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_INVALID', `saved=${JSON.stringify(receipt.saved)} 非 boolean，拒绝`)
+  }
+
+  if (receipt.outcome !== GR_COMMIT_OUTCOME.SUBMITTED_UNVERIFIED) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_INVALID', `outcome=${String(receipt.outcome ?? '(空)')} 不是提交回执`)
+  }
+  if (receipt.confirmation_clicked !== true) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_UNCONFIRMED', `confirmation_clicked=${JSON.stringify(receipt.confirmation_clicked)} 非 boolean true`)
+  }
+
+  const receiptPoNo = String(receipt.irs_po_no ?? '').trim()
+  if (receiptPoNo !== grIrsPoNoOf(item)) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_IDENTITY', `回执 irs_po_no=${receiptPoNo || '(空)'} 与当前条目 ${grIrsPoNoOf(item)} 不符`)
+  }
+  const receiptSupplier = String(receipt.supplier_code ?? '').trim()
+  if (receiptSupplier !== grSupplierCodeOf(item)) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_IDENTITY', `回执 supplier_code=${receiptSupplier || '(空)'} 与当前条目 ${grSupplierCodeOf(item)} 不符`)
+  }
+  const receiptSha = String(receipt.payload_sha256 ?? '').trim().toLowerCase()
+  if (!SHA_RE.test(receiptSha) || receiptSha !== grPayloadShaOf(item.payload)) {
+    throw new WorkerError('GR_COMMIT_RECEIPT_IDENTITY', `回执 payload_sha256=${receiptSha || '(空)'} 与当前条目不符`)
+  }
+
+  return { outcome: GR_COMMIT_OUTCOME.SUBMITTED_UNVERIFIED }
+}
+
+/**
  * 创建 worker。依赖全部注入，测试用 mock 即可证明七步顺序、重复/SHA 阻断、PAD 未就绪不 claim。
  * @param {{
  *   rpc: { claim: (taskId) => Promise<object>, result: (args) => Promise<object> },
@@ -397,12 +489,24 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
       await record(item, PHASE.COMMIT, 'needs_review', true, { error: e?.message })
       return { task_id: item.task_id, phase: PHASE.COMMIT, status: 'needs_review', terminal: true, ok: false, error: e?.message }
     }
-    if (saveResult?.saved !== true) {
-      await reportNeedsReview(item, saveResult?.error || '实际保存未成功（无真实保存证据）')
-      await record(item, PHASE.COMMIT, 'needs_review', true, { error: saveResult?.error })
-      return { task_id: item.task_id, phase: PHASE.COMMIT, status: 'needs_review', terminal: true, ok: false, error: saveResult?.error }
+    // helper 只会回报 outcome='submitted_unverified' + confirmation_clicked=true + 本单身份；
+    // 该回执绝不等于保存成功，之后必须经独立 SQL 回查（readBack）证认。旧 {saved:false}（无 outcome/身份）
+    // 保持拒绝语义，绝不自动提升。
+    let commitReceipt
+    try {
+      commitReceipt = verifyGrCommitReceipt(saveResult, item)
+    } catch (e) {
+      await reportNeedsReview(item, `保存回执无效：${e?.message}`)
+      await record(item, PHASE.COMMIT, 'needs_review', true, { error: e?.message, code: e?.code })
+      return { task_id: item.task_id, phase: PHASE.COMMIT, status: 'needs_review', terminal: true, ok: false, error: e?.message, code: e?.code }
     }
-    await record(item, PHASE.COMMIT, 'committed', false)
+    if (commitReceipt.outcome === GR_COMMIT_OUTCOME.SAVED) {
+      await record(item, PHASE.COMMIT, 'committed', false)
+    } else {
+      // 提交未核验：已点击 Save+Yes，但 PAD 无法证明过账。账本明确记录 submitted_unverified，
+      // 绝不写 committed/saved；随后 readBack 的独立 SQL 回查才是过账的最终证认。
+      await record(item, PHASE.COMMIT, 'submitted_unverified', false, { confirmation_clicked: true })
+    }
 
     // —— 6) saved：回报保存成功状态（saved_unverified）——
     let saved

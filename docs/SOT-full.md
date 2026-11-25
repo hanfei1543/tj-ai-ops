@@ -397,3 +397,53 @@
 ## 2026-11-25 15:34 — 完成标准定案-第一张GRN拿号即停
 
 - 完成标准定案：第一张GRN（PO26000797）拿到GRN号+网站回写=本次完成即停并报告；多单验证(3张)/PO侧/批量/上线为后续独立任务，本次续跑不触碰。
+
+## 2026-11-25 15:35 — CLI自动交接前归档
+
+- [机器铁证] git commit: a741311 docs(sot): 档三——完成标准定案+换会话机制确认，flush缓冲池
+- [机器铁证] git commit: 4627994 docs(sot): 档二——完成标准定案=第一张GRN拿号+网站回写即停；多单验证/PO侧/上线为后续独立任务
+- [机器铁证] git commit: c2480a8 docs(sot): 档三——第15次仍EMPTY_FULL_TABLE，搜索框元素引用'Edit PO26000778 11'指错字段，下一步改坐标点击
+- [机器铁证] git commit: 0e34c14 docs(sot): 档三——换会话归档，第15次attempt(F6搜索框聚焦修复)进行中，flush缓冲池
+- [机器铁证] git commit: d9c1722 docs(sot): 档二——对齐下一步到第15次重跑(deleg_26acbb11)，F6搜索框聚焦+清空已补
+- [机器铁证] git commit: bf6d8bf docs(sot): 档二——钉死F6搜索框需物理点击聚焦+Ctrl+A+Delete清空，body补此段(32637B/548动作)，第15次重跑子代理进行中
+- [机器铁证] git commit: 5c1d142 docs(sot): 档二——第14次仍EMPTY_FULL_TABLE+F6弹窗未关，根因=F6段缺搜索框聚焦/清空/Enter致PO未确认，派子代理钉死F6搜索序列
+- [机器铁证] git commit: 4adb02e docs(sot): 档二——第13次仍EMPTY_FULL_TABLE(ROWS=0)，根因定案'>>'需PressButton(Invoke)非物理Click，body改32045B，第14次重跑子代理进行中
+- [机器铁证] git commit: 6b79a57 docs(sot): 档二——摸清选PO带入流程(Return=OK/>>才带入/View PO toggle/Data Panel串格)+body 4处修复(32189B/544动作)，重粘重跑子代理进行中
+- [机器铁证] git commit: 706bfa2 docs(sot): 档二——对齐##1当前焦点补[待核实]业务结论(供应商根因修复/EMPTY_FULL_TABLE)+flush归档SOT-full
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] 供应商根因已修复（重建PO26000797，4000/A25+ref PO-000030）；第12次attempt卡新错EMPTY_FULL_TABLE，F6选PO打开PO单据而非带入收货明细。 <!-- work-event:focus-20261125_121218_5e4cc1-0 -->
+- [待核实] **下一步**：① 搜索框改坐标点击（屏幕 930,272 / 窗口内相对 439,82）或重抓正确搜索框元素 → ② 重粘重跑 → ③ 越过 EMPTY_FULL_TABLE 后 saveEntry→commitSave(F8/Yes 单次保存)→SQL post_readback 拿 GRN 号→Website ACK。**完成标准＝第一张 GRN（PO26000797）拿到 GRN 号 + 网站回写成功，达到即停并报告；多单验证（3 张）/PO 侧/批量/上线为后续独立任务，本次续跑不触碰。**关键坑：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环；清草稿后预切 Vendor tab 会与导航段再点 Vendor toggle 冲突（已修导航段）；子代理模型 deepseek-flash 曾 402 余额耗尽（已充值）。 <!-- work-event:focus-20261125_121218_5e4cc1-1 -->
+- [待核实] **对外简报**：收货自动化就差最后一步——F6 选单的搜索框改用坐标点击。打通第一张单（拿到 GRN 号 + 网站回写）就算本次完成，到了就停、报告；多单验证和上线是后面另开的事，不自己往下做。 <!-- work-event:focus-20261125_121218_5e4cc1-2 -->
+
+## 2026-11-25 15:35 — CLI 自动交接留证
+
+<!-- cli-handover:2ea844b0dc6a48f9e732 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/2ea844b0dc6a48f9e732.json`
+- 原会话：`20261125_121218_5e4cc1`；数据库消息数：177；末条消息：90625。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-25 17:59 — GRN entry 打通到 save_attempted + commitSave 卡 GRN_COMMIT failclosed 桩
+
+- [PROGRESS 2026-11-25T17:55Z] GRN_ENTRY body v4（562 动作 / Errors=0 / Saved）已实装：① 进 ENTRY 段先「点标题栏 960,12 → Alt+Space → x → Esc」最大化；② 仅当 `>>` 不在时才物理点 View PO (107,946)（toggle，避免收起）；③ F6 弹窗改 `{Down}` + 物理点 OK (568,822) + 点 PO# (210,397) + Tab 提交（这条是关键修复）；④ Qty 行写入去掉 `Edit 'Editing control'` 门与 Ctrl+C 读回；⑤ EV_* 证据改为 UIA 行/表头判定驱动。attempt 21 结果 `RESULT_KIND=entry_draft / ROWS=1 / QTY_ROW0=True`，DB 走到 save_attempted；commitSave 因 GRN_COMMIT 为 failclosed 桩而失败，SQL post_readback row_count=0（未保存）。现场遗留 1 行未保存草稿需按 SOT §1 的清法清掉。
+
+## 2026-11-25 17:59 — CLI自动交接前归档
+
+- [机器铁证] git commit: e1bc777 docs(sot): 档三——entry打通到save_attempted，commitSave卡GRN_COMMIT failclosed桩
+- [机器铁证] git commit: 79ae087 docs(SOT): GRN_ENTRY saveEntry 打通到 draft_ready；记录 commitSave 阻塞=GRN_COMMIT failclosed 桩与三条现场铁律
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] 真卡点 = '>>' (sbAddAll) 带入按钮按了但网格 ROWS=0：是 PressButton 没真带入，还是带入了但 Data Panel 读回读不到行？pad_status 铁证 GATE=OPEN/GATE_REASON=APPROVAL_EVIDENCE_COMPOSITE_OK/APPROVAL_PROOF=True（业务闸门开着，非「business gate closed」）、F6 找到 PO26000797、INVOICE_WRITE=True、AFTER=True，但 ROWS=0。子代理 deleg_d51373f3 两处修复已落地保存（坐标点击语法 MouseAndKeyboard.SendMouseClick.ClickAt X:930 Y:272 + 删 View PO 陈旧选择器块、F6 前点 Account 抢焦点，543 动作 Errors=0），但 attempt 18 仍 EMPTY_FULL_TABLE。其「卡在 task claimed+账本去重需重置」是误诊——账本最新 draft_failed 非终态、DB claimed+lease 过期+save_attempted_at=null 本就允许重领，已解阻塞（DB ready+event released+重投 Pending）。 <!-- work-event:focus-20261125_153608_aba4a8-0 -->
+- [待核实] **下一步**：① 真机聚焦「>> 带入 + 网格读回」实测（F6→搜 PO26000797→选→'>>'→snapshot 网格 find --name 'Qty row 0' 判带没带入）→ ② 据此修 body 重跑 → ③ 越过 EMPTY_FULL_TABLE 后 saveEntry→commitSave(F8/Yes 单次保存)→SQL post_readback 拿 GRN 号→Website ACK。**完成标准＝第一张 GRN（PO26000797）拿到 GRN 号 + 网站回写成功，达到即停并报告；多单验证/PO 侧/批量/上线为后续独立任务。**关键坑：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环；子代理模型 deepseek-flash 曾 402 余额耗尽（已充值）。 <!-- work-event:focus-20261125_153608_aba4a8-1 -->
+- [待核实] **对外简报**：收货自动化的「录入」已经打通（明细正确带进收货表，系统已记录 save_attempted），只剩「保存」最后一步——要建一个保存子流程（按 F8 保存、点 Yes 确认）。保存子流程一建好，就能拿到 GRN 号 + 网站回写，本次完成。 <!-- work-event:focus-20261125_153608_aba4a8-2 -->
+
+## 2026-11-25 17:59 — CLI 自动交接留证
+
+<!-- cli-handover:f8d00c5289dd8c2cdd58 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/f8d00c5289dd8c2cdd58.json`
+- 原会话：`20261125_153608_aba4a8`；数据库消息数：168；末条消息：92019。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

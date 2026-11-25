@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-25 17:55（本会话：GRN_ENTRY 打通到 draft_ready → DB save_attempted；新阻塞=GRN_COMMIT 是 failclosed 桩）
+> 最后归档: 2026-11-25 17:59（本会话：GRN_ENTRY 打通到 draft_ready → DB save_attempted；新阻塞=GRN_COMMIT 是 failclosed 桩）
 
 ## 1 当前焦点与下一步
 - **接续锚点（本会话，最重要）**：`saveEntry` 半段已**实测打通**。attempt 21 pad_status：`ROWS=1;QTY_ROW0=True;AFTER=True;EV_ACTUAL=true;EV_HEADER=true;EV_FULL_GRID=true;RESULT_KIND=entry_draft;STATUS=UNSAVED_CAPTURED_REQUIRES_INDEPENDENT_RECONCILE`，DB `tj_gr_tasks` 前进到 **save_attempted**（attempt=21, save_attempted_at=17:44:32Z）。IRS 现场留下 1 行未保存草稿：PO26000797、Qty10、Amount164.00、Invoice TEST-INV-001、Invoice Date 23/Nov/2026、Doc No 空。**下次跑前必须先清网格**（清法见下）。
@@ -8,8 +8,8 @@
 - **三条现场铁律（实测）**：① `View PO` 是 toggle：面板展开时点它会**收起**（`>>` 消失）；(107,946)=最大化窗口下 View PO 物理坐标，面板已展开时**禁止点**。② F6 弹窗 `{Down}`+`{Return}` **关不掉**，必须物理点弹窗 OK **(568,822)** 才关闭并回填 PO#。③ 清网格 F1 前必须先把焦点移出收货网格（点 Account 字段 242,199），焦点在网格内时 F1 是「数量输入框」而不是 Clear。
 - **网格读取真相**：UIA 能抓到行（`find --name 'Qty row 0'` → role=row value=10；`PO row 0` 同理），appmask `'Data Item \'Qty row 0\''` 可匹配；但**网格 Ctrl+A/Ctrl+C 抓不到剪贴板内容**（剪贴板仍留旧值），所以 before.tsv/after.tsv 那套剪贴板证据永远为空。已把 EV_ACTUAL/EV_HEADER/EV_FULL_GRID 改成由 UIA 行判定 + Header 判定驱动（不再依赖 G_GridBefore 文本）。
 - **新阻塞（当前唯一卡点）**：`commitSave` 阶段 `STAGE30_GRN_COMMIT` 子流程是**failclosed 桩**（helper `tj-ipc-helper.mjs` 把 `commit_failclosed` 映成 `GR_ACTION_FAILCLOSED_NOT_IMPLEMENTED: gr_business_closed`）。SQL 独立回查 `sql post_readback PO26000797 4000/A25 1` → `row_count=0, document_found=false`，**未保存、无重复入账风险**。
-- **commit 契约（从 helper 源码抄下，实现时要照做）**：`result.json` 必须写 `kind:"commit_submitted"`、`confirmation_clicked:true`、`verification:"SUBMITTED_UNVERIFIED"`、`saved:false`（写 true 会被拒），且 `irs_po_no`/`supplier_code`/`payload_sha256` 必须与请求逐字一致；`draft_id` 可选。满足则 helper 返回 `GR_COMMIT_SUBMITTED_UNVERIFIED`。**⚠ 待核实（本会话新发现）**：worker-core.mjs 第 5 步 commit 检查 `saveResult?.saved === true`（line 400），但 helper commit 成功只回 `{outcome:'submitted_unverified', confirmation_clicked:true}`（无 saved 字段）——建完子流程后可能卡在 saved 检查又转 needs_review；实现 commit 前先核对 pad-adapter/worker 是否做了 outcome→saved 归一化，否则要补。
-- **下一步第一步**：清网格（点 242,199 → F1 → `find 'Qty row 0'`=0）→ 打开 Designer `STAGE30_GRN_COMMIT` tab（**注意：目前 tab 在 offscreen，右箭头滚动/语义 click/Find 结果双击全试过都不切 tab，是本轮死路**，需先解决 tab 切换，例如把 Designer 窗口最大化让 7 个 tab 全可见）→ 按上面契约重写该子流程（F8 + 保存确认 Yes 单次 + 写 result.json/pad_status）→ 重跑整轮（saveEntry→commitSave）。
+- **commit 契约（从 helper 源码抄下，实现时要照做）**：`result.json` 必须写 `kind:"commit_submitted"`、`confirmation_clicked:true`、`verification:"SUBMITTED_UNVERIFIED"`、`saved:false`（写 true 会被拒），且 `irs_po_no`/`supplier_code`/`payload_sha256` 必须与请求逐字一致；`draft_id` 可选。满足则 helper 返回 `GR_COMMIT_SUBMITTED_UNVERIFIED`。**✅ 已核实并修复（2026-11-26）**：worker-core.mjs 第 5 步原先检查 `saveResult?.saved === true`（line 400），与 helper 回执（无 saved 字段）不匹配会误转 needs_review。已新增 `verifyGrCommitReceipt`（镜像 PO 侧 verifyPoCommitReceipt）：接受 `{outcome:'submitted_unverified', confirmation_clicked:true, irs_po_no/supplier_code/payload_sha256}` 并做逐字身份绑定；旧 `{saved:true}` 走兼容路径；账本 commit 阶段记 `submitted_unverified`（非 committed）。WORKER_VERSION 5→6，已部署 C:\TJ_STAGE29\worker（manifest 18/18 校验通过）。
+- **下一步第一步**：清网格（点 242,199 → F1 → `find 'Qty row 0'`=0）→ 最大化 Designer 让 `STAGE30_GRN_COMMIT` tab 可见并切过去（tab offscreen 是死路，右箭头/语义 click/Find 双击都切不过去）→ 按 commit 契约重写该子流程（F8 + 保存确认 Yes 单次 + 写 result.json/pad_status）→ 重置 task 7f141006 needs_review→ready + 重投 Pending → restart worker → 重跑整轮（saveEntry→commitSave）→ SQL post_readback 拿 GRN 号 → Website ACK。
 - **本地成品文件**：`/home/hermes/.hermes/cache/scratch/STAGE30_GRN_ENTRY.body.v4.txt`（33259B / 578 行 CRLF ASCII，562 动作）＝当前 Designer GRN_ENTRY tab 的实装内容；上游 v3/v2 同目录。
 - **已排除/勿重试**：`STAGE30_GRN_COMMIT`/`STAGE30_PO_COMMIT` tab 在 Designer 里 offscreen 时用语义 click / 点右箭头 / mouse-wheel / Find 结果双击都切不过去（TIMEOUT/AMBIGUOUS_TARGET）；PAD 复制动作到剪贴板是**纯文本**（可粘进 Notepad 读，688KB 含 ControlRepository base64），但 Ctrl+V 回 Designer 才有效；bridge 无删除能力，halt 用 `args ["unhalt"]` 清（已封装 `b.ad('unhalt')`）。
 - **接续锚点**：真实出队锁已全放开（DB：tj_gr_tasks 的 mock_only check 放开+ tj_gr_task_payload 改 false + tj_gr_receipt_release 改 false；代码：gr-dispatch-core mode 推导真相源 payload.task.mock_only + 派单 SQL 去掉 mock_only=true + 网站 assertTaskIdentity 放开，测试 420/420，commit c243fe1）。建测试单进行中：网站 PO-000030（po_header_id=e80deee0-e1fd-4f0c-8b82-a431f2b71b7d、po_line_id=2a9cea98-232a-4408-9062-31d5c1d7c48c）+ 收货单草稿 GR-20261124-ea9d39d3（receipt_id=dfcb2e2b-8123-4508-948c-1d1314b15b80、receipt_line_id=8c681781-b69b-4a62-89c1-d8730a80ba12，status=draft）已建；IRS 测试 PO 已建成 PO26000795（子代理 deleg_8a64daf7，供应商 4000/A25 + 货品 1050006000757 Qty10 单价16.40，Save 后按单号重载回读核对）。网站侧 mapping_set(irs_po_no=PO26000795)→receipt_submit→approve→release 全过；真实任务 7f141006-3f1b-4238-bfdf-fa779562cb7a（mock_only=false）已派单到 GR_Queue\Pending、worker 已 claim（attempt=1）。新阻塞已定位：不是「saveEntry 未激活」——helper 心跳的 dispatcher_prep_only=true/save_entry=false 是静态标志（helper 恒写，非真闸门）；真闸门是动态复合闸门且实测已过（pad_status.txt：GATE=OPEN、GATE_REASON=APPROVAL_EVIDENCE_COMPOSITE_OK）。worker 草稿失败真因 = GRN_ENTRY 子流程缺「Goods Receive 导航 + F6 打开」（PO_ENTRY 有 Vendor→Purchase Order 导航，GRN_ENTRY 没有），IRS 当时停在 PO26000795（非收货界面）→ F6_VENDOR_PO_MISMATCH；另缺 deInvoiceDate 日期填写。下一步 = 给 GRN_ENTRY 补导航+F6+日期 → 生成 FUNCTION 包 → clip_set+粘贴到 GRN_ENTRY 子流程 tab → 解除 halt → worker_ctl restart 重跑 task 7f141006。
@@ -32,8 +32,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS 2026-11-25T17:55Z] GRN_ENTRY body v4（562 动作 / Errors=0 / Saved）已实装：① 进 ENTRY 段先「点标题栏 960,12 → Alt+Space → x → Esc」最大化；② 仅当 `>>` 不在时才物理点 View PO (107,946)（toggle，避免收起）；③ F6 弹窗改 `{Down}` + 物理点 OK (568,822) + 点 PO# (210,397) + Tab 提交（这条是关键修复）；④ Qty 行写入去掉 `Edit 'Editing control'` 门与 Ctrl+C 读回；⑤ EV_* 证据改为 UIA 行/表头判定驱动。attempt 21 结果 `RESULT_KIND=entry_draft / ROWS=1 / QTY_ROW0=True`，DB 走到 save_attempted；commitSave 因 GRN_COMMIT 为 failclosed 桩而失败，SQL post_readback row_count=0（未保存）。现场遗留 1 行未保存草稿需按 SOT §1 的清法清掉。
-- (空)
+- [PROGRESS] worker-core.mjs 新增 verifyGrCommitReceipt（helper submitted_unverified 契约）修复 commit saved 检查误判；WORKER_VERSION 5→6 已部署 C:\TJ_STAGE29\worker（manifest 18/18 通过）；测试 430/430。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -44,12 +43,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:2ea844b0dc6a48f9e732 -->
+<!-- cli-handover:f8d00c5289dd8c2cdd58 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-25T15:35:23+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/2ea844b0dc6a48f9e732.json`
-- 原会话：`20261125_121218_5e4cc1`；安全回合结束，历史已持久化。
+- 时间：2026-11-25T17:59:45+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/f8d00c5289dd8c2cdd58.json`
+- 原会话：`20261125_153608_aba4a8`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

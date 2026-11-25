@@ -2,7 +2,7 @@
 // 保存超时转 needs_review / readBack 失败转 needs_review / 处理中断重试 / 正式路径 allowReal。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorker, validateEnvelope, reconcileDraft, verifyClaimReceipt, verifyResultReceipt, verifyReadBackEvidence, WorkerError } from '../scripts/windows/gr-worker/worker-core.mjs'
+import { createWorker, validateEnvelope, reconcileDraft, verifyClaimReceipt, verifyResultReceipt, verifyReadBackEvidence, verifyGrCommitReceipt, GR_COMMIT_OUTCOME, WorkerError } from '../scripts/windows/gr-worker/worker-core.mjs'
 import { createLedger } from '../scripts/windows/gr-worker/ledger.mjs'
 import { buildTaskPayload, TASK_ID, EVENT_ID } from './helpers/gr-task-fixture.mjs'
 
@@ -643,4 +643,132 @@ test('verifyReadBackEvidence：null / bridge_ok 非 true / 缺证据 均抛错',
   assert.throws(() => verifyReadBackEvidence(null), (e) => e.code === 'GR_READBACK_EMPTY')
   assert.throws(() => verifyReadBackEvidence({ bridge_ok: false, irs_grn_no: 'GRN-1' }), (e) => e.code === 'GR_READBACK_BRIDGE')
   assert.throws(() => verifyReadBackEvidence({ bridge_ok: true }), (e) => e.code === 'GR_READBACK_EVIDENCE')
+})
+
+// ===================== Stage30：GR commit 回执校验（helper outcome='submitted_unverified' 契约） =====================
+// 目标：helper 的 commitSave 成功回执是 {outcome:'submitted_unverified', confirmation_clicked:true, irs_po_no,
+// supplier_code, payload_sha256}（无 saved 字段），worker 必须据此放行进入 readBack；任何串单/串事件/缺确认
+// 一律 needs_review（fail-closed）。saved===true 是 helper 明确拒绝的假证，绝不放行。
+
+/** 按 helper 契约构造 GR commit 提交回执（身份取自真实 payload，与 makeItem 一致） */
+function grCommitReceipt(payload, overrides = {}) {
+  return {
+    outcome: 'submitted_unverified',
+    confirmation_clicked: true,
+    verification: 'SUBMITTED_UNVERIFIED',
+    irs_po_no: payload.mapping.irs_po_no,
+    supplier_code: payload.approved_event_snapshot.supplier_code,
+    payload_sha256: payload.approved_event_snapshot.payload_sha256,
+    ...overrides,
+  }
+}
+
+test('verifyGrCommitReceipt：helper 提交回执通过，返回 submitted_unverified', () => {
+  const item = makeItem()
+  const { payload } = buildTaskPayload()
+  assert.deepEqual(verifyGrCommitReceipt(grCommitReceipt(payload), item), { outcome: 'submitted_unverified' })
+})
+
+test('verifyGrCommitReceipt：旧 {saved:true}（无身份）→ outcome=saved 兼容路径', () => {
+  const item = makeItem()
+  assert.deepEqual(verifyGrCommitReceipt({ saved: true }, item), { outcome: 'saved' })
+})
+
+test('verifyGrCommitReceipt：saved:true 与 outcome 自相矛盾 → 拒绝', () => {
+  const item = makeItem()
+  assert.throws(() => verifyGrCommitReceipt({ saved: true, outcome: 'submitted_unverified' }, item), (e) => e.code === 'GR_COMMIT_RECEIPT_INVALID')
+})
+
+test('verifyGrCommitReceipt：irs_po_no 串单 → GR_COMMIT_RECEIPT_IDENTITY', () => {
+  const item = makeItem()
+  const { payload } = buildTaskPayload()
+  assert.throws(
+    () => verifyGrCommitReceipt(grCommitReceipt(payload, { irs_po_no: 'OTHER-PO' }), item),
+    (e) => e.code === 'GR_COMMIT_RECEIPT_IDENTITY',
+  )
+})
+
+test('verifyGrCommitReceipt：supplier_code 串单 → GR_COMMIT_RECEIPT_IDENTITY', () => {
+  const item = makeItem()
+  const { payload } = buildTaskPayload()
+  assert.throws(
+    () => verifyGrCommitReceipt(grCommitReceipt(payload, { supplier_code: 'OTHER/SUP' }), item),
+    (e) => e.code === 'GR_COMMIT_RECEIPT_IDENTITY',
+  )
+})
+
+test('verifyGrCommitReceipt：payload_sha256 串事件 → GR_COMMIT_RECEIPT_IDENTITY', () => {
+  const item = makeItem()
+  const { payload } = buildTaskPayload()
+  assert.throws(
+    () => verifyGrCommitReceipt(grCommitReceipt(payload, { payload_sha256: 'f'.repeat(64) }), item),
+    (e) => e.code === 'GR_COMMIT_RECEIPT_IDENTITY',
+  )
+})
+
+test('verifyGrCommitReceipt：confirmation_clicked 缺/非 true → GR_COMMIT_RECEIPT_UNCONFIRMED', () => {
+  const item = makeItem()
+  const { payload } = buildTaskPayload()
+  assert.throws(
+    () => verifyGrCommitReceipt(grCommitReceipt(payload, { confirmation_clicked: false }), item),
+    (e) => e.code === 'GR_COMMIT_RECEIPT_UNCONFIRMED',
+  )
+  assert.throws(
+    () => verifyGrCommitReceipt(grCommitReceipt(payload, { confirmation_clicked: undefined }), item),
+    (e) => e.code === 'GR_COMMIT_RECEIPT_UNCONFIRMED',
+  )
+})
+
+test('verifyGrCommitReceipt：缺 outcome → GR_COMMIT_RECEIPT_INVALID（旧 saved:false 点击证据不提升）', () => {
+  const item = makeItem()
+  assert.throws(
+    () => verifyGrCommitReceipt({ saved: false, confirm_clicked: true }, item),
+    (e) => e.code === 'GR_COMMIT_RECEIPT_INVALID',
+  )
+})
+
+test('commitSave 返回 helper 提交回执(submitted_unverified+身份) → 完整走 verified，账本记 submitted_unverified', async () => {
+  const { payload } = buildTaskPayload()
+  const calls = { result: [] }
+  const { worker, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => grCommitReceipt(payload),
+      readBack: async () => ({ bridge_ok: true, irs_grn_no: 'GRN-MOCK-1' }),
+    },
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'verified')
+  assert.equal(r.terminal, true)
+  // commit 阶段账本记 submitted_unverified（不是 committed），随后 saved_unverified → verified
+  assert.ok(ledgerCalls.some((e) => e.phase === 'commit' && e.status === 'submitted_unverified'))
+  assert.deepEqual(calls.result.map((a) => a.event_type), ['save_attempted', 'saved', 'verified'])
+})
+
+test('commitSave 返回串单回执(irs_po_no 不符) → needs_review，不回报 saved/verified', async () => {
+  const { payload } = buildTaskPayload()
+  const calls = { result: [] }
+  const { worker, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => grCommitReceipt(payload, { irs_po_no: 'OTHER-PO' }),
+      readBack: async () => ({ bridge_ok: true, irs_grn_no: 'GRN-MOCK-1' }),
+    },
+    rpc: {
+      claim: async (taskId) => claimReceipt(taskId),
+      result: async (a) => { calls.result.push(a); return resultReceipt(a) },
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'needs_review')
+  assert.equal(r.terminal, true)
+  assert.equal(r.code, 'GR_COMMIT_RECEIPT_IDENTITY')
+  assert.deepEqual(calls.result.map((a) => a.event_type), ['save_attempted', 'needs_review'])
+  assert.ok(ledgerCalls.some((e) => e.phase === 'commit' && e.status === 'needs_review'))
 })
