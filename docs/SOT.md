@@ -23,7 +23,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 第 11 次 attempt 根因定案：诊断子代理真机+SQL 确认 PO26000795 存在于 IRS 但供应商账户=4000/F21（非预期 4000/A25）且 POH_Reference 空——建单时供应商填错，F6 弹窗按 GRN 账户 4000/A25 过滤故搜不到 → F6_VENDOR_PO_MISMATCH。网站 approved_event_snapshot.supplier_code=4000/A25（AX MARKETING SDN BHD）与 IRS 实际 4000/F21 矛盾。需重建 PO（供应商 4000/A25）。
+- [PROGRESS] Supabase 查证（网站侧）：PO-000030 的 supplier_code=4000/A25（AX MARKETING SDN BHD），4000/F21=FIND WAY MARKETING SDN BHD——是两家不同公司；receipt event 供应商也是 4000/A25。IRS 侧 PO26000795 建单后 POH_ACCTCODE 存成 4000/F21 + POH_Reference 空，与网站侧 4000/A25 矛盾 → F6 按 Account 过滤搜不到。已派子代理 deleg_e8356541 重建测试 PO（供应商强制 4000/A25 + reference PO-000030 + SQL 核对）。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
