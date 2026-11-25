@@ -27,6 +27,16 @@ function isoNow() {
   return new Date().toISOString()
 }
 
+/**
+ * 把 SQL 读回的 datetime（如 2026-11-24T00:00:00.0000000）归一化成纯日期 YYYY-MM-DD，
+ * 与网站快照 approved_event_snapshot 的 date 字段（tj_gr_date_text 产出 YYYY-MM-DD）逐字节对齐。
+ * 非日期或空值原样返回（空串留给 verify 判「收货日期必填」fail-closed）。
+ */
+function dateOnly(v) {
+  const s = String(v ?? '')
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s
+}
+
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
 }
@@ -187,8 +197,12 @@ export function createPadAdapter(config = {}) {
       evidence_ref: `sql-post-readback-${sql.generated_at ?? Date.now()}`,
       source: 'bridge-sql-post-readback',
       saved_at: sql.generated_at ?? isoNow(),
-      receive_date: rows[0]?.GRH_PostDate ?? '',
-      invoice_date: rows[0]?.GRH_InvoiceDate ?? '',
+      // 字段语义（2026-11-26 用户纠正定案）：
+      //   * IRS 的 Invoice Date（GRH_InvoiceDate）= 网站「收货日期 receive_date」→ 映射到 receive_date；
+      //   * Post Date（GRH_PostDate）写死（几号开 IRS 就几号），不做比对；
+      //   * 网站发票日期 invoice_date 不填（IRS 无对应独立字段）→ evidence.invoice_date 恒 null。
+      receive_date: dateOnly(rows[0]?.GRH_InvoiceDate),
+      invoice_date: null,
       irs_invoice_no: rows[0]?.GRH_Reference ?? '',
       supplier_code: rows[0]?.GRH_ACCTCODE ?? acctCode,
       invoice_no: snapshot.invoice_no ?? null,
