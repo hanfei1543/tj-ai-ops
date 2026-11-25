@@ -389,3 +389,7 @@
 ## 2026-11-25 15:11 — GRN收货自动化第15次attempt-F6搜索框聚焦修复
 
 - 钉死F6搜索框：需物理点击聚焦(Edit 'PO26000778' 11)+Ctrl+A+Delete清空再键入；body已补此段(32637B/548动作)，第15次重跑子代理 deleg_26acbb11 进行中。
+
+## 2026-11-25 15:21 — 第15次attempt仍EMPTY_FULL_TABLE-搜索框元素引用指错字段
+
+- 第15次仍 EMPTY_FULL_TABLE（Record 0 of 0）——搜索框元素引用'Edit PO26000778 11'指错字段，PO号未进搜索框、列表未过滤，POH_DOCNO/POH_REFERENCE被写进TEST-INV-001。下一步：搜索框改用坐标点击(930,272/439,82)或重抓。
