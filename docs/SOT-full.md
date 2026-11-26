@@ -521,3 +521,74 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/29869ee79f8b386fa057.json`
 - 原会话：`20261125_224144_75f569`；数据库消息数：210；末条消息：93348。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-25 23:50 — CLI自动交接前归档
+
+- 网站新PO-000031(header=3595b81c-c338-4515-be33-ab98d47530bd,line=dc75e3dd-03be-47f8-834c-e25c81adbaa6)+收货草稿GR-20261125-2b4ffe35(receipt=638aa588-df5b-485b-aa41-85598de32d64)已建 status=draft；IRS建PO子代理deleg_ceaadf99后台跑中(结果未回)，拿POH_DocNo后→mapping_set→submit→approve→release→dispatcher→worker+PAD
+- [机器铁证] git commit: 7b779b6 docs(sot): 档二——网站新PO-000031+收货草稿已建，IRS建PO子代理deleg_ceaadf99后台跑中
+- [机器铁证] git commit: 8ece822 docs(sot): 档二——网站新PO-000031+收货草稿已建，等IRS建PO取POH_DocNo
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .pad_scratch/
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? scripts/tj-bridge-helper.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] 网站新PO-000031+收货草稿已建，IRS建PO子代理已派(deleg_ceaadf99)等POH号 <!-- work-event:focus-20261125_231231_8b3aaf-0 -->
+- [待核实] **下一步**：① 真机聚焦「>> 带入 + 网格读回」实测（F6→搜 PO26000797→选→'>>'→snapshot 网格 find --name 'Qty row 0' 判带没带入）→ ② 据此修 body 重跑 → ③ 越过 EMPTY_FULL_TABLE 后 saveEntry→commitSave(F8/Yes 单次保存)→SQL post_readback 拿 GRN 号→Website ACK。**完成标准＝第一张 GRN（PO26000797）拿到 GRN 号 + 网站回写成功，达到即停并报告；多单验证/PO 侧/批量/上线为后续独立任务。**关键坑：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环；子代理模型 deepseek-flash 曾 402 余额耗尽（已充值）。 <!-- work-event:focus-20261125_231231_8b3aaf-1 -->
+- [待核实] **对外简报**：收货自动化的「录入」已经打通（明细正确带进收货表，系统已记录 save_attempted），只剩「保存」最后一步——要建一个保存子流程（按 F8 保存、点 Yes 确认）。保存子流程一建好，就能拿到 GRN 号 + 网站回写，本次完成。 <!-- work-event:focus-20261125_231231_8b3aaf-2 -->
+
+## 2026-11-25 23:50 — CLI 自动交接留证
+
+<!-- cli-handover:51bfbe0531c5eb672014 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/51bfbe0531c5eb672014.json`
+- 原会话：`20261125_231231_8b3aaf`；数据库消息数：157；末条消息：93597。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-26 00:49 — CLI自动交接前归档
+
+- .bat 一键启动方案落地中：.bat 已写（scratch/TJ-入货一键启动.bat）+ 登录段模板（scratch/IRS_LOGIN.body.txt）；irsPOS 登录 BOTP/BOTP 已确认不能命令行绕过（必须 UI click btnOK，press return 无效），故登录段走 PAD UI 自动化；子代理 deleg_f14d1595 跑登录段捕获+粘贴中。
+- [机器铁证] git commit: 3bbd1a9 docs(sot): 档二——.bat方案落地中(.bat已写+登录段子代理跑中)
+- [机器铁证] git commit: ab83300 docs(sot): 档二——readBack修复后第一张GRN闭环跑通(PO26000798→GN26007114 verified)
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .pad_scratch/
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? scripts/tj-bridge-helper.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] **下一步**：① .bat 方案落地中——.bat 已写好（本地 scratch/TJ-入货一键启动.bat，纯 ASCII：taskkill+start irsPOS + start PAD.Console.Host.exe），PAD 登录段子代理 deleg_f14d1595 后台跑中（捕获 frmLogin/beUserID/txtPassword/btnOK 到 ControlRepository + 粘贴登录段到 Main 的 LOOP 之前）；登录段模板 scratch/IRS_LOGIN.body.txt。剩：.bat 投递桌面（Desktop 不在 write 白名单，需 win+r+PowerShell 或用户手动）+ PAD Console 路径验证（标准 C:\Program Files (x86)\Power Automate Desktop\PAD.Console.Host.exe 未核实）+ 联调。② 多单验证 / PO 侧 Save / 批量 / 上线为后续独立任务。 <!-- work-event:focus-20261126_001854_557334-0 -->
+- [待核实] **对外简报**：收货自动化完整跑通了——新单自动建 PO、录入收货、拿到收货单号 GN26007114，网站已确认收妥，日期也核对正确。 <!-- work-event:focus-20261126_001854_557334-1 -->
+
+## 2026-11-26 00:49 — CLI 自动交接留证
+
+<!-- cli-handover:5701f1e738b227a01725 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/5701f1e738b227a01725.json`
+- 原会话：`20261126_001854_557334`；数据库消息数：295；末条消息：94177。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-26 17:12 — CLI自动交接前归档
+
+- 多单/多 PO 去重核实（2026-11-26）：ChatGPT 交接包 STAGE29FG_HERMES_ACTUAL_SOURCE 已收并校验（19/19 SHA 一致，两份 PAD 字节相同）。多 PO 去重补丁落在 prep worktree（feature/stage29g-isolated-prep，Nov 21 后已停更）：intent-store 加 po_header_id 维度 + save-guard/prep-core 改 (event+po) 去重，46/46 测试过。核实主目录（feature/stage28-gr-dispatch @ 85baebdb，已跑通第一张 GRN 闭环）无此 bug：本地 worker-core 只按 task_id 去重（多 PO 不同 task_id 互不误伤），同一 (event+po) 换 task_id 重复投递靠 DB unique(receipt_event_id,event_revision,po_header_id) + tj_gr_task_result 幂等闸兜底。结论：主目录多 PO 安全，prep 补丁不移植。
+- [待真人验证]（用户回 Windows 实机做，即 SOT ##1 下一步①②）：① 员工真机验收（双击 TJ-GR-Launcher.bat → Main 自动登录 IRS → 处理一张真实单据跑通闭环）；② 多单/多 PO 真机验证 + PO 侧 Save 批量 + 上线。
+- PAD 登录段子代理 deleg_f14d1595 已完成（自报）：4 登录控件捕获进 ControlRepository + 登录段 7 行粘贴进 Main（87→94 动作）+ Save 确认；成品 MAIN_v3_with_login.body.txt。待真机核对转正。
+- .bat 三步落地完成（实测读回核实）：投递桌面 TJ-GR-Launcher.bat(SHA源=目标一致)+PAD路径确认存在+联调拉起irsPOS(10952)/PAD(7408)成功；剩员工真机跑单验收。
+- auto PO→auto GR 接线（2026-11-27 凌晨）：派单器 scripts/tj-po-dispatch.mjs 已建+桥 WRITE_ALLOW 加 PO_Worker_Queue\Pending 部署 bridge v3.6(C:\irs\bridge.js SHA 3f6965166407c2551b6c71485b6247d6ee40ff29b8a1ca776de031d56e643d44)+worker .env 加 7 个 TJ_PO_* 键并 worker_ctl restart(新 pid 5444,PO_Worker_Queue 目录已建)+网站 release 缺映射产 po_push/放开 po_push 隔离闸已部署线上(supabase/migrations/20261127_auto_po_dispatch.sql)。剩 mapping 回写(po_mapping_ack,未落地)+真机联调。
+- [机器铁证] git commit: 30ba487 docs(sot): 档二——auto PO→GR 接线进度(派单器/worker配置/bridge白名单/release SQL 4项已落地,剩 mapping 回写+真机联调)
+- [机器铁证] git commit: 315f539 feat(dispatch+db): po_push 派单器 + release 缺映射自动产 po_push + 放开 po_push 隔离闸(已部署线上)
+- [机器铁证] git commit: a848f37 feat(dispatch): preview po_push 派单器(读 tj_gr_outbox kind=po_push→7列PO_Lines Excel→worker PO_Worker_Queue,Management API 读tj_preview)
+- [机器铁证] git commit: 25926ce docs(sot): 档二——auto PO→auto GR 链接新目标落地(子代理盘点 PAD 7子流程,缺口收窄为4:po_push派单器/worker PO配置/release产po_push/PO_COMMIT Save核对)
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .pad_scratch/
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? scripts/tj-bridge-helper.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] readBack 日期映射修复真机证实正确，第一张 GRN 闭环跑通，可推进 .bat 运行形态落地。 <!-- work-event:focus-20261126_153647_d33468-0 -->
+- [待核实] **下一步**：① **mapping 回写（最后胶水，未落地）**——auto PO 拿号后回写 tj_preview.tj_gr_po_mappings。设计：加 `tj_preview.tj_gr_po_mapping_ack(p_data)`（executor/approver 角色，按 po_id 查 po_header_id uuid，upsert tj_gr_po_mappings + audit）+ tj_gr_api dispatch 加 'po_mapping_ack'（can 表 + when case）；worker 侧 po-worker-core.mjs readback 后（约 line 917）调 po_mapping_ack。已备好 live_tj_gr_api.sql(4588B) 与 mapping_set 契约，未落地。② 真机核对 PO_COMMIT 真按 Save + 多单 PO→GR 联调（需用户在机器旁、白天、避开 IRS 夜间迁库作业）。③ worker 代码改后 manifest bump + worker_ctl deploy/restart。用户明确：收货了才推 PO，.bat 必须 auto PO→auto GR 一起，不止 auto gr。 <!-- work-event:focus-20261126_153647_d33468-1 -->
+- [待核实] **对外简报**：收货自动化完整跑通了——新单自动建 PO、录入收货、拿到收货单号 GN26007114，日期核对正确；桌面一键启动 .bat 也已做好并实测能拉起 IRS 和 PAD，剩员工真机双击跑一单验收。 <!-- work-event:focus-20261126_153647_d33468-2 -->
+
+## 2026-11-26 17:12 — CLI 自动交接留证
+
+<!-- cli-handover:358f56951675d2c534bf -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/358f56951675d2c534bf.json`
+- 原会话：`20261126_153647_d33468`；数据库消息数：190；末条消息：99441。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
