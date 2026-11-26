@@ -35,7 +35,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 修通 PO 录入 4 阻塞：exceljs 依赖(SKIP_DIRS 误跳 dist/node_modules 重推)、helper caps.po_enter/po_commit false→true、probePoReadbackChannel 空 ACCT+ok 判断、dispatcher 补 push_intent/delivery_evidence 写入；worker 能力检查全通过，PO-000033 push_intent delivered，IRS/PAD 已起，剩 Run Main+po_enter+PAD 录入拿 GRN
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
