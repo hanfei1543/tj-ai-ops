@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-25 23:12（本会话：GRN_ENTRY 打通到 draft_ready → DB save_attempted；新阻塞=GRN_COMMIT 是 failclosed 桩）
+> 最后归档: 2026-11-26 00:40（本会话：readBack 修复后第一张 GRN 闭环完整跑通，PO26000798→GN26007114，网站 verified）
 
 ## 1 当前焦点与下一步
 - **接续锚点（本会话，最重要）**：readBack 字段映射**已修**（receive_date←GRH_InvoiceDate + dateOnly 归一化，invoice_date=null；86 测试过 + 真实 verify_evidence 返回 ok/mismatches=[]）+ **worker 已重新部署**（manifest v7，18/18 核对通过）+ **IRS 重启+登录流程已真机验证通过**（子代理 deleg_64df4985：关 irsPOS→重开→BOTP/BOTP 登录→frmMain，关键坑=登录必须 click btnOK 不能 press return；已固化进 windows-tunnel-bridge 技能）。**下一步**：新 PO 跑完整闭环验证（拿号+verified 回写都过，用修复后的 readBack）。建单链路已摸清：网站侧 receipt_save→submit→approve→mapping_set→release（tj_gr_api RPC，p_action/p_data；receipt_save 需 id/revision/po_ids/receive_date/lines；需 approver 角色 tohgl@tj-preview.internal），IRS 侧建 PO（Vendor→Purchase Order→填 Account 4000/A25→加货品→F8 保存→拿 POH_DocNo），release 后 dispatcher 投递 GR_Queue\Pending，worker 启动 + PAD Main 跑。真源=本文件 ## 1 下一步第一步。
@@ -15,10 +15,10 @@
 - **已排除/勿重试**：`STAGE30_GRN_COMMIT`/`STAGE30_PO_COMMIT` tab 在 Designer 里 offscreen 时用语义 click / 点右箭头 / mouse-wheel / Find 结果双击都切不过去（TIMEOUT/AMBIGUOUS_TARGET）；PAD 复制动作到剪贴板是**纯文本**（可粘进 Notepad 读，688KB 含 ControlRepository base64），但 Ctrl+V 回 Designer 才有效；bridge 无删除能力，halt 用 `args ["unhalt"]` 清（已封装 `b.ad('unhalt')`）。
 - **接续锚点**：真实出队锁已全放开（DB：tj_gr_tasks 的 mock_only check 放开+ tj_gr_task_payload 改 false + tj_gr_receipt_release 改 false；代码：gr-dispatch-core mode 推导真相源 payload.task.mock_only + 派单 SQL 去掉 mock_only=true + 网站 assertTaskIdentity 放开，测试 420/420，commit c243fe1）。建测试单进行中：网站 PO-000030（po_header_id=e80deee0-e1fd-4f0c-8b82-a431f2b71b7d、po_line_id=2a9cea98-232a-4408-9062-31d5c1d7c48c）+ 收货单草稿 GR-20261124-ea9d39d3（receipt_id=dfcb2e2b-8123-4508-948c-1d1314b15b80、receipt_line_id=8c681781-b69b-4a62-89c1-d8730a80ba12，status=draft）已建；IRS 测试 PO 已建成 PO26000795（子代理 deleg_8a64daf7，供应商 4000/A25 + 货品 1050006000757 Qty10 单价16.40，Save 后按单号重载回读核对）。网站侧 mapping_set(irs_po_no=PO26000795)→receipt_submit→approve→release 全过；真实任务 7f141006-3f1b-4238-bfdf-fa779562cb7a（mock_only=false）已派单到 GR_Queue\Pending、worker 已 claim（attempt=1）。新阻塞已定位：不是「saveEntry 未激活」——helper 心跳的 dispatcher_prep_only=true/save_entry=false 是静态标志（helper 恒写，非真闸门）；真闸门是动态复合闸门且实测已过（pad_status.txt：GATE=OPEN、GATE_REASON=APPROVAL_EVIDENCE_COMPOSITE_OK）。worker 草稿失败真因 = GRN_ENTRY 子流程缺「Goods Receive 导航 + F6 打开」（PO_ENTRY 有 Vendor→Purchase Order 导航，GRN_ENTRY 没有），IRS 当时停在 PO26000795（非收货界面）→ F6_VENDOR_PO_MISMATCH；另缺 deInvoiceDate 日期填写。下一步 = 给 GRN_ENTRY 补导航+F6+日期 → 生成 FUNCTION 包 → clip_set+粘贴到 GRN_ENTRY 子流程 tab → 解除 halt → worker_ctl restart 重跑 task 7f141006。
 - **当前焦点**：跑真实第一张 GRN 测试单（IRS PO26000795），已 10 次 attempt 迭代排障。已修：① F6 验证（Ctrl+C 单单元格正则误报 → {Down} 移焦后直接信任，靠 txtPO 读回兜底）；② 网格列结构重大纠错（实测 gridcInvoiceDTL 是 11 列 No/Item No./Description/UOM/Qty Avail/Old U/P/Qty/U/Price/Amount(EX)/Base Qty/Base Qty Received，非 SOT 00:55 记的 6 列；网格读回改为只靠行数正则 ^[0-9]+\t[^\t\r\n]+\t，删列头/逐行内容正则）；③ 残留断点（GRN_ENTRY 第 1 动作 Set variable，导致 Main Paused 超时）已清；④ halt/unhalt 机制摸清（args ["unhalt"] 归档+删 .tj-worker.lock.halt.json）。刚修复导航段 toggle 冲突：预切 Vendor tab 后再点 Vendor 会 toggle 回 Home 致导航失败，导航段改为「先检测 Goods Received 存在就直接点、不存在才点 Vendor tab 再点 Goods Received」。body 33231B 已重粘跑第 12 次 attempt：根因（PO26000795 供应商错 4000/F21）已修复——重建 PO26000797（供应商 4000/A25 + reference PO-000030，SQL 核对通过），同步修 Supabase（tj_gr_tasks.payload.irs_po_no→PO26000797 + payload_sha256 重算 b046537c + tj_gr_po_mappings）+ Windows task json + ledger（换路径 C:\TJ_STAGE29\worker\gr-ledger.jsonl 绕 sha_conflict）。第 12 次 F6 搜到 PO26000797（供应商匹配），进展到新错误 EMPTY_FULL_TABLE——F6 选 PO 后 IRS 打开 Purchase Order #4000/A25 单据（非带入收货明细），>> 带入失败、网格读回 0 行。已派子代理摸清：{Return}=F6弹窗OK（不打开PO单据）、点 >> 才带入收货网格；View PO 是 toggle（重复点会收起）、页面 3 个 Data Panel 串格。body 4 处修复已落地（View PO 条件点击/预存行改判 Qty row0/行数改判 Qty row0/ValidatedRows→RowsCount），第 13 次重跑仍 EMPTY_FULL_TABLE（ROWS=0，但 INVOICE_WRITE=True 说明 '>>' 确实被点了）——根因定案：'>>'（sbAddAll 带入按钮）是 DevExpress 普通 Button，物理点击(UIAutomation.Click.Click)不生效、需 UIAutomation.PressButton(Invoke 语义按压)；已改 body（32045B/544 动作）。第 14 次重跑仍 EMPTY_FULL_TABLE（ROWS=0），且跑完 F6「Purchase Order List」弹窗未关——根因再定位：body 的 F6 段缺「点搜索框聚焦+Ctrl+A清空+Enter触发搜索」，SendKeys 直接打 PO 号没进搜索框，列表未过滤、Down+Return 是 no-op、PO 未确认，'>>' 无明细可带。已派子代理钉死：F6 搜索框需物理点击聚焦（语义 click/focus 均不可用）、Ctrl+A+Delete 清空、逐字符键入即实时过滤、{Return} 只关窗不带入。body 已补「点搜索框 Edit 'PO26000778' 11 聚焦 + Ctrl+A + Delete」再键入 PO 号，第 15 次重跑仍 EMPTY_FULL_TABLE（ROWS=0，F6 弹窗 Record 0 of 0）——新根因：搜索框元素引用 'Edit PO26000778 11' 指向错字段（PO 号没进搜索框、列表未过滤），POH_DOCNO/POH_REFERENCE 字段被写进发票号 TEST-INV-001（selector 错位）。下一步：搜索框改用坐标点击（屏幕 930,272 / 窗口内相对 439,82）或重抓正确搜索框元素。
-- [待核实] 网站新PO-000031+收货草稿已建，IRS建PO子代理已派(deleg_ceaadf99)等POH号
-- **下一步**：① 真机聚焦「>> 带入 + 网格读回」实测（F6→搜 PO26000797→选→'>>'→snapshot 网格 find --name 'Qty row 0' 判带没带入）→ ② 据此修 body 重跑 → ③ 越过 EMPTY_FULL_TABLE 后 saveEntry→commitSave(F8/Yes 单次保存)→SQL post_readback 拿 GRN 号→Website ACK。**完成标准＝第一张 GRN（PO26000797）拿到 GRN 号 + 网站回写成功，达到即停并报告；多单验证/PO 侧/批量/上线为后续独立任务。**关键坑：重粘子代理点 Stop 解锁编辑器后必须重启 Main 循环；子代理模型 deepseek-flash 曾 402 余额耗尽（已充值）。
+- [机器铁证] 第一张 readBack 修复后 GRN 闭环完整跑通：网站 PO-000031(3595b81c)→IRS PO26000798(4000/A25/1050006000757 Qty10 16.40)→mapping_set→submit→approve→release→dispatcher→worker claim(attempt=1)→PAD 录入+保存→SQL readback→**GRN GN26007114**→网站 verify(verified)。readBack 证据 receive_date=2026-11-25(=GRH_InvoiceDate)、invoice_date=null，映射修复真机证实正确。
+- **下一步**：① 未来运行形态定案——桌面 .bat 双击一键「重启 IRS(BOTP 登录) + 触发 PAD 统一 Main」，员工 backup 后双击跑、Hermes 不介入日常；需先查 irsPOS 能否命令行自动登录（登录 BOTP/BOTP 此前是 UI click btnOK，未必能命令行绕过）。② 多单验证 / PO 侧 Save / 批量 / 上线为后续独立任务。
 - **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）；**点 Run 前必须先切到 Main tab——选中子流程 tab 点 Run 只跑该子流程，不跑 Main 循环（心跳不刷新、无报错、stderr 不生成，易误判 flow 没跑）**；**不碰业务单 PO26000787（未保存收货草稿，已关不保存）/PO15000367（历史单）——测试单全部自建**；agent-desktop click 直接用 snapshot ref 会 AMBIGUOUS_TARGET，必须先 find --exact 拿唯一 ref 再 click。
-- **对外简报**：收货自动化的「录入」已经打通（明细正确带进收货表，系统已记录 save_attempted），只剩「保存」最后一步——要建一个保存子流程（按 F8 保存、点 Yes 确认）。保存子流程一建好，就能拿到 GRN 号 + 网站回写，本次完成。
+- **对外简报**：收货自动化完整跑通了——新单自动建 PO、录入收货、拿到收货单号 GN26007114，网站已确认收妥，日期也核对正确。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main；本轮 2026-11-24 停机切面已更新）
@@ -33,7 +33,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 网站新PO-000031(header=3595b81c-c338-4515-be33-ab98d47530bd,line=dc75e3dd-03be-47f8-834c-e25c81adbaa6)+收货草稿GR-20261125-2b4ffe35(receipt=638aa588-df5b-485b-aa41-85598de32d64)已建 status=draft；IRS建PO子代理deleg_ceaadf99后台跑中(结果未回)，拿POH_DocNo后→mapping_set→submit→approve→release→dispatcher→worker+PAD
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -44,12 +44,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:29869ee79f8b386fa057 -->
+<!-- cli-handover:51bfbe0531c5eb672014 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-25T23:12:31+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/29869ee79f8b386fa057.json`
-- 原会话：`20261125_224144_75f569`；安全回合结束，历史已持久化。
+- 时间：2026-11-25T23:50:24+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/51bfbe0531c5eb672014.json`
+- 原会话：`20261125_231231_8b3aaf`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
