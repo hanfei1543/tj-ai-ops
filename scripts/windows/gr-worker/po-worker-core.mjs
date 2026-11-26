@@ -173,6 +173,33 @@ export function buildPoAckPayload(item, { irsPoNo } = {}) {
 }
 
 /**
+ * 构造 mapping 回写 ACK 负载（po_mapping_ack）：把 SQL 回查拿到的 IRS PO 号写回
+ * tj_preview.tj_gr_po_mappings，使网站 receipt_release 不再卡 waiting_mapping、GR 能接上。
+ * 只接受真实 SQL 回查得到的 IRS PO 号（PO########）；绝不猜测。
+ * evidence.checked_by/checked_at 是回写来源与时间的证据（不是布尔标志），服务端照 mapping_set 契约校验。
+ * @param {object} item 原始/归一化条目
+ * @param {{ irsPoNo: string }} opts
+ */
+export function buildPoMappingAckPayload(item, { irsPoNo } = {}) {
+  const v = validatePoItem(item)
+  const irs = String(irsPoNo ?? '').trim()
+  if (!IRS_PO_RE.test(irs)) {
+    fail('PO_WORKER_MAPPING_IRS', `irs_po_no=${irs || '(空)'} 非 PO########，拒绝构造 mapping ACK`)
+  }
+  return {
+    po_id: v.po_id,
+    irs_po_no: irs,
+    evidence: {
+      checked_by: 'tj-worker-sql-readback',
+      checked_at: new Date().toISOString(),
+      source: 'post_readback_po',
+      po_ref: v.po_id,
+      xlsx_sha256: v.xlsx_sha256,
+    },
+  }
+}
+
+/**
  * 十进制字符串归一（仅用于等值比较）：'12.60' -> '12.6'，'007' -> '7'。
  * 非法值返回 null（调用方必须按不符处理，绝不 Number 往返）。
  */
@@ -510,6 +537,7 @@ function isObject(v) {
  *   padPo: { isReady: () => boolean, enterPo: (item) => Promise<object>, commitPo: (item, draft) => Promise<object> },
  *   readBackPo: (item, opts?) => Promise<object>,
  *   ack: { isReady: () => boolean|Promise<boolean>, send: (payload) => Promise<object> },
+ *   mappingAck: { isReady: () => boolean|Promise<boolean>, send: (payload) => Promise<object> },
  *   preflight?: { check: (item) => Promise<{ok:boolean, code?:string, intent?:object}> },
  *   ledger: { get: (taskId) => object|null, record: (entry) => any },
  *   allowReal?: boolean,  // 默认 false；能力就绪 != 授权，只有入口显式 true 才允许录入/Save/ACK
@@ -517,13 +545,16 @@ function isObject(v) {
  *   now?: () => Date,
  * }} deps
  */
-export function createPoWorker({ padPo, readBackPo, ack, preflight = null, ledger, allowReal = false, log = console, now = () => new Date() } = {}) {
+export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight = null, ledger, allowReal = false, log = console, now = () => new Date() } = {}) {
   if (!padPo || typeof padPo.isReady !== 'function' || typeof padPo.enterPo !== 'function' || typeof padPo.commitPo !== 'function') {
     throw new Error('createPoWorker 需要 padPo.isReady / enterPo / commitPo')
   }
   if (typeof readBackPo !== 'function') throw new Error('createPoWorker 需要 readBackPo')
   if (!ack || typeof ack.isReady !== 'function' || typeof ack.send !== 'function') {
     throw new Error('createPoWorker 需要 ack.isReady / ack.send')
+  }
+  if (!mappingAck || typeof mappingAck.isReady !== 'function' || typeof mappingAck.send !== 'function') {
+    throw new Error('createPoWorker 需要 mappingAck.isReady / mappingAck.send')
   }
   if (!ledger || typeof ledger.get !== 'function' || typeof ledger.record !== 'function') {
     throw new Error('createPoWorker 需要 ledger.get / ledger.record')
@@ -556,6 +587,11 @@ export function createPoWorker({ padPo, readBackPo, ack, preflight = null, ledge
       if ((await ack.isReady()) !== true) missing.push('po_ack')
     } catch {
       missing.push('po_ack_probe_error')
+    }
+    try {
+      if ((await mappingAck.isReady()) !== true) missing.push('po_mapping_ack')
+    } catch {
+      missing.push('po_mapping_ack_probe_error')
     }
     try {
       const probe = readBackPo?.isReady
@@ -920,6 +956,18 @@ export function createPoWorker({ padPo, readBackPo, ack, preflight = null, ledge
       return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.READBACK, status: 'needs_review', terminal: true, ok: false, error: e?.message, code: e?.code, reason: 'readback_failed' }
     }
     await record(item, PO_PHASE.READBACK, 'readback_verified', false, { irs_po_no: readback.irs_po_no })
+
+    // —— 4.5) mapping 回写（po_mapping_ack）：把 IRS PO 号写回 tj_gr_po_mappings，
+    // 网站 receipt_release 才能不卡 waiting_mapping、GR 接上。upsert 幂等，失败转 needs_review。——
+    try {
+      const mappingPayload = buildPoMappingAckPayload(item, { irsPoNo: readback.irs_po_no })
+      await record(item, PO_PHASE.READBACK, 'mapping_ack_attempted', false, { irs_po_no: readback.irs_po_no })
+      await mappingAck.send(mappingPayload)
+      await record(item, PO_PHASE.READBACK, 'mapping_ack_done', false, { irs_po_no: readback.irs_po_no })
+    } catch (e) {
+      await record(item, PO_PHASE.READBACK, 'needs_review', true, { error: e?.message, code: e?.code, reason: 'mapping_ack_failed' })
+      return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.READBACK, status: 'needs_review', terminal: true, ok: false, error: e?.message, code: e?.code, reason: 'mapping_ack_failed' }
+    }
 
     // —— 5) Website ACK（真实 RPC tj_po_ack_ingest；先落 ACK Intent，再发一次）——
     let ackPayload

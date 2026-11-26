@@ -8,6 +8,7 @@ import {
   validatePoItem,
   poQueueDoneEventId,
   buildPoAckPayload,
+  buildPoMappingAckPayload,
   createPoWorker,
   verifyPoReadBackEvidence,
   isPoRealAuthorized,
@@ -84,6 +85,19 @@ test('buildPoAckPayload：字段与 Stage23 outbox schema 一致，source_sha256
   assert.equal(ack.irs_po_number, 'PO26000778')
   assert.match(ack.event_id, /^tj\.po\.queue\.done\.v1\.[0-9a-f]{64}$/)
   assert.throws(() => buildPoAckPayload(item, { irsPoNo: 'X' }), (e) => e.code === 'PO_WORKER_ACK_IRS')
+})
+
+test('buildPoMappingAckPayload：写回 tj_gr_po_mappings 的证据负载（po_id/irs_po_no/evidence 契约）', () => {
+  const item = buildItem()
+  const p = buildPoMappingAckPayload(item, { irsPoNo: 'PO26000778' })
+  assert.equal(p.po_id, 'PO-123456')
+  assert.equal(p.irs_po_no, 'PO26000778')
+  assert.equal(p.evidence.checked_by, 'tj-worker-sql-readback')
+  assert.equal(p.evidence.source, 'post_readback_po')
+  assert.equal(p.evidence.po_ref, 'PO-123456')
+  assert.equal(p.evidence.xlsx_sha256, item.xlsx_sha256)
+  assert.ok(!Number.isNaN(Date.parse(p.evidence.checked_at)), 'checked_at 必须是有效时间')
+  assert.throws(() => buildPoMappingAckPayload(item, { irsPoNo: 'X' }), (e) => e.code === 'PO_WORKER_MAPPING_IRS')
 })
 
 // —— 切片 C：草稿逐行核对（录入 ≠ 已保存；不一致绝不进入 Save Intent）——
@@ -264,7 +278,7 @@ function makePoHarness({
   readBack = {},
   preflight = {},
 } = {}) {
-  const calls = { enter: 0, commit: 0, readBack: 0, preflight: 0, ack: [] }
+  const calls = { enter: 0, commit: 0, readBack: 0, preflight: 0, ack: [], mappingAck: [] }
   const item = validatePoItem(buildItem())
   const ledger = createLedger({})
   const records = []
@@ -287,6 +301,10 @@ function makePoHarness({
   const ackAdapter = {
     isReady: async () => (ack.isReady ? ack.isReady() : ackReady),
     send: async (p) => { calls.ack.push(p); return ack.send ? ack.send(p) : ackOk() },
+  }
+  const mappingAckAdapter = {
+    isReady: async () => true,
+    send: async (p) => { calls.mappingAck.push(p); return { ok: true } },
   }
   const readBackPo = async (it, opts = {}) => {
     calls.readBack++
@@ -337,6 +355,7 @@ function makePoHarness({
     padPo,
     readBackPo,
     ack: ackAdapter,
+    mappingAck: mappingAckAdapter,
     preflight: preflight === null ? null : preflightAdapter,
     ledger: wrapped,
     allowReal,
@@ -355,8 +374,13 @@ test('PO 状态机 happy path：能力就绪后按 录入→Save Intent→保存
   assert.equal(calls.readBack, 2) // 保存前 IRS 预存在查询 + 保存后回查
   assert.equal(calls.ack.length, 1)
   assert.deepEqual(calls.ack[0], buildPoAckPayload(item, { irsPoNo: 'PO26000778' }))
+  assert.equal(calls.mappingAck.length, 1)
+  assert.equal(calls.mappingAck[0].po_id, 'PO-123456')
+  assert.equal(calls.mappingAck[0].irs_po_no, 'PO26000778')
+  assert.equal(calls.mappingAck[0].evidence.checked_by, 'tj-worker-sql-readback')
+  assert.equal(calls.mappingAck[0].evidence.po_ref, 'PO-123456')
   assert.deepEqual(records.map((e) => e.status), [
-    'received', 'push_intent_verified', 'irs_preexistence_zero', 'po_entered', 'save_attempted', 'committed', 'readback_verified', 'ack_attempted', 'ack_accepted', 'verified',
+    'received', 'push_intent_verified', 'irs_preexistence_zero', 'po_entered', 'save_attempted', 'committed', 'readback_verified', 'mapping_ack_attempted', 'mapping_ack_done', 'ack_attempted', 'ack_accepted', 'verified',
   ])
   // Save Intent 必须先于实际 Save
   const iIntent = records.findIndex((e) => e.status === 'save_attempted')
@@ -542,6 +566,7 @@ test('PO 账本完整性失败（撕裂/替换/丢失）→ needs_review，绝�
     padPo: { isReady: () => true, enterPo: async () => { calls.enter++; return {} }, commitPo: async () => { calls.commit++; return { saved: true } } },
     readBackPo: Object.assign(async () => evidence(), { isReady: async () => true }),
     ack: { isReady: async () => true, send: async () => ackOk() },
+    mappingAck: { isReady: async () => true, send: async () => ({ ok: true }) },
     ledger: corrupted,
     allowReal: true,
     log: { log() {}, error() {} },
@@ -578,6 +603,7 @@ test('PO 账本 fsync 失败（save_attempted 未落盘）→ 不进入 Save，�
       return evidence()
     }, { isReady: async () => true }),
     ack: { isReady: async () => true, send: async () => ackOk() },
+    mappingAck: { isReady: async () => true, send: async () => ({ ok: true }) },
     preflight: { check: async (it) => ({ ok: true, intent: { id: 'i1', po_id: it.po_id, xlsx_sha256: it.xlsx_sha256, state: 'delivered' } }) },
     ledger: flaky,
     allowReal: true,

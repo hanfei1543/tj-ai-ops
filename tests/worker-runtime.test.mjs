@@ -348,6 +348,7 @@ test('离线端到端：真实 PO core 处理真实 XLSX，能力就绪时产出
         return { accepted: true, replayed: false, rejected: false, state: 'accepted', po_id: p.po_id, irs_po_number: p.irs_po_number }
       },
     },
+    mappingAck: { isReady: async () => true, send: async () => ({ ok: true }) },
     preflight: {
       check: async (it) => ({ ok: true, intent: { id: 'i1', po_id: it.po_id, xlsx_sha256: it.xlsx_sha256, state: 'delivered' } }),
     },

@@ -205,10 +205,27 @@ async function main() {
       readbackProbe = { at: Date.now(), ok }
       return ok
     }
+    // mapping 回写（po_mapping_ack）：走 GR 的 tj_gr_api 通道（executor 账号）。
+    // isReady 探测 session.can.po_mapping_ack，确认 RPC 已部署才放行 PO 处理。
+    let mappingAckProbe = { at: 0, ok: false }
+    const mappingAck = {
+      isReady: async () => {
+        if (Date.now() - mappingAckProbe.at < 60000) return mappingAckProbe.ok
+        try {
+          const s = await rpcCall('session', {})
+          mappingAckProbe = { at: Date.now(), ok: s?.can?.po_mapping_ack === true }
+        } catch {
+          mappingAckProbe = { at: Date.now(), ok: false }
+        }
+        return mappingAckProbe.ok
+      },
+      send: (payload) => rpcCall('po_mapping_ack', payload),
+    }
     poWorker = createPoWorker({
       padPo: poPad,
       readBackPo,
       ack: { isReady: () => poAck.isReady(), send: (payload) => poAck.send(payload) },
+      mappingAck,
       preflight: { check: (item) => poPreflight.check(item) },
       ledger: poLedger,
       // 显式授权：能力就绪不等于授权；默认 false，只有 TJ_PO_ALLOW_REAL 字面量 'true' 才允许录入/保存。
