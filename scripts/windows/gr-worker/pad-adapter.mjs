@@ -329,7 +329,8 @@ export function createPadAdapter(config = {}) {
 
 /**
  * 只读探测 bridge 是否部署了 post_readback_po 通道（能力检查，不是配置开关）。
- * 用不存在的引用 PO-000000 查一次：通道存在 → ok:true + sql_result；未知模式/桥不可达 → false。
+ * 用不存在的引用 PO-000000 查一次：通道存在 → 返回 sql_result（非 null）；未知模式/桥不可达 → false。
+ * 注意：探测用不存在的 PO，bridge 会以 code=4（文档未找到）返回，但仍带 sql_result；故以 sql_result 非空判通道存在，不要求 ok===true。
  * 绝不写库、绝不保存；worker 在 PO 保存之前用它决定是否允许动作。
  */
 export async function probePoReadbackChannel({ bridgeUrl = DEFAULT_BRIDGE_URL, fetchImpl = fetch, timeoutMs = 5000 } = {}) {
@@ -339,11 +340,11 @@ export async function probePoReadbackChannel({ bridgeUrl = DEFAULT_BRIDGE_URL, f
     const r = await fetchImpl(bridgeUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ args: ['sql', 'post_readback_po', 'PO-000000', '', '1'] }),
+      body: JSON.stringify({ args: ['sql', 'post_readback_po', 'PO-000000', '0000', '1'] }),
       signal: controller.signal,
     })
     const body = await r.json().catch(() => null)
-    return body?.ok === true && body?.sql_result != null
+    return body?.sql_result != null
   } catch {
     return false
   } finally {

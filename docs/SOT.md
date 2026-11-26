@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-27 02:07 UTC（mapping 回写全链落地：SQL+worker 代码已部署，worker 真机已部署 v8，测试单 PO-000033 已建触发 po_push，exceljs 依赖已补齐；剩 IRS 启动后真机联调）
+> 最后归档: 2026-11-26 18:08 UTC（mapping 回写全链落地：SQL+worker 代码已部署，worker 真机已部署 v8，测试单 PO-000033 已建触发 po_push，exceljs 依赖已补齐；剩 IRS 启动后真机联调）
 
 ## 1 当前焦点与下一步
 - **接续锚点（本会话，最重要）**：用户 2026-11-26 目标=**搞定 auto PO 最后阶段（自动保存拿 PO 号）+ PO→GR 连成一条链（.bat 一跑先 auto PO 建采购单、再 auto GR 录收货）+ 多单**。子代理 deleg_4f4edbc5 只读盘点真机 PAD：统一 Main STAGE30_UNIFIED_IMPORT_V2 现 **7 子流程**（新增 STAGE30_PO_COMMIT 117 动作 + STAGE30_GRN_COMMIT），PO 分支已接 po_enter→STAGE30_PO_ENTRY(487)/po_commit→STAGE30_PO_COMMIT(117)，Save/Yes/Close 控件已捕获(3/2/2)；PO_COMMIT 是否真按 Save=UNKNOWN。**本会话已落地 4/5 缺口（见 git 315f539）**：① preview po_push 派单器 `scripts/tj-po-dispatch.mjs` 已建（读 tj_gr_outbox kind='po_push'→7列PO_Lines Excel→worker PO_Worker_Queue，Management API 读 tj_preview，实测读路径 0 待派）；② worker 真机 .env 已加 7 个 TJ_PO_* 键 + worker_ctl restart（新 pid 5444，PO_Worker_Queue 目录已建）；③ 桥 WRITE_ALLOW 加 PO_Worker_Queue\Pending 并部署 bridge v3.6（C:\irs\bridge.js SHA 3f6965166407c2551b6c71485b6247d6ee40ff29b8a1ca776de031d56e643d44，probe 写 PO/GR/PO_Worker 三队列全通）；④ 网站 SQL 已部署（放开 po_push 隔离闸 GR_PUSH_BLOCKED + release 缺映射自动产 po_push，supabase/migrations/20261127_auto_po_dispatch.sql）。真源=本文件 ## 1 下一步第一步。
@@ -17,8 +17,8 @@
 - **（历史排障记录，已归档 SOT-full，非当前焦点）**：跑真实第一张 GRN 测试单（IRS PO26000795），已 10 次 attempt 迭代排障。已修：① F6 验证（Ctrl+C 单单元格正则误报 → {Down} 移焦后直接信任，靠 txtPO 读回兜底）；② 网格列结构重大纠错（实测 gridcInvoiceDTL 是 11 列 No/Item No./Description/UOM/Qty Avail/Old U/P/Qty/U/Price/Amount(EX)/Base Qty/Base Qty Received，非 SOT 00:55 记的 6 列；网格读回改为只靠行数正则 ^[0-9]+\t[^\t\r\n]+\t，删列头/逐行内容正则）；③ 残留断点（GRN_ENTRY 第 1 动作 Set variable，导致 Main Paused 超时）已清；④ halt/unhalt 机制摸清（args ["unhalt"] 归档+删 .tj-worker.lock.halt.json）。刚修复导航段 toggle 冲突：预切 Vendor tab 后再点 Vendor 会 toggle 回 Home 致导航失败，导航段改为「先检测 Goods Received 存在就直接点、不存在才点 Vendor tab 再点 Goods Received」。body 33231B 已重粘跑第 12 次 attempt：根因（PO26000795 供应商错 4000/F21）已修复——重建 PO26000797（供应商 4000/A25 + reference PO-000030，SQL 核对通过），同步修 Supabase（tj_gr_tasks.payload.irs_po_no→PO26000797 + payload_sha256 重算 b046537c + tj_gr_po_mappings）+ Windows task json + ledger（换路径 C:\TJ_STAGE29\worker\gr-ledger.jsonl 绕 sha_conflict）。第 12 次 F6 搜到 PO26000797（供应商匹配），进展到新错误 EMPTY_FULL_TABLE——F6 选 PO 后 IRS 打开 Purchase Order #4000/A25 单据（非带入收货明细），>> 带入失败、网格读回 0 行。已派子代理摸清：{Return}=F6弹窗OK（不打开PO单据）、点 >> 才带入收货网格；View PO 是 toggle（重复点会收起）、页面 3 个 Data Panel 串格。body 4 处修复已落地（View PO 条件点击/预存行改判 Qty row0/行数改判 Qty row0/ValidatedRows→RowsCount），第 13 次重跑仍 EMPTY_FULL_TABLE（ROWS=0，但 INVOICE_WRITE=True 说明 '>>' 确实被点了）——根因定案：'>>'（sbAddAll 带入按钮）是 DevExpress 普通 Button，物理点击(UIAutomation.Click.Click)不生效、需 UIAutomation.PressButton(Invoke 语义按压)；已改 body（32045B/544 动作）。第 14 次重跑仍 EMPTY_FULL_TABLE（ROWS=0），且跑完 F6「Purchase Order List」弹窗未关——根因再定位：body 的 F6 段缺「点搜索框聚焦+Ctrl+A清空+Enter触发搜索」，SendKeys 直接打 PO 号没进搜索框，列表未过滤、Down+Return 是 no-op、PO 未确认，'>>' 无明细可带。已派子代理钉死：F6 搜索框需物理点击聚焦（语义 click/focus 均不可用）、Ctrl+A+Delete 清空、逐字符键入即实时过滤、{Return} 只关窗不带入。body 已补「点搜索框 Edit 'PO26000778' 11 聚焦 + Ctrl+A + Delete」再键入 PO 号，第 15 次重跑仍 EMPTY_FULL_TABLE（ROWS=0，F6 弹窗 Record 0 of 0）——新根因：搜索框元素引用 'Edit PO26000778 11' 指向错字段（PO 号没进搜索框、列表未过滤），POH_DOCNO/POH_REFERENCE 字段被写进发票号 TEST-INV-001（selector 错位）。下一步：搜索框改用坐标点击（屏幕 930,272 / 窗口内相对 439,82）或重抓正确搜索框元素。
 - [机器铁证] 第一张 readBack 修复后 GRN 闭环完整跑通：网站 PO-000031(3595b81c)→IRS PO26000798(4000/A25/1050006000757 Qty10 16.40)→mapping_set→submit→approve→release→dispatcher→worker claim(attempt=1)→PAD 录入+保存→SQL readback→**GRN GN26007114**→网站 verify(verified)。readBack 证据 receive_date=2026-11-25(=GRH_InvoiceDate)、invoice_date=null，映射修复真机证实正确。
 - [待核实] readBack 日期映射修复真机证实正确，第一张 GRN 闭环跑通，可推进 .bat 运行形态落地。
-- [待核实] mapping 回写全链落地：SQL+worker 代码+worker 真机部署（manifest v8）完成，测试单 PO-000033 已建并触发 po_push，exceljs 依赖补齐；剩 IRS 启动后 PAD 真机联调
-- **下一步**：① 用户启动 IRS + BOTP/BOTP 登录（irsPOS.exe 当前没运行，heartbeat 停在 11-26 16:38）→ worker 自动读 PO-000033.xlsx → 能力检查 → PAD 录入 PO → Save → SQL readback → mappingAck 回写 → Website ACK；② mapping 回写后 receipt 不再 waiting_mapping，再 receipt_release 产 gr 任务 → GR worker 录收货 → 拿 GRN 号。测试单：PO-000033(po_header_id=6e5f2a65-8273-4192-9bcc-1263bc61a48f、po_line_id=502af692-aefc-45f9-8525-5b07465f9e2b)、receipt_id=b3bee0ed-b114-4aa1-9f78-c13fd3fcfec4、status=waiting_mapping。worker 已部署 manifest v8 pid 18180。
+- [待核实] 本会话修通 PO 录入 4 阻塞：①exceljs 依赖(push-node-modules.mjs SKIP_DIRS 误跳 dist/node_modules→重推整树 4257 文件) ②helper caps.po_enter/po_commit 硬编码 false→true(改 tj-ipc-helper.mjs，备份 .bak-caps) ③probePoReadbackChannel 空 ACCT+ok===true 判断→改 '0000'+sql_result 非空 ④dispatcher 缺 push_intent/delivery_evidence 写入→加 recordPushIntent(dispatch_started→delivered+server_prepared/windows_received 证据)。worker 能力检查全通过，PO-000033 push_intent delivered，IRS/PAD/Main 已跑，po_enter 是否已发待确认
+- **下一步**：① 查 po-req 确认 worker 是否发起 po_enter → PAD STAGE30_PO_ENTRY 录入 PO → Save(STAGE30_PO_COMMIT，Save 行为待验证) → SQL readback 拿 IRS PO 号 → mappingAck 回写 → Website ACK；② 回写后 receipt_release 产 gr 任务 → GR 录收货拿 GRN 号。测试单 PO-000033(po_header_id=6e5f2a65-8273-4192-9bcc-1263bc61a48f)，push_intent sha256=cb38652e8345cef89598f83a781dc5377807ec4edab36f954ebdcc6d7d9fa1c9。worker manifest v9 pid 18892。
 - **已排除/勿重试**：Edit subflow 对话框 Scope combobox 桥操作死路（UIA 标 offscreen，click/set-value/type/focus+Tab 全被拒）；PAD 2.74 文件导入/FUNCTION 包裹粘贴/ControlRepository 文本粘贴/控件 Copy-Paste/collection 均实测死路；不碰原件 TJ_PO_GRN_INTEGRATION_TEST；不把离线绿灯当全自动 PASS；UI 元素拾取器捕获靠真鼠标悬停/Ctrl+点击，桥 mouse-move/hover/click/right-click 均触发不了（key-down stateless fails closed 不能保持修饰键）；snapshot 会裁掉 gridcInvoiceDTL 的 Data Panel 子节点（complete=true 但 0 row/dataitem），判格内有无行靠 `find --name` 不靠 snapshot；Designer 内 press delete 无效、删除用 ctrl+x，双击动作改值会被 AMBIGUOUS_TARGET 拒（用搜索框过滤+坐标点击）；**点 Run 前必须先切到 Main tab——选中子流程 tab 点 Run 只跑该子流程，不跑 Main 循环（心跳不刷新、无报错、stderr 不生成，易误判 flow 没跑）**；**不碰业务单 PO26000787（未保存收货草稿，已关不保存）/PO15000367（历史单）——测试单全部自建**；agent-desktop click 直接用 snapshot ref 会 AMBIGUOUS_TARGET，必须先 find --exact 拿唯一 ref 再 click。
 - **对外简报**：收货自动化完整跑通了——新单自动建 PO、录入收货、拿到收货单号 GN26007114，日期核对正确；桌面一键启动 .bat 也已做好并实测能拉起 IRS 和 PAD，剩员工真机双击跑一单验收。
 
@@ -46,12 +46,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:358f56951675d2c534bf -->
+<!-- cli-handover:ddb53f44e528a98e61f6 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-26T17:12:45+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/358f56951675d2c534bf.json`
-- 原会话：`20261126_153647_d33468`；安全回合结束，历史已持久化。
+- 时间：2026-11-26T18:08:43+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/ddb53f44e528a98e61f6.json`
+- 原会话：`20261126_171245_d66cb5`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

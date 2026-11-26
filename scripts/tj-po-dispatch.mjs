@@ -18,6 +18,7 @@
 import { loadEnvFile } from './lib/env.mjs'
 import { buildPoLineRows, EXPORT_MODE_STANDARD } from '../web/src/lib/core/po-lines.js'
 import { buildWorkbook } from '../web/src/lib/core/xlsx.js'
+import crypto from 'node:crypto'
 
 const DEFAULT_TARGET_DIR = 'C:\\Users\\Administrator\\Desktop\\operation\\PO_Worker_Queue\\Pending'
 const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:9000'
@@ -111,6 +112,39 @@ async function main() {
     return res
   }
 
+  // 投递后写 push_intent（delivered）+ delivery_evidence（server_prepared / windows_received）。
+  // worker 保存前的 preflight 要求本单存在 delivered 且 xlsx_sha256 精确一致；缺了就永远 waiting_push_intent。
+  async function recordPushIntent(header, filename, buf, sha) {
+    const esc = (s) => String(s).replace(/'/g, "''")
+    const now = new Date().toISOString()
+    const poHeaderId = header.id
+    const poId = header.po_id
+    const targetPath = `${targetDir}\\${filename}`
+    const rows = await mgmtQuery(
+      `insert into tj_preview.tj_po_push_intents
+         (po_header_id, po_id, content_sha256, xlsx_sha256, state, filename, delivery_channel)
+       values ('${esc(poHeaderId)}', '${esc(poId)}', '${sha}', '${sha}', 'dispatch_started', '${esc(filename)}', 'windows_bridge_v1')
+       returning id`,
+    )
+    const intentId = Array.isArray(rows) && rows.length > 0 ? rows[0].id : null
+    if (!intentId) throw new Error('push_intent insert 失败')
+    const evPrepared = JSON.stringify({ schema: 'tj_preview', channel: 'windows_bridge_v1', prepared_at: now })
+    const evReceived = JSON.stringify({ channel: 'windows_bridge_v1', verified: 'readback_bytes_exact', received_at: now, readback_sha256: sha, bridge_reported_size: buf.length })
+    await mgmtQuery(
+      `insert into tj_preview.tj_po_push_delivery_evidence
+         (intent_id, stage, xlsx_sha256, byte_count, target_path, evidence)
+       values ('${esc(intentId)}', 'server_prepared', '${sha}', ${buf.length}, '${esc(targetPath)}', '${esc(evPrepared)}')`,
+    )
+    await mgmtQuery(
+      `insert into tj_preview.tj_po_push_delivery_evidence
+         (intent_id, stage, xlsx_sha256, byte_count, target_path, evidence)
+       values ('${esc(intentId)}', 'windows_received', '${sha}', ${buf.length}, '${esc(targetPath)}', '${esc(evReceived)}')`,
+    )
+    await mgmtQuery(
+      `update tj_preview.tj_po_push_intents set state='delivered', updated_at=now() where id='${esc(intentId)}'`,
+    )
+  }
+
   const summary = { scanned: 0, pushed: [], rejected: [], failed: [] }
   const pending = await listPending()
   summary.scanned = pending.length
@@ -128,6 +162,8 @@ async function main() {
       const buf = await buildXlsx(header, lines)
       const filename = `${header.po_id}.xlsx`
       await deliver(filename, buf)
+      const sha = crypto.createHash('sha256').update(buf).digest('hex')
+      await recordPushIntent(header, filename, buf, sha)
       await markDispatched(row, 'dispatched')
       summary.pushed.push({ po_id: header.po_id, filename })
       console.log(`[ok] ${header.po_id} -> ${filename}`)

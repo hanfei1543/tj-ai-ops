@@ -1,68 +1,18 @@
 #!/usr/bin/env node
-// 递归收集 exceljs 完整依赖闭包，推送到 Windows worker node_modules。
+// 推送整个 node_modules（含嵌套 node_modules + dist）到 Windows worker node_modules。
+// 不用「依赖闭包」收集——嵌套依赖因版本冲突会被 hoist 到顶层（如 core-util-is），
+// 闭包收集会漏掉这些 hoist 包；直接遍历整个 node_modules 最可靠。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 const BRIDGE = 'http://127.0.0.1:9000'
 const NODE_MODULES = 'node_modules'
-const TARGET_ROOT = 'C:\\TJ_STAGE29\\worker\\scripts\\windows\\gr-worker\\node_modules'
+const TARGET_ROOT = 'C:\\\\TJ_STAGE29\\\\worker\\\\scripts\\\\windows\\\\gr-worker\\\\node_modules'
 
-const SKIP_DIRS = new Set(['test', 'tests', 'dist', '.github', 'docs', 'examples', 'benchmark', 'coverage', 'node_modules'])
+// 不能跳过 'dist'（uuid/async 等入口在 dist/）和 'node_modules'（嵌套依赖）。
+const SKIP_DIRS = new Set(['test', 'tests', '.github', 'docs', 'examples', 'benchmark', 'coverage'])
 const SKIP_EXT = new Set(['.map', '.ts', '.md', '.txt', '.d.ts', '.markdown', '.yml', '.yaml'])
-
-function readPkg(pkg) {
-  const p = path.join(NODE_MODULES, pkg, 'package.json')
-  try { return JSON.parse(readFileSync(p, 'utf8')) } catch { return null }
-}
-
-// 递归收集依赖闭包
-function collectClosure(roots) {
-  const seen = new Set()
-  const queue = [...roots]
-  while (queue.length) {
-    const pkg = queue.shift()
-    if (seen.has(pkg)) continue
-    const p = readPkg(pkg)
-    if (!p) continue
-    seen.add(pkg)
-    const deps = p.dependencies || {}
-    for (const [name, ver] of Object.entries(deps)) {
-      const scoped = name.startsWith('@')
-      const resolved = scoped ? name : name
-      if (!seen.has(resolved)) queue.push(resolved)
-    }
-  }
-  return [...seen]
-}
-
-function collectFiles(pkgs) {
-  const out = []
-  for (const pkg of pkgs) {
-    const dir = path.join(NODE_MODULES, pkg)
-    if (!exists(dir)) continue
-    for (const [root, dirs, files] of walk(dir)) {
-      for (const f of files) {
-        const ext = path.extname(f).toLowerCase()
-        if (SKIP_EXT.has(ext)) continue
-        if (!['.js', '.json', '.cjs', '.mjs'].includes(ext)) continue
-        const abs = path.join(root, f)
-        out.push({ abs, rel: path.relative(NODE_MODULES, abs).replace(/\\/g, '/'), size: statSync(abs).size })
-      }
-    }
-  }
-  return out
-}
-
-function exists(p) { try { statSync(p); return true } catch { return false } }
-function* walk(dir) {
-  const dirs = []; const files = []
-  for (const e of readdirSync(dir)) {
-    const full = path.join(dir, e); const st = statSync(full)
-    if (st.isDirectory()) { if (!SKIP_DIRS.has(e)) dirs.push(e) } else files.push(e)
-  }
-  yield [dir, dirs, files]
-  for (const d of dirs) yield* walk(path.join(dir, d))
-}
+const KEEP_EXT = new Set(['.js', '.json', '.cjs', '.mjs'])
 
 async function bridgeWrite(winPath, buf) {
   const r = await fetch(BRIDGE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ write: { path: winPath, b64: buf.toString('base64') } }) })
@@ -70,10 +20,30 @@ async function bridgeWrite(winPath, buf) {
   if (!j.ok) throw new Error(`write ${winPath}: ${j.error || 'fail'}`)
 }
 
+function collectFiles() {
+  const files = []
+  function walk(dir) {
+    let entries
+    try { entries = readdirSync(dir) } catch { return }
+    for (const e of entries) {
+      const full = path.join(dir, e)
+      let st
+      try { st = statSync(full) } catch { continue }
+      if (st.isDirectory()) {
+        if (!SKIP_DIRS.has(e)) walk(full)
+      } else {
+        const ext = path.extname(e).toLowerCase()
+        if (!KEEP_EXT.has(ext) || SKIP_EXT.has(ext)) continue
+        files.push({ abs: full, rel: path.relative(NODE_MODULES, full).replace(/\\/g, '/'), size: st.size })
+      }
+    }
+  }
+  walk(NODE_MODULES)
+  return files
+}
+
 async function main() {
-  const pkgs = collectClosure(['exceljs'])
-  console.log('依赖闭包包数:', pkgs.length)
-  const files = collectFiles(pkgs)
+  const files = collectFiles()
   const total = files.reduce((s, f) => s + f.size, 0)
   console.log(`文件数 ${files.length}，${(total / 1024 / 1024).toFixed(2)} MB`)
 
@@ -92,4 +62,5 @@ async function main() {
   if (failed) { errors.forEach((e) => console.error('  ' + e)); process.exit(1) }
   console.log('ALL OK')
 }
+
 main().catch((e) => { console.error(e); process.exit(1) })
