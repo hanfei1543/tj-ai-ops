@@ -647,3 +647,7 @@
 - PO 派单链离线接线完成（子代理 + 主脑验收）：helper caps po_enter/po_commit→true（worker isReady 由 false 变 true，新增 tests/po-helper-readiness.test.mjs）；Main 生成器 po_commit 从 fail-closed 接上 STAGE30_PO_COMMIT（第 4 函数，CCommitAllowed 固定 DENY，repository 三源合并 27 控件）；npm 433/433 + run_all 72/72 全绿；产物 sha256 已录。遗留缺口=draft_id 上游恒空（PO_ENTRY 未采集草稿号），真机 commit 门禁必拒，下一步先修。
 - 预览库 tj_preview PO 清理 25→3（删 22 张测试废单：16 干净删 + 6 冻结/推送锁临时关 6 保护触发器强删后恢复，re-enable 已核实；PO-000031 真 GRN GN26007114 完好，无孤儿数据）。
 - 根因定案：auto PO 与 auto GR 未接一起——worker po-pad-adapter.isReady() 要求 po-heartbeat.json 声明 po_enter/po_commit/po_ipc_expiry=true 才派 PO，但 PAD Main 未写该心跳/无 po_enter 动作（代码注释原话），故只跑 auto GR。改 helper caps 不解决。下一步=PAD Main 补 PO 分支派单动作。
+
+## 2026-11-27 05:53 — 2026-11-27 candidate导入V3完成+定案4错误+连续批量验收标准
+
+- [PROGRESS 2026-11-27T05:50Z] candidate 导入 V3 完成（deleg_e3510b9f）：4 GLOBAL 函数全落地（Main 104 / GRN_ENTRY 435 / PO_ENTRY 464 / PO_COMMIT 147）+ 控件解析 24/24 + 保存 draft 落盘（重新打开复核过）。定案 4 错误：① PO_COMMIT 131/135 UIAutomation.PressButton 真机不存在（硬阻塞，PO Save 不可执行）②③ PO_ENTRY 337/346 CALL IRS_Add_Item/IRS_Select_UOM 带参（Global 子流程不支持参数）④ PO_COMMIT 关打印预览逻辑 CCommitCloseAllowed=False 不执行（连续过账断点）。用户追加验收标准 = 连续批量（一次推 3 张 PO 依次过账拿 3 GRN，不只 1 张）。新建 REQUIRED 交接单 docs/handoffs/stage30-v3-import-fix-and-batch-run.md（自包含：4 错误修法 + 5 步 + 避坑 + 工具通道）。
