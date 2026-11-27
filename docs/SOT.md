@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-27 04:33 UTC（本会话：PO 派单链 draft_id 幻影根因定案+修复、mapping 回写确认已落地、CCommitAllowed 授权翻转进行中；下会话补 native-flow 测试 + 真机部署/真 Run）
 
 ## 1 当前焦点与下一步
-- **接续锚点（新会话第一动作）**：离线链已全绿（native-flow 测试已改 ALLOW_ONE_SAVE，run_all.sh 全绿，子代理 deleg_9aa16079）。真机第一动作 = 部署 worker(mappingAck) + worker .env 设 TJ_PO_ALLOW_REAL=true → 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD → 建测试 PO → 真 Run。
-- **本轮完成（离线，2026-11-26）**：① helper caps 已是 true（上一轮 9928795 改）；② Main po_commit→CALL STAGE30_PO_COMMIT（第 4 函数）；③ draft_id 幻影定案+修复（draft.draft_id=po_id + evidence 反映真实校验）；④ mapping 回写确认已写完 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署）；⑤ CCommitAllowed DENY→ALLOW_ONE_SAVE（trust-the-worker 闸）+ native-flow 测试断言同步翻转；全部 run_all.sh + npm test 全绿。
-- **下一步（按序，第一条=接续锚点）**：① 部署 worker（mappingAck）+ worker .env 设 TJ_PO_ALLOW_REAL=true；② 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD；③ 建测试 PO → 真 Run：PO_ENTER 拿 draft → PO_COMMIT 单次 Save → SQL 回查 POH_DocNo → mapping 回写 → 自动转 GR 拿 GRN。
+- **接续锚点（新会话第一动作）**：真机侦察定案（deleg_822ebee1）——一条龙整条链未真正跑通：PO 侧 _tj_ipc\po 0 session（从未执行）、最新 candidate 未导入 PAD（26 flow 无统一 Main）、GR helper caps 仍硬编码 save_entry/commit_save=false（GN26007114 系旁路非自动链）。子代理 deleg_e3510b9f 正把 candidate 导入成独立 STAGE30_UNIFIED_IMPORT_V3 flow（不碰在跑的 V2）。接续第一动作 = 等 V3 导入结果 → 验证控件解析 → 修 helper GR caps + 清残留 task → 补 GR commitSave → 建测试 PO → 切 Main 到 V3 真 Run。
+- **本轮完成（真机，2026-11-27）**：① 核实 worker 已最新（manifest v9，po-worker-core/worker/worker-core/pad-adapter/po-pad-adapter 五文件 sha256 与本地一致）+ .env 已 TJ_PO_ALLOW_REAL=true（原「待部署」实际已完成）；② 真机侦察（deleg_822ebee1）定案全链状态；③ candidate 已推目标机 Outbox（1047574B）；④ 档三收尾 commit 5d93b39（irs-pos-ui 实测补记 + 桥客户端入库 + scratch gitignore）。
+- **下一步（按序，第一条=接续锚点）**：① 导入 V3 完成 + 控件解析 22/24（缺 Qty row 0/Editing control 已知正常）；② 修 helper GR caps(save_entry/commit_save→true) + 清 GR_Queue 残留 task 7f141006（NeedsReview/Done 里的旧单，防改 caps 后重复 Save）；③ 补 candidate GR commitSave（现 fail-closed，需 F8→Confirm Yes 单次 Save）；④ 建测试 PO → 切 Main 到 V3 → 真 Run：PO_ENTER→PO_COMMIT→SQL 回查 POH_DocNo→mapping 回写→转 GR 拿 GRN。
 - **现场铁律（接 PO 仍要用）**：① IRS BOTP/BOTP，跑前重启+登录；② Invoice Date=receive_date、Due Date 不填、Post Date 写死；③ F6 弹窗物理点 OK(568,822)、View PO toggle 展开禁点(107,946)；④ 清网格 F1 前先点 Account(242,199)；⑤ 网格行数靠 UIA find --name 'Qty row N'，剪贴板抓不到；⑥ commit 契约 result.json kind=commit_submitted、confirmation_clicked=true、无 saved。
 - **数据清理（上轮）**：tj_preview PO 25→3（留 PO-000030/000031/000033），PO-000031 真 GRN GN26007114 完好。
 - **已排除/勿重试**：只改 helper caps 不解决 draft_id 缺口（已定位为 IRS 无录入期草稿号）；GRN_ENTRY F6/View PO/网格排障已通勿重试；不碰业务单 PO26000787/PO15000367。
