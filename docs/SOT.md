@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-27 14:03 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：修 PO_ENTRY result.json 的 draft_id/evidence 赋值（真机旧版恒空）→ 经桥读真机 STAGE30_PO_ENTRY outcome 段现状 → 按 build_po_entry.py 正确语义修 → 重粘保存回 0 错误 → 第三次截断重置回 seq290 + 移 PO-000034.xlsx 回 Pending → unhalt + worker_ctl start 重跑 PO-000034。
-- **当前焦点**：PO_COMMIT 第 15 行 Value 空已删、保存、错误清零（独立读回 Errors list (0) 确认，tab 名已去 Has error）。但更深根因浮出：worker 12:33 重跑**走到 entry 阶段就 failclosed**（不是卡 PO_COMMIT），读回真机两份 result.json（UTF-16LE）铁证：draft.draft_id="" 恒空、evidence.actual=false、full_grid=false（header 第二份=true），helper 判 `PO_ENTER_EVIDENCE_MISSING_FAILCLOSED: draft_id,draft_lines,evidence_actual,evidence_header,evidence_full_grid` → needs_review → halt。根因 = 真机 PO_ENTRY outcome 段第 479 行在 `IF G_PUiTouched` 块外无条件 `SET G_PDraftId TO %G_PRequestId%`（请求 UUID，非空但错值；侦察已实锤全流程无 G_PPoId 赋值）。draft_id 应 = G_PPoId（PO 号）：entry 与 commit 是两次独立 IPC 请求、request_id 不同，只有 po_id 跨阶段稳定，helper 靠它绑定草稿防串单。新版 build_po_entry.py 第 832 行在 IF 块内 `SET G_PDraftId TO G_PPoId`（正确）。上一会话「修 4 处」没解决这个。
-- **下一步**：① 经桥读真机 STAGE30_PO_ENTRY 的 result.json 写入前 outcome 段（draft_id/evidence 赋值区）确认现状 → ② 按 build_po_entry.py 语义修：`SET G_PDraftId TO G_PPoId`（IF UiTouched 内）+ evidence 三 flag 按真实读回赋值 → ③ 重粘保存 PO_ENTRY 回 0 错误 → ④ 第三次截断重置（回 seq290）+ 移 PO-000034.xlsx 回 Pending → ⑤ unhalt + worker_ctl start 重跑 → ⑥ 观察 entry→commit→readBack→GRN → ⑦ 连续 3 张验收。
-- **已排除/勿重试**：PO_COMMIT 第 15 行 Value 空已删勿重做；别再用旧 GR_ONLY_BACKUP 版 PO_ENTRY（draft_id 恒空）；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；helper caps 不是开闸手段；清 halt 走 bridge unhalt；不用 NOPARAM 版替换（缺 authorization 校验）。
-- **对外简报**：收货自动化这次挖到一个更深的问题——电脑把单子录进去了，但回执里「单号」和「核对结果」几个字段是空的，系统当成没录好直接拒收。删掉那个空参数错误后，下一步要修电脑回执里这几个空字段，再重跑看能不能一路自动入账。
+- **接续锚点**：V3 断点已移除（PO_ENTRY line 3，剩 0），但 V3 仍 Paused（调试器撞断点后保持暂停、心跳 15:52:46 冻结）。先恢复 V3 运行（点 Run 继续，或停 V3 重 Run）→ 第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → unhalt + worker_ctl start → 观察 V3 Main 领 po_enter 跑 entry→commit→readBack→GRN。
+- **当前焦点**：方向性纠正——真正在跑的是 **V2（稳定版，只有 GR 收货流程，PO 是半成品）**，而 PO 完整流程在 **V3（ChatGPT 写的合并 PO 版，STAGE30_UNIFIED_IMPORT_V3，从未 Run）**。之前几会话改 V3 对象对（PO 在 V3）但 V3 一直没启用，反复重启 worker 观察 V2 failclosed 是空转。本会话已完成：改 V3 PO_ENTRY 第 479 行 `SET G_PDraftId TO %G_PRequestId%→%G_PPoId%`（draft_id 应=PO 号跨阶段绑定草稿，entry/commit 是两次独立请求 request_id 不同）；核实 V3 设计器 0 错误、PO_ENTRY 489 动作、PO_COMMIT 146 动作已换 F8+Yes（无 PressButton）；清 IRS 残留 PO-000034 草稿（点 Clear）；关 11 个无用 PAD flow；停 V2 + Run V3（切换成功、心跳刷新）；第四次截断+unhalt+重启 worker。新卡点：V3 PO_ENTRY line 3 残留 **breakpoint** 阻塞 po_enter（请求超时 req 进 expired → worker WORKER_HALTED），已派子代理移除。
+- **下一步**：① 恢复 V3 运行（V3 现 Paused：断点已删但调试器保持暂停态，点 Run 按钮继续执行；注意 click 用 find --role button --name Run 拿唯一 ref，snapshot 里的 saved ref 可能 AMBIGUOUS_TARGET）→ ② 第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → ③ unhalt + worker_ctl start（先 unhalt 清 .tj-worker.lock.halt.json，否则 worker 秒 HALTED）→ ④ 观察 V3 Main 领 po_enter → entry→commit→readBack→GRN（拿 GN 号）→ ⑤ 连续 3 张验收。
+- **已排除/勿重试**：勿再重启 worker 观察 V2（V2 无完整 PO 流程，注定 entry failclosed）；V3 断点已派子代理移除勿重复；PO_COMMIT 第 15 行已删、PO_ENTRY 第 479 行已改 G_PPoId 勿重做；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；清 halt 走 bridge unhalt（不是 stop/restart）。
+- **对外简报**：采购单自动录入之前几轮一直改错了版本——真正在跑的是只有收货功能的旧版，采购单流程在另一个还没启用的新版里。这轮已经切到新版，但新版里一个调试断点卡住了录入，正在清掉它；清完就能真正验证采购单能不能一路自动入账拿单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
@@ -24,7 +24,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] V2→V3 切换完成（停 V2、Run V3），PO_ENTRY 第 479 行 draft_id 已改 G_PPoId，断点已移除；V3 现 Paused 待恢复，worker HALTED 待 unhalt+重启。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
