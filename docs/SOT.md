@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-27 12:21 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
+> 最后归档: 2026-11-27 12:45 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：修 PAD V3 STAGE30_PO_COMMIT 第 15 行 Parameter 'Value' 空（设计期 error，worker 反复 halt 的根因，用户截图证实）→ 经桥读第 15 行实际动作 → 修 Value 空 → 重粘+保存回 0 错误 → 再 unhalt+重启 worker 重跑 PO-000034。
-- **当前焦点**：第二次账本截断重置已完成（RESET_OK，账本回 seq290、PO-000034.xlsx 移回 Pending、unhalt 成功），但 worker 重启后活约 28s 又 WORKER_HALTED（entry_uncertain）。用户截图证实根因在 PAD 侧：V3 的 STAGE30_PO_COMMIT 第 15 行 `Parameter 'Value': Can't be empty`（设计期错误，Errors list 1 条）。PO_COMMIT F8 版（147 动作）07:30 重粘时无 error，现冒 Value 空 = PO_ENTRY 重粘（489 动作）后引入/暴露。PO_COMMIT body 第 14/15 行 = `SET CCommitReadbackReference/Supplier TO $''''''`（空字符串初始化，被 PAD 判定 Value 空）。worker/helper 4 bug 已修完不是根因。
-- **下一步**：① 经桥读 PAD Designer STAGE30_PO_COMMIT 第 15 行实际动作+Value 状态 → ② 修 Value 空（删空字符串初始化 SET CCommitReadbackReference/Supplier TO $'''''' 或补非空 sentinel）→ ③ 重粘+保存 V3 回 0 错误 → ④ unhalt + worker_ctl start 重跑 PO-000034 → ⑤ 观察 enterPo→reconcile→commitPo(F8+Confirm Yes)→readBackPo→mapping_ack→GRN；⑥ 连续 3 张验收。
-- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；helper caps 不是开闸手段；清 halt 走 bridge unhalt；不用 NOPARAM 版替换（它缺 authorization 校验）。
-- **对外简报**：收货自动化第二次重置那张单做完了，电脑重跑又卡住；这次定位到真因是电脑上 PAD 流程的保存段有一个空参数没填（报错 Value 空），下一步补上这个空参数再重跑，看能不能一路自动入账拿到单号。
+- **接续锚点**：修 PO_ENTRY result.json 的 draft_id/evidence 赋值（真机旧版恒空）→ 经桥读真机 STAGE30_PO_ENTRY outcome 段现状 → 按 build_po_entry.py 正确语义修 → 重粘保存回 0 错误 → 第三次截断重置回 seq290 + 移 PO-000034.xlsx 回 Pending → unhalt + worker_ctl start 重跑 PO-000034。
+- **当前焦点**：PO_COMMIT 第 15 行 Value 空已删、保存、错误清零（独立读回 Errors list (0) 确认，tab 名已去 Has error）。但更深根因浮出：worker 12:33 重跑**走到 entry 阶段就 failclosed**（不是卡 PO_COMMIT），读回真机两份 result.json（UTF-16LE）铁证：draft.draft_id="" 恒空、evidence.actual=false、full_grid=false（header 第二份=true），helper 判 `PO_ENTER_EVIDENCE_MISSING_FAILCLOSED: draft_id,draft_lines,evidence_actual,evidence_header,evidence_full_grid` → needs_review → halt。根因 = 真机 PO_ENTRY outcome 段 draft_id 赋值逻辑坏：旧 GR_ONLY_BACKUP 语义在 `IF G_PUiTouched=TRUE` 块外无条件 `SET G_PDraftId TO $''''''` 把赋值覆盖成空；新版 build_po_entry.py 已在 IF 块内 `SET G_PDraftId TO G_PPoId`（正确）。上一会话「修 4 处」没解决这个。
+- **下一步**：① 经桥读真机 STAGE30_PO_ENTRY 的 result.json 写入前 outcome 段（draft_id/evidence 赋值区）确认现状 → ② 按 build_po_entry.py 语义修：`SET G_PDraftId TO G_PPoId`（IF UiTouched 内）+ evidence 三 flag 按真实读回赋值 → ③ 重粘保存 PO_ENTRY 回 0 错误 → ④ 第三次截断重置（回 seq290）+ 移 PO-000034.xlsx 回 Pending → ⑤ unhalt + worker_ctl start 重跑 → ⑥ 观察 entry→commit→readBack→GRN → ⑦ 连续 3 张验收。
+- **已排除/勿重试**：PO_COMMIT 第 15 行 Value 空已删勿重做；别再用旧 GR_ONLY_BACKUP 版 PO_ENTRY（draft_id 恒空）；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；helper caps 不是开闸手段；清 halt 走 bridge unhalt；不用 NOPARAM 版替换（缺 authorization 校验）。
+- **对外简报**：收货自动化这次挖到一个更深的问题——电脑把单子录进去了，但回执里「单号」和「核对结果」几个字段是空的，系统当成没录好直接拒收。删掉那个空参数错误后，下一步要修电脑回执里这几个空字段，再重跑看能不能一路自动入账。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
@@ -24,8 +24,9 @@
 
 ## 3 未归档缓冲池
 
-- [机器铁证] git commit: 514db2b docs(sot): 档二对齐侦察结果(二次截断点seq290)+补上一会话flush归档
-- [待核实] 第二次截断重置完成（RESET_OK seq290 + PO-000034.xlsx 回 Pending + unhalt），但 worker 重启 28s 又 halt（entry_uncertain）；根因 = PAD V3 STAGE30_PO_COMMIT 第 15 行 Parameter 'Value' 空（用户截图证实），需修 Value 空后重粘再重启。
+- [机器铁证] PO_COMMIT 第 15 行 Value 空已删保存：真机 tab 名从 'STAGE30_PO_COMMIT, Has error,' 变回 'STAGE30_PO_COMMIT'，Errors list (0)，动作数 151→150（子代理 deleg_0dc7b82b 报告 + 主脑独立 snapshot 读回确认）。
+- [待核实] 真根因=PO_ENTRY result.json 的 draft_id/evidence 恒空（旧 GR_ONLY_BACKUP 版 outcome 段在 IF 块外无条件 SET G_PDraftId TO $'''''' 覆盖赋值），helper failclosed 五字段，需按 build_po_entry.py 语义修。读回铁证：result-8911791c（reason=STOP_REFERENCE_NOT_BLANK）draft_id="" lines=[] evidence 全 false；result-c6a4bc94（reason=ENTRY_ACTIONS_COMPLETED_GRID_AND_DRAFT_UNVERIFIED）draft_id="" lines 1 行 qty=5/price=18 exact header=true actual=false full_grid=false。
+- [机器铁证] worker 已 stop（killed pid 20868）；账本 HEAD=294（seq291-294 = 12:33 重跑 received→push_intent_verified→irs_preexistence_zero→entry needs_review），PO-000034.xlsx 在 PO_Worker_Queue\NeedsReview（不在 Pending）；halt 文件不存在。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -36,12 +37,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:fd7592d4d1673e2595ed -->
+<!-- cli-handover:ca0bb63305357c46d8ca -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-27T12:21:02+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/fd7592d4d1673e2595ed.json`
-- 原会话：`20261127_112745_4de6ea`；安全回合结束，历史已持久化。
+- 时间：2026-11-27T12:45:06+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/ca0bb63305357c46d8ca.json`
+- 原会话：`20261127_122102_db2e28`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
