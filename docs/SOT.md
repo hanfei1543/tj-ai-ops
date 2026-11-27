@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-26 21:30 UTC（本会话：PO 派单链 draft_id 幻影根因定案+修复、mapping 回写确认已落地、CCommitAllowed 授权翻转进行中；下会话补 native-flow 测试 + 真机部署/真 Run）
+> 最后归档: 2026-11-27 04:33 UTC（本会话：PO 派单链 draft_id 幻影根因定案+修复、mapping 回写确认已落地、CCommitAllowed 授权翻转进行中；下会话补 native-flow 测试 + 真机部署/真 Run）
 
 ## 1 当前焦点与下一步
 - **接续锚点（新会话第一动作）**：离线链已全绿（native-flow 测试已改 ALLOW_ONE_SAVE，run_all.sh 全绿，子代理 deleg_9aa16079）。真机第一动作 = 部署 worker(mappingAck) + worker .env 设 TJ_PO_ALLOW_REAL=true → 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD → 建测试 PO → 真 Run。
@@ -24,11 +24,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] draft_id 幻影根因定案+修复（子代理 deleg_f3726986 + 主脑验收）：实查 IRS 录入界面 Doc No 字段为空（POH_DocNo 保存时才分配），录入阶段无草稿号。改 draft.draft_id=po_id、evidence.actual/header/full_grid 反映流程真实校验，run_all 73/73 + npm 433/433 全绿。随后主脑把 CCommitAllowed 从 DENY→ALLOW_ONE_SAVE（trust-the-worker 闸，build_native_main.py 绑定+validate 已改），但 native-flow 测试仍断言旧 DENY 行为待更新（半成品断点）。
-- [PROGRESS] mapping 回写确认已写完并 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署），本会话核实无需重写。
-- [PROGRESS] PO 派单链离线接线完成（子代理 + 主脑验收）：helper caps po_enter/po_commit→true（worker isReady 由 false 变 true，新增 tests/po-helper-readiness.test.mjs）；Main 生成器 po_commit 从 fail-closed 接上 STAGE30_PO_COMMIT（第 4 函数，CCommitAllowed 固定 DENY，repository 三源合并 27 控件）；npm 433/433 + run_all 72/72 全绿；产物 sha256 已录。遗留缺口=draft_id 上游恒空（PO_ENTRY 未采集草稿号），真机 commit 门禁必拒，下一步先修。
-- [PROGRESS] 预览库 tj_preview PO 清理 25→3（删 22 张测试废单：16 干净删 + 6 冻结/推送锁临时关 6 保护触发器强删后恢复，re-enable 已核实；PO-000031 真 GRN GN26007114 完好，无孤儿数据）。
-- [PROGRESS] 根因定案：auto PO 与 auto GR 未接一起——worker po-pad-adapter.isReady() 要求 po-heartbeat.json 声明 po_enter/po_commit/po_ipc_expiry=true 才派 PO，但 PAD Main 未写该心跳/无 po_enter 动作（代码注释原话），故只跑 auto GR。改 helper caps 不解决。下一步=PAD Main 补 PO 分支派单动作。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00

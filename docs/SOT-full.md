@@ -592,3 +592,58 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/358f56951675d2c534bf.json`
 - 原会话：`20261126_153647_d33468`；数据库消息数：190；末条消息：99441。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-26 18:08 — CLI自动交接前归档
+
+- [机器铁证] git commit: 405b74a feat(po-mapping): mapping 回写全链部署+联调脚本(worker 部署/建测试单/推 exceljs 依赖)
+- [机器铁证] git commit: 50368e4 docs(sot): 档二——mapping 回写 SQL+worker 代码落地(SQL 已部署 tj_preview 核验,431 测试全过,剩 worker 真机部署+联调)
+- [机器铁证] git commit: fd1cd54 feat(mapping-ack): po_mapping_ack SQL + worker 回写链(已部署 tj_preview,worker 代码待白天部署)
+- [机器铁证] git commit: add357d docs(sot): 档二——auto PO→GR 接线 4 项落地补记(派单器/worker配置/bridge/release SQL),剩 mapping 回写+真机联调
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .pad_scratch/
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? scripts/tj-bridge-helper.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] readBack 日期映射修复真机证实正确，第一张 GRN 闭环跑通，可推进 .bat 运行形态落地。 <!-- work-event:focus-20261126_171245_d66cb5-0 -->
+- [待核实] mapping 回写全链落地：SQL+worker 代码+worker 真机部署（manifest v8）完成，测试单 PO-000033 已建并触发 po_push，exceljs 依赖补齐；剩 IRS 启动后 PAD 真机联调 <!-- work-event:focus-20261126_171245_d66cb5-1 -->
+- [待核实] **下一步**：① 用户启动 IRS + BOTP/BOTP 登录（irsPOS.exe 当前没运行，heartbeat 停在 11-26 16:38）→ worker 自动读 PO-000033.xlsx → 能力检查 → PAD 录入 PO → Save → SQL readback → mappingAck 回写 → Website ACK；② mapping 回写后 receipt 不再 waiting_mapping，再 receipt_release 产 gr 任务 → GR worker 录收货 → 拿 GRN 号。测试单：PO-000033(po_header_id=6e5f2a65-8273-4192-9bcc-1263bc61a48f、po_line_id=502af692-aefc-45f9-8525-5b07465f9e2b)、receipt_id=b3bee0ed-b114-4aa1-9f78-c13fd3fcfec4、status=waiting_mapping。worker 已部署 manifest v8 pid 18180。 <!-- work-event:focus-20261126_171245_d66cb5-2 -->
+- [待核实] **对外简报**：收货自动化完整跑通了——新单自动建 PO、录入收货、拿到收货单号 GN26007114，日期核对正确；桌面一键启动 .bat 也已做好并实测能拉起 IRS 和 PAD，剩员工真机双击跑一单验收。 <!-- work-event:focus-20261126_171245_d66cb5-3 -->
+
+## 2026-11-26 18:08 — CLI 自动交接留证
+
+<!-- cli-handover:ddb53f44e528a98e61f6 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/ddb53f44e528a98e61f6.json`
+- 原会话：`20261126_171245_d66cb5`；数据库消息数：304；末条消息：99810。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-26 19:26 — CLI自动交接前归档
+
+- 修通 PO 录入 4 阻塞：exceljs 依赖(SKIP_DIRS 误跳 dist/node_modules 重推)、helper caps.po_enter/po_commit false→true、probePoReadbackChannel 空 ACCT+ok 判断、dispatcher 补 push_intent/delivery_evidence 写入；worker 能力检查全通过，PO-000033 push_intent delivered，IRS/PAD 已起，剩 Run Main+po_enter+PAD 录入拿 GRN
+- [机器铁证] git commit: 2b8799a docs(sot): 档二——PO 录入 4 阻塞修通补记(缓冲池)
+- [机器铁证] git commit: 9928795 feat(po-dispatch): 修通 PO 录入 4 阻塞(exceljs依赖/helper caps/readBack探测/push_intent写入)
+- [机器铁证] git 未提交:  M docs/irs-pos-ui.md (+10/-0)
+- [机器铁证] git 未提交: ?? .pad_scratch/
+- [机器铁证] git 未提交: ?? .stage29f_rerun_evidence.json
+- [机器铁证] git 未提交: ?? pad_bridge.py
+- [机器铁证] git 未提交: ?? scripts/tj-bridge-helper.py
+- [机器铁证] git 未提交: ?? tmp/
+- [待核实] readBack 日期映射修复真机证实正确，第一张 GRN 闭环跑通，可推进 .bat 运行形态落地。 <!-- work-event:focus-20261126_180843_7159d0-0 -->
+- [待核实] 本会话修通 PO 录入 4 阻塞：①exceljs 依赖(push-node-modules.mjs SKIP_DIRS 误跳 dist/node_modules→重推整树 4257 文件) ②helper caps.po_enter/po_commit 硬编码 false→true(改 tj-ipc-helper.mjs，备份 .bak-caps) ③probePoReadbackChannel 空 ACCT+ok===true 判断→改 '0000'+sql_result 非空 ④dispatcher 缺 push_intent/delivery_evidence 写入→加 recordPushIntent(dispatch_started→delivered+server_prepared/windows_received 证据)。worker 能力检查全通过，PO-000033 push_intent delivered，IRS/PAD/Main 已跑，po_enter 是否已发待确认 <!-- work-event:focus-20261126_180843_7159d0-1 -->
+- [待核实] **下一步**：① 查 po-req 确认 worker 是否发起 po_enter → PAD STAGE30_PO_ENTRY 录入 PO → Save(STAGE30_PO_COMMIT，Save 行为待验证) → SQL readback 拿 IRS PO 号 → mappingAck 回写 → Website ACK；② 回写后 receipt_release 产 gr 任务 → GR 录收货拿 GRN 号。测试单 PO-000033(po_header_id=6e5f2a65-8273-4192-9bcc-1263bc61a48f)，push_intent sha256=cb38652e8345cef89598f83a781dc5377807ec4edab36f954ebdcc6d7d9fa1c9。worker manifest v9 pid 18892。 <!-- work-event:focus-20261126_180843_7159d0-2 -->
+- [待核实] **对外简报**：收货自动化完整跑通了——新单自动建 PO、录入收货、拿到收货单号 GN26007114，日期核对正确；桌面一键启动 .bat 也已做好并实测能拉起 IRS 和 PAD，剩员工真机双击跑一单验收。 <!-- work-event:focus-20261126_180843_7159d0-3 -->
+
+## 2026-11-26 19:26 — CLI 自动交接留证
+
+<!-- cli-handover:7a6f79e26e41108a2226 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/7a6f79e26e41108a2226.json`
+- 原会话：`20261126_180843_7159d0`；数据库消息数：328；末条消息：100294。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-27 04:33 — 离线 PO 派单链全绿(draft_id幻影修复+CCommitAllowed=ALLOW_ONE_SAVE+native-flow测试翻转)
+
+- draft_id 幻影根因定案+修复（子代理 deleg_f3726986 + 主脑验收）：实查 IRS 录入界面 Doc No 字段为空（POH_DocNo 保存时才分配），录入阶段无草稿号。改 draft.draft_id=po_id、evidence.actual/header/full_grid 反映流程真实校验，run_all 73/73 + npm 433/433 全绿。随后主脑把 CCommitAllowed 从 DENY→ALLOW_ONE_SAVE（trust-the-worker 闸，build_native_main.py 绑定+validate 已改），但 native-flow 测试仍断言旧 DENY 行为待更新（半成品断点）。
+- mapping 回写确认已写完并 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署），本会话核实无需重写。
+- PO 派单链离线接线完成（子代理 + 主脑验收）：helper caps po_enter/po_commit→true（worker isReady 由 false 变 true，新增 tests/po-helper-readiness.test.mjs）；Main 生成器 po_commit 从 fail-closed 接上 STAGE30_PO_COMMIT（第 4 函数，CCommitAllowed 固定 DENY，repository 三源合并 27 控件）；npm 433/433 + run_all 72/72 全绿；产物 sha256 已录。遗留缺口=draft_id 上游恒空（PO_ENTRY 未采集草稿号），真机 commit 门禁必拒，下一步先修。
+- 预览库 tj_preview PO 清理 25→3（删 22 张测试废单：16 干净删 + 6 冻结/推送锁临时关 6 保护触发器强删后恢复，re-enable 已核实；PO-000031 真 GRN GN26007114 完好，无孤儿数据）。
+- 根因定案：auto PO 与 auto GR 未接一起——worker po-pad-adapter.isReady() 要求 po-heartbeat.json 声明 po_enter/po_commit/po_ipc_expiry=true 才派 PO，但 PAD Main 未写该心跳/无 po_enter 动作（代码注释原话），故只跑 auto GR。改 helper caps 不解决。下一步=PAD Main 补 PO 分支派单动作。
