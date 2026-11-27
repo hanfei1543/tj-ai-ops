@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-27 11:23 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：清 worker halt 锁 `C:\Users\Administrator\Desktop\operation\.tj-worker.lock.halt.json`（IRS 已核 PO-000034 未保存、row_count=0，可安全清）→ `worker_ctl restart` → 观察 PO-000034 继续跑 auto PO。
-- **当前焦点**：worker PO 能力门禁 4 处真实 bug 已修+部署（manifest v11，433 测试全过）：①tj_po_push_intents 无 RLS policy ②两适配器硬编码 public（应为 tj_preview）③ack 探测走 OpenAPI（anon 恒 401）→ 改 session.can.po_ack ④readBackPo 把「文档未找到 ok=false code=4」当硬错误 → 改零行合法。worker 重启后仍被 .tj-worker.lock.halt.json 挡住（上一轮 needs_review 触发，fail-closed 设计）。
-- **下一步**：① 清 halt 锁（不在桥读写白名单，需 win+r+PowerShell 或用户手动删）→ worker_ctl restart；② worker claim PO-000034 → po_enter → PAD 录入 → F8 保存 → SQL 回读 POH_DocNo → mapping ack → 转 auto GR → GRN；③ 若 PAD V3 的 4 错误（PO_COMMIT PressButton 等）仍在，按 docs/handoffs/stage30-v3-import-fix-and-batch-run.md 修 PAD flow。
-- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 的 po_push 已 dispatched 勿重推；helper caps 不是开闸手段。
-- **对外简报**：收货自动化 PO 侧之前卡在权限 bug（worker 读不到投递记录），已修好并部署；机器现停在安全暂停锁，清锁重启后继续自动建 PO 再收货。
+- **接续锚点**：等观察子代理 sa-0-3dbbad24 回报 worker 跑 PO-000034 链路结果（落盘 scratch/worker-observe.jsonl）；若卡在 PAD PO_COMMIT，按 docs/handoffs/stage30-v3-import-fix-and-batch-run.md 修 PAD flow。
+- **当前焦点**：halt 锁已清 + worker 已重启。生产 bridge 已是带 `unhalt` 通道的 v3.7（交接单没写，无需 win+r PowerShell 手动删锁）：`args ["unhalt"]` 归档 halt 到 worker/logs 后删除。halt 原因 = irs_preexistence_unknown（readBackPo 修复前把「文档未找到 code=4」当硬错误抛）。worker 重启后 pid 17844、manifest v11、running:true。worker.out/err.log 重启后 1 分钟仍 0 字节（疑 Node 块缓冲，已交子代理用副作用证据判断真伪）。
+- **下一步**：① 收观察结果判定 worker 推进到第几层（claim→capabilities→checkPushIntent→checkIrsPreexistence→enterPo→PAD 录入→PO_COMMIT 保存→readBackPo→mapping_ack→auto GR→GRN）；② worker 侧一路到 readBackPo 则继续；③ 卡在 PAD 端（PO_COMMIT PressButton 等 4 错误）则修 PAD V3；④ 连续 3 张验收（最终标准）。
+- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 的 po_push 已 dispatched 勿重推；helper caps 不是开闸手段；清 halt 锁不再走 win+r PowerShell（bridge unhalt 通道已通）。
+- **对外简报**：收货自动化之前卡在安全暂停锁，已确认电脑上没有这张单的重复记录，清了锁、重启了机器程序，现在正盯着它自动建单收货。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
