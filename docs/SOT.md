@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-27 12:21 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：侦察已收（/tmp/po-recon.txt：账本 HEAD=294、halt=True；PO-000034 二次 needs_review=seq294；截断点=删 seq291-294 回 seq290）→ 写第二次截断脚本 + worker_ctl stop → 截断账本+移 PO-000034.xlsx 回 Pending → unhalt + 重启 worker → 观察是否过 enterPo/reconcile/commitPo/readBackPo。
-- **当前焦点**：PAD STAGE30_PO_ENTRY 录入后验证占位已修复并重粘进 V3（clip_set→Ctrl+X 剪切 464 动作→粘贴 489 动作→保存，Save 变 disabled 干净态）。4 处修改：①row fragment 加 `"qty":"%G_PQtyRaw%","unit_price":"%G_PPriceRaw%"`（对齐 worker reconcilePoDraft 契约）+ grid_verified 改 true ②draft_id=G_PRequestId（IRS 未保存无单号，用请求标识绑定 enter/commit）③actual=true ④full_grid=IF G_PChainComplete。版本疑点已查清：PAD 里跑的是 orig 版（489 动作，有 authorization 校验但验证占位；观察子代理报告 draft_id 空/grid_verified false 即此版），NOPARAM 版（464 动作，有验证但缺 authorization、business gate 恒 CLOSED）——fixed 版 = orig+验证修复，方向正确。helper/worker 无需改。
-- **下一步**：① 侦察已收（截断点=删 seq291-294 回 seq290，清 PO-000034 二次 needs_review）→ ② 写第二次截断重置脚本 + worker_ctl stop → ③ 经 win+r 执行截断 + 移 PO-000034.xlsx 回 Pending → ④ unhalt + worker_ctl start → ⑤ 观察重跑：PO_ENTRY 回 entry_draft+完整证据（draft_id 非空/full_grid true）→ reconcile 过 → commitPo（PO_COMMIT F8 保存）→ readBackPo 回读 POH_DocNo → mapping_ack → auto GR → GRN；⑥ 若卡 PO_COMMIT 段再修；⑦ 连续 3 张验收。
+- **接续锚点**：修 PAD V3 STAGE30_PO_COMMIT 第 15 行 Parameter 'Value' 空（设计期 error，worker 反复 halt 的根因，用户截图证实）→ 经桥读第 15 行实际动作 → 修 Value 空 → 重粘+保存回 0 错误 → 再 unhalt+重启 worker 重跑 PO-000034。
+- **当前焦点**：第二次账本截断重置已完成（RESET_OK，账本回 seq290、PO-000034.xlsx 移回 Pending、unhalt 成功），但 worker 重启后活约 28s 又 WORKER_HALTED（entry_uncertain）。用户截图证实根因在 PAD 侧：V3 的 STAGE30_PO_COMMIT 第 15 行 `Parameter 'Value': Can't be empty`（设计期错误，Errors list 1 条）。PO_COMMIT F8 版（147 动作）07:30 重粘时无 error，现冒 Value 空 = PO_ENTRY 重粘（489 动作）后引入/暴露。PO_COMMIT body 第 14/15 行 = `SET CCommitReadbackReference/Supplier TO $''''''`（空字符串初始化，被 PAD 判定 Value 空）。worker/helper 4 bug 已修完不是根因。
+- **下一步**：① 经桥读 PAD Designer STAGE30_PO_COMMIT 第 15 行实际动作+Value 状态 → ② 修 Value 空（删空字符串初始化 SET CCommitReadbackReference/Supplier TO $'''''' 或补非空 sentinel）→ ③ 重粘+保存 V3 回 0 错误 → ④ unhalt + worker_ctl start 重跑 PO-000034 → ⑤ 观察 enterPo→reconcile→commitPo(F8+Confirm Yes)→readBackPo→mapping_ack→GRN；⑥ 连续 3 张验收。
 - **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；helper caps 不是开闸手段；清 halt 走 bridge unhalt；不用 NOPARAM 版替换（它缺 authorization 校验）。
-- **对外简报**：收货自动化的自动录单「核对段」空壳已经补好并装回电脑（录完会真正核对网格和草稿号了），接下来重置那张单重跑，看能不能一路自动入账拿到单号。
+- **对外简报**：收货自动化第二次重置那张单做完了，电脑重跑又卡住；这次定位到真因是电脑上 PAD 流程的保存段有一个空参数没填（报错 Value 空），下一步补上这个空参数再重跑，看能不能一路自动入账拿到单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
@@ -24,7 +24,8 @@
 
 ## 3 未归档缓冲池
 
-- [待核实] 侦察回报：账本 HEAD=294、halt 停摆，PO-000034 二次 needs_review=seq294，截断点=删 seq291-294 回 seq290。
+- [机器铁证] git commit: 514db2b docs(sot): 档二对齐侦察结果(二次截断点seq290)+补上一会话flush归档
+- [待核实] 第二次截断重置完成（RESET_OK seq290 + PO-000034.xlsx 回 Pending + unhalt），但 worker 重启 28s 又 halt（entry_uncertain）；根因 = PAD V3 STAGE30_PO_COMMIT 第 15 行 Parameter 'Value' 空（用户截图证实），需修 Value 空后重粘再重启。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
