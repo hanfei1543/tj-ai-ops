@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-27 11:23 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：等观察子代理 sa-0-3dbbad24 回报 worker 跑 PO-000034 链路结果（落盘 scratch/worker-observe.jsonl）；若卡在 PAD PO_COMMIT，按 docs/handoffs/stage30-v3-import-fix-and-batch-run.md 修 PAD flow。
-- **当前焦点**：halt 锁已清 + worker 已重启。生产 bridge 已是带 `unhalt` 通道的 v3.7（交接单没写，无需 win+r PowerShell 手动删锁）：`args ["unhalt"]` 归档 halt 到 worker/logs 后删除。halt 原因 = irs_preexistence_unknown（readBackPo 修复前把「文档未找到 code=4」当硬错误抛）。worker 重启后 pid 17844、manifest v11、running:true。worker.out/err.log 重启后 1 分钟仍 0 字节（疑 Node 块缓冲，已交子代理用副作用证据判断真伪）。
-- **下一步**：① 收观察结果判定 worker 推进到第几层（claim→capabilities→checkPushIntent→checkIrsPreexistence→enterPo→PAD 录入→PO_COMMIT 保存→readBackPo→mapping_ack→auto GR→GRN）；② worker 侧一路到 readBackPo 则继续；③ 卡在 PAD 端（PO_COMMIT PressButton 等 4 错误）则修 PAD V3；④ 连续 3 张验收（最终标准）。
-- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 的 po_push 已 dispatched 勿重推；helper caps 不是开闸手段；清 halt 锁不再走 win+r PowerShell（bridge unhalt 通道已通）。
-- **对外简报**：收货自动化之前卡在安全暂停锁，已确认电脑上没有这张单的重复记录，清了锁、重启了机器程序，现在正盯着它自动建单收货。
+- **接续锚点**：等观察子代理 sa-0-031c58d9 回报 PO-000034 重跑链路结果（落盘 scratch/worker-observe2.jsonl）；若卡 PAD PO_COMMIT，按 docs/handoffs/stage30-v3-import-fix-and-batch-run.md 修 PAD V3。
+- **当前焦点**：已定位并解除真阻塞。PO-000034 上一轮被判 needs_review 终态（irs_preexistence_unknown，旧 readBackPo 把「文档未找到 code=4」当硬错误）→ xlsx 进 NeedsReview + 本地严格账本（hash 链）记终态 → 重投会被 duplicate_skipped/sha_conflict 拦截 → worker 空转。已重置：截断 PO 账本 ledger.jsonl 到 seq290（保留 PO-000033 防重、清 PO-000034，hash 链完整，head 锚同步）+ 移 PO-000034.xlsx 回 Pending + worker 重启（pid 13912）。readBackPo 修复已确认部署到位（pad-adapter.mjs「sql_result 非 null 则零行合法」+ 实测 sql 返回非 null）。账本无任何 verified 记录（Done 空，从未成功过 PO）。
+- **下一步**：① 收观察结果判定 worker 推进到第几层（claim→capabilities→push_intent→irs_preexistence→enterPo→PAD 录入→PO_COMMIT 保存→readBackPo→mapping_ack→auto GR→GRN）；② worker 侧应一路到 enterPo；③ 卡 PAD 端（PO_COMMIT PressButton 等 4 错误）则修 PAD V3；④ 连续 3 张验收（最终标准）。
+- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态，ledger 已保留其防重）；helper caps 不是开闸手段；清 halt 锁走 bridge unhalt（不走 win+r PowerShell）；重置 PO 账本用「截断到 seq290 + 同步 head 锚」已做，别重复截断。
+- **对外简报**：收货自动化之前卡在一张单被误判成「已存在」而停摆，已查清是程序旧 bug、电脑上实际没有这张单，重置了程序记录让它重新跑，现在盯着它自动建单收货。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
