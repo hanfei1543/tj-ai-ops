@@ -682,3 +682,37 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/fd7592d4d1673e2595ed.json`
 - 原会话：`20261127_112745_4de6ea`；数据库消息数：179；末条消息：108354。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-27 12:45 — CLI自动交接前归档
+
+- [机器铁证] git commit: 514db2b docs(sot): 档二对齐侦察结果(二次截断点seq290)+补上一会话flush归档
+- [待核实] 第二次截断重置完成（RESET_OK seq290 + PO-000034.xlsx 回 Pending + unhalt），但 worker 重启 28s 又 halt（entry_uncertain）；根因 = PAD V3 STAGE30_PO_COMMIT 第 15 行 Parameter 'Value' 空（用户截图证实），需修 Value 空后重粘再重启。
+- [机器铁证] git commit: 7845b1b docs(sot): 第二次截断重置完成+根因定位PAD PO_COMMIT第15行Value空
+- [机器铁证] git commit: 514db2b docs(sot): 档二对齐侦察结果(二次截断点seq290)+补上一会话flush归档
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 经桥读 PAD Designer STAGE30_PO_COMMIT 第 15 行实际动作+Value 状态 → ② 修 Value 空（删空字符串初始化 SET CCommitReadbackReference/Supplier TO $'''''' 或补非空 sentinel）→ ③ 重粘+保存 V3 回 0 错误 → ④ unhalt + worker_ctl start 重跑 PO-000034 → ⑤ 观察 enterPo→reconcile→commitPo(F8+Confirm Yes)→readBackPo→mapping_ack→GRN；⑥ 连续 3 张验收。 <!-- work-event:focus-20261127_122102_db2e28-0 -->
+- [待核实] **对外简报**：收货自动化第二次重置那张单做完了，电脑重跑又卡住；这次定位到真因是电脑上 PAD 流程的保存段有一个空参数没填（报错 Value 空），下一步补上这个空参数再重跑，看能不能一路自动入账拿到单号。 <!-- work-event:focus-20261127_122102_db2e28-1 -->
+
+## 2026-11-27 12:45 — CLI 自动交接留证
+
+<!-- cli-handover:ca0bb63305357c46d8ca -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/ca0bb63305357c46d8ca.json`
+- 原会话：`20261127_122102_db2e28`；数据库消息数：128；末条消息：108814。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-27 14:03 — CLI自动交接前归档
+
+- [机器铁证] PO_COMMIT 第 15 行 Value 空已删保存：真机 tab 名从 'STAGE30_PO_COMMIT, Has error,' 变回 'STAGE30_PO_COMMIT'，Errors list (0)，动作数 151→150（子代理 deleg_0dc7b82b 报告 + 主脑独立 snapshot 读回确认）。
+- [待核实] 真根因=PO_ENTRY result.json 的 draft_id/evidence 恒空（旧 GR_ONLY_BACKUP 版 outcome 段在 IF 块外无条件 SET G_PDraftId TO $'''''' 覆盖赋值），helper failclosed 五字段，需按 build_po_entry.py 语义修。读回铁证：result-8911791c（reason=STOP_REFERENCE_NOT_BLANK）draft_id="" lines=[] evidence 全 false；result-c6a4bc94（reason=ENTRY_ACTIONS_COMPLETED_GRID_AND_DRAFT_UNVERIFIED）draft_id="" lines 1 行 qty=5/price=18 exact header=true actual=false full_grid=false。
+- [机器铁证] worker 已 stop（killed pid 20868）；账本 HEAD=294（seq291-294 = 12:33 重跑 received→push_intent_verified→irs_preexistence_zero→entry needs_review），PO-000034.xlsx 在 PO_Worker_Queue\NeedsReview（不在 Pending）；halt 文件不存在。
+- [机器铁证] git commit: 16a7895 docs(sot): PO_COMMIT第15行Value空已修+定位真根因PO_ENTRY draft_id/evidence恒空
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 经桥读真机 STAGE30_PO_ENTRY 的 result.json 写入前 outcome 段（draft_id/evidence 赋值区）确认现状 → ② 按 build_po_entry.py 语义修：`SET G_PDraftId TO G_PPoId`（IF UiTouched 内）+ evidence 三 flag 按真实读回赋值 → ③ 重粘保存 PO_ENTRY 回 0 错误 → ④ 第三次截断重置（回 seq290）+ 移 PO-000034.xlsx 回 Pending → ⑤ unhalt + worker_ctl start 重跑 → ⑥ 观察 entry→commit→readBack→GRN → ⑦ 连续 3 张验收。 <!-- work-event:focus-20261127_124506_6beaab-0 -->
+- [待核实] **对外简报**：收货自动化这次挖到一个更深的问题——电脑把单子录进去了，但回执里「单号」和「核对结果」几个字段是空的，系统当成没录好直接拒收。删掉那个空参数错误后，下一步要修电脑回执里这几个空字段，再重跑看能不能一路自动入账。 <!-- work-event:focus-20261127_124506_6beaab-1 -->
+
+## 2026-11-27 14:03 — CLI 自动交接留证
+
+<!-- cli-handover:c36437c0cabc2db24f29 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/c36437c0cabc2db24f29.json`
+- 原会话：`20261127_124506_6beaab`；数据库消息数：255；末条消息：110058。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
