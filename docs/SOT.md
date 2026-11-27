@@ -24,7 +24,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 本会话：清 halt 锁(bridge unhalt 通道)→重启 worker→定位 PO-000034 needs_review 真因(旧 readBackPo 误判 code=4)→截断账本重置(seq290)→worker 重跑 1~5 层全通→定位 PAD PO_ENTRY 录入后验证占位(draft_id 恒空/grid_verified 硬编码 false/full_grid 恒 false + 字段契约 qty_expected vs qty)→修 4 处并重粘 V3(489 动作 0 错误)。断点：待账本侦察结果(子代理 deleg_17de3c8b 查 PO-000034 第二次 needs_review 后的 seq)后第二次截断重置+重启+观察重跑。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
