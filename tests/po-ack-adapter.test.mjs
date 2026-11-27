@@ -84,10 +84,10 @@ test('send：超时/网络异常 → PO_ACK_TRANSPORT_UNCERTAIN（结果不明�
   await assert.rejects(() => network.send(ackPayload()), (e) => e.code === 'PO_ACK_TRANSPORT_UNCERTAIN')
 })
 
-test('isReady：RPC 存在且 push_intents 可读才 true；缺任一 → false 并列出缺失', async () => {
+test('isReady：session 报告 po_ack 且 push_intents 可读才 true；缺任一 → false 并列出缺失', async () => {
   const good = make((url) => {
     const a = authOk(url); if (a) return a
-    if (url.endsWith('/rest/v1/')) return jsonRes({ paths: { '/rpc/tj_po_ack_ingest': {}, '/tj_po_headers': {} } })
+    if (url.includes('/rest/v1/rpc/tj_gr_api')) return jsonRes({ can: { po_ack: true } })
     if (url.includes('/rest/v1/tj_po_push_intents')) return jsonRes([{ id: 'i-1' }])
     return jsonRes({}, 404)
   }).adapter
@@ -96,7 +96,7 @@ test('isReady：RPC 存在且 push_intents 可读才 true；缺任一 → false 
 
   const noRpc = make((url) => {
     const a = authOk(url); if (a) return a
-    if (url.endsWith('/rest/v1/')) return jsonRes({ paths: { '/tj_po_headers': {} } })
+    if (url.includes('/rest/v1/rpc/tj_gr_api')) return jsonRes({ can: { po_ack: false } })
     return jsonRes([{ id: 'i-1' }])
   }).adapter
   const r1 = await noRpc.probe()
@@ -105,7 +105,7 @@ test('isReady：RPC 存在且 push_intents 可读才 true；缺任一 → false 
 
   const noIntents = make((url) => {
     const a = authOk(url); if (a) return a
-    if (url.endsWith('/rest/v1/')) return jsonRes({ paths: { '/rpc/tj_po_ack_ingest': {} } })
+    if (url.includes('/rest/v1/rpc/tj_gr_api')) return jsonRes({ can: { po_ack: true } })
     return jsonRes({ message: 'not found' }, 404)
   }).adapter
   const r2 = await noIntents.probe()

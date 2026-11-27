@@ -1,16 +1,17 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-27 05:53 UTC（本会话：真机侦察定案一条龙未通 + candidate 导入 V3 完成 + 定案 4 错误 + 连续批量验收标准；下会话修 4 错误 + 单张真 Run + 连续 3 张验收）
+> 最后归档: 2026-11-27 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：沿业务 Windows 的既有维护入口确认交接接收方；核对 IRS 活动会话库名、PAD 收货确认控件、明细回读和下一张复位，未达标不点 Run。
-- **当前焦点**：V3 收货已合成候选，独立复跑通过 helper/adapter 契约，尚未达到导入条件；`iReliance` SQL 读端已实测，IRS 会话同库未证。店方不另建测试库或 VM；本会话仅只读与准备。
-- **下一步**：① 业务 Windows、Worker 及只读核验通道已证实；未发现独立部署任务接收方。交接给现有 Windows 维护端时先核验会话、控件和明细；② 由具备权限的执行端部署并做单笔回查和网站回写，再一次推三张核对三个不同 GRN；③ 日常备份后员工手点一次 PAD Run，不依赖 Hermes。
-- **已排除/勿重试**：PO26000795 已全收（GN26007122、剩余 0）；GN26007074 属历史 PO26000776，不能混作本单。7f141006 对应 GN26007113，禁止重投。helper caps 不是开闸手段。
-- **对外简报**：业务电脑和执行程序在线，但收货流程尚不能启动验收；未找到独立接手部署的入口，没有新收货号。
+- **接续锚点**：清 worker halt 锁 `C:\Users\Administrator\Desktop\operation\.tj-worker.lock.halt.json`（IRS 已核 PO-000034 未保存、row_count=0，可安全清）→ `worker_ctl restart` → 观察 PO-000034 继续跑 auto PO。
+- **当前焦点**：worker PO 能力门禁 4 处真实 bug 已修+部署（manifest v11，433 测试全过）：①tj_po_push_intents 无 RLS policy ②两适配器硬编码 public（应为 tj_preview）③ack 探测走 OpenAPI（anon 恒 401）→ 改 session.can.po_ack ④readBackPo 把「文档未找到 ok=false code=4」当硬错误 → 改零行合法。worker 重启后仍被 .tj-worker.lock.halt.json 挡住（上一轮 needs_review 触发，fail-closed 设计）。
+- **下一步**：① 清 halt 锁（不在桥读写白名单，需 win+r+PowerShell 或用户手动删）→ worker_ctl restart；② worker claim PO-000034 → po_enter → PAD 录入 → F8 保存 → SQL 回读 POH_DocNo → mapping ack → 转 auto GR → GRN；③ 若 PAD V3 的 4 错误（PO_COMMIT PressButton 等）仍在，按 docs/handoffs/stage30-v3-import-fix-and-batch-run.md 修 PAD flow。
+- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 的 po_push 已 dispatched 勿重推；helper caps 不是开闸手段。
+- **对外简报**：收货自动化 PO 侧之前卡在权限 bug（worker 读不到投递记录），已修好并部署；机器现停在安全暂停锁，清锁重启后继续自动建 PO 再收货。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/stage30-v3-import-fix-and-batch-run.md
+- REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
+- 参考: docs/handoffs/stage30-v3-import-fix-and-batch-run.md（PAD V3 的 4 错误修法，若 PAD 侧仍卡）
 - 参考: docs/handoffs/stage30-unified-po-grn-dispatcher.md（统一 Dispatcher 构建全史）
 - 参考: docs/handoffs/stage30-pad-ipc-protocol.md（Worker↔PAD 双向 IPC 协议）
 - 参考: docs/handoffs/stage30-manual-main-build.md（FREE_MANUAL PAD Main 构建，含批准边界/避坑）
@@ -22,6 +23,8 @@
 - 副本：STAGE30_UNIFIED_IMPORT_V2（w-3149970，5 子流程，当前在跑 Main 循环）→ 已复制出 STAGE30_UNIFIED_IMPORT_V3（6 子流程，4 函数 + 控件 24/24，draft 未 Run，待修 4 错误后启用）。旧 STAGE30_UNIFIED_IMPORT（0 控件 49 错误）作废待删。
 
 ## 3 未归档缓冲池
+
+- [PROGRESS] worker PO 能力门禁 4 bug 修+部署 manifest v11（RLS policy / public→tj_preview / ack 探测走 session.can.po_ack / readBackPo 零行合法），433 测试全过；worker 因上一轮 needs_review 落 halt 锁停摆，待清锁 restart。schema 已应用 tj_preview（RLS + tj_gr_api CREATE OR REPLACE 加 po_ack），迁移入 supabase/migrations/20261127_po_worker_capability_fix.sql。
 
 - [PROGRESS] 业务 Windows、现有只读桥和 Worker v9 在线，清单 18/18；未证实独立接收部署任务的执行端。现有 PAD Run 只用于就绪后的业务启动，不是部署交接。没有改 caps、历史任务、服务或库存。
 - [PROGRESS] 同库交叉核验仅获历史一致证据；PO26000795 实际已全收。V3 合成候选独立复跑通过 13 项 helper 和 7 项 adapter 契约测试，PAD 确认控件仍未解析；未部署、未过账。

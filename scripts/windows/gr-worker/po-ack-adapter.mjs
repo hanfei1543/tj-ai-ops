@@ -92,7 +92,7 @@ export function createPoAckAdapter({
           apikey: anonKey,
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
-          'Content-Profile': 'public',
+          'Content-Profile': 'tj_preview',
         },
         body: JSON.stringify({ p_payload: payload }),
         signal,
@@ -128,20 +128,31 @@ export function createPoAckAdapter({
       const token = await ensureToken()
       const headers = { apikey: anonKey, Authorization: `Bearer ${token}`, Accept: 'application/json' }
 
-      const rpcDoc = await withTimeout((signal) => fetchImpl(`${base}/rest/v1/`, { method: 'GET', headers, signal }))
-      let paths = null
+      const sess = await withTimeout((signal) =>
+        fetchImpl(`${base}/rest/v1/rpc/tj_gr_api`, {
+          method: 'POST',
+          headers: {
+            apikey: anonKey,
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Content-Profile': 'tj_preview',
+          },
+          body: JSON.stringify({ p_action: 'session', p_data: {} }),
+          signal,
+        }),
+      )
+      let canPoAck = false
       try {
-        const docText = await rpcDoc.text()
-        paths = docText ? JSON.parse(docText)?.paths ?? null : null
-      } catch { paths = null }
-      if (rpcDoc.status !== 200 || !paths || !Object.prototype.hasOwnProperty.call(paths, `/rpc/${rpcName}`)) {
-        missing.push('ack_rpc_missing')
-      }
+        const sessText = await sess.text()
+        const sessBody = sessText ? JSON.parse(sessText) : null
+        canPoAck = Array.isArray(sessBody) ? sessBody[0]?.can?.po_ack === true : sessBody?.can?.po_ack === true
+      } catch { canPoAck = false }
+      if (sess.status !== 200 || canPoAck !== true) missing.push('ack_rpc_missing')
 
       const intents = await withTimeout((signal) =>
         fetchImpl(`${base}/rest/v1/tj_po_push_intents?select=id&limit=1`, {
           method: 'GET',
-          headers: { ...headers, 'Accept-Profile': 'public' },
+          headers: { ...headers, 'Accept-Profile': 'tj_preview' },
           signal,
         }),
       )

@@ -236,11 +236,15 @@ export function createPadAdapter(config = {}) {
     } catch (e) {
       throw new Error(`PAD_IPC_READBACK_PO_BRIDGE_FAIL: ${e?.message || e}`)
     }
-    if (bridgeResp?.ok !== true) {
-      throw new Error(`PAD_IPC_READBACK_PO_BRIDGE_ERROR: ${bridgeResp?.error || 'unknown'}`)
+    // bridge 的 sql 通道对「文档未找到」返回 ok=false + code=4，但仍带 sql_result（row_count=0）。
+    // 对 PO 而言零行是合法结果（预先存在检查用）；只有 sql_result 缺失才是通道错误。
+    const sql = bridgeResp?.sql_result
+    if (!sql) {
+      if (bridgeResp?.ok !== true) {
+        throw new Error(`PAD_IPC_READBACK_PO_BRIDGE_ERROR: ${bridgeResp?.error || 'unknown'}`)
+      }
+      throw new Error('PAD_IPC_READBACK_PO_EMPTY_SQL: bridge 未返回 sql_result')
     }
-    const sql = bridgeResp.sql_result
-    if (!sql) throw new Error('PAD_IPC_READBACK_PO_EMPTY_SQL: bridge 未返回 sql_result')
 
     const rows = Array.isArray(sql.rows) ? sql.rows : []
     const rawDocNos = Array.isArray(sql.match?.distinct_doc_nos) ? sql.match.distinct_doc_nos : null

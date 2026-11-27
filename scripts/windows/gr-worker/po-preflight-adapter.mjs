@@ -96,7 +96,7 @@ export function createPoPreflightAdapter({
             apikey: anonKey,
             Authorization: `Bearer ${token}`,
             Accept: 'application/json',
-            'Accept-Profile': 'public',
+            'Accept-Profile': 'tj_preview',
           },
           signal,
         }),
