@@ -732,3 +732,38 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/41519aa410d57ca708e1.json`
 - 原会话：`20261127_140329_124703`；数据库消息数：215；末条消息：111588。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-27 19:37 — CLI自动交接前归档
+
+- [机器铁证] git commit: b48e398 docs(sot): 档三归档——PO+GR全链路真机跑通(PO26000799→GN26007131)+V3移植需有头RDP会话
+- [机器铁证] git commit: d76e407 docs(sot): 修正 GR 动作体目录引用
+- [机器铁证] git commit: 5f151dc docs(sot): GR 收货分支跑通拿 GN26007131(PO26000799)+caps/残留隔离；补 V2→V3 GR 动作体与移植配方
+- [机器铁证] git commit: 42de2c3 docs(sot): PO-000034全链路通到claim(ACK已验PO26000799+release+派发)，卡GR=V3收货分支stub未实现
+- [机器铁证] git commit: 96b11fe docs(sot): ACK账号已修(密码重置+.env改ACK_EMAIL/PASSWORD)worker已重启，派子代理重触发ACK+release验GRN
+- [机器铁证] git commit: 2f1f72b docs(sot): PO-000034已真实入账PO26000799卡网站ACK权限(PO_ACK_FORBIDDEN)
+- [机器铁证] git commit: e33f60e docs(sot): 第5次截断后卡entry=IRS残留未保存PO窗体STOP_REFERENCE_NOT_BLANK，派子代理清草稿重跑
+- [机器铁证] git commit: e7680f9 docs(sot): 档二对齐+桥核V3已恢复运行(Run禁用)worker stopped待截断重启验PO入账
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：把 V2 的两段 GR 体 + V3 Main 的 GR 接线移植进 V3（配方与现成文本：`docs/handoffs/stage30-gr-branch-bodies/`，NOTES.md 有步骤与桥侧限制），保存 0 错误后跑 V3、再做连续 3 张验收。**在移植完成前不要往网站推新 PO**：V2 的 PO 分支仍是旧的 PressButton 写盘（V3 才有 F8 修复）。注意：本次在 V3 Designer 里替换 GRN_ENTRY + 新建空 GRN_COMMIT 之后 Ctrl+S 并关闭，复核 `Designer\Temp` 只剩 V2 工作副本、`Console\Workspace/Scripts` 无 V3 新内容 —— **V3 改动未落盘，V3 仍是旧 stub**；复跑移植时要先确认 Save 真生效（重开看 7 子流程/0 错误/Main 含 `CALL STAGE30_GRN_COMMIT`）。**移植需在有头/交互式 RDP 会话做**：headless UIA 对新建空子流程拿不到焦点（Ctrl+V 不落地）、Ctrl+S 后关闭 Designer 不持久化（`Designer\Temp`/`Workspace/Scripts` 无 V3 新 robin）。 <!-- work-event:focus-20261127_165542_d1cb57-0 -->
+- [待核实] **对外简报**：采购单和收货这一整条已经真的跑通了——同一张单从网站推下来，机器自动在 IRS 建采购单、拿到单号 PO26000799，再自动建收货单拿到 **GN26007131**，数据库回查数量、单价、日期、发票号全部对得上，且只生成了一张、没有重复。 <!-- work-event:focus-20261127_165542_d1cb57-1 -->
+
+## 2026-11-27 19:37 — CLI 自动交接留证
+
+<!-- cli-handover:63b3fa3bf93ae02d18a4 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/63b3fa3bf93ae02d18a4.json`
+- 原会话：`20261127_165542_d1cb57`；数据库消息数：166；末条消息：112977。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-27 21:54 — CLI自动交接前归档
+
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+2/-2)
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 清 GR 表单残留（Account=4000/C17，点 Clear 不点 Save）让 IRS 回干净；② 修 PAD PO_ENTRY 导航逻辑（确保点 Vendor tab→Purchase Order 后切到 frmPurchaseOrder 再填 Account/加行/填 UOM，核 IRS_Add_Item 是否真把行落进 gridcPurchaseOrder，IRS_Select_UOM 补「先激活 UOM 单元格再等 sbUOM 出现」）；③ 清 halt + 移 PO-000035.xlsx NeedsReview→Pending（先 worker_ctl stop 再移再 start，顺序反了会被旧 worker duplicate_skipped 丢回 NeedsReview）+ 重跑；④ 单张通后连续 3 张验收。 <!-- work-event:focus-20261127_203148_148044-0 -->
+- [待核实] **对外简报**：采购单自动化的「收货段」已成功搬进新版流程（保存已验证），推了第一张测试采购单，机器前半段（领单、校验、查重）都通了，卡在「填单位」这一步——机器点错了界面（在收货单界面而不是采购单界面填），正在修这个切错界面问题。 <!-- work-event:focus-20261127_203148_148044-1 -->
+
+## 2026-11-27 21:54 — CLI 自动交接留证
+
+<!-- cli-handover:5e8c56d0864ee0102607 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/5e8c56d0864ee0102607.json`
+- 原会话：`20261127_203148_148044`；数据库消息数：249；末条消息：114280。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
