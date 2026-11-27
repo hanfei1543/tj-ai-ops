@@ -1,11 +1,11 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-27 14:03 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
+> 最后归档: 2026-11-27 16:55 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：V3 断点已移除（PO_ENTRY line 3，剩 0），但 V3 仍 Paused（调试器撞断点后保持暂停、心跳 15:52:46 冻结）。先恢复 V3 运行（点 Run 继续，或停 V3 重 Run）→ 第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → unhalt + worker_ctl start → 观察 V3 Main 领 po_enter 跑 entry→commit→readBack→GRN。
-- **当前焦点**：方向性纠正——真正在跑的是 **V2（稳定版，只有 GR 收货流程，PO 是半成品）**，而 PO 完整流程在 **V3（ChatGPT 写的合并 PO 版，STAGE30_UNIFIED_IMPORT_V3，从未 Run）**。之前几会话改 V3 对象对（PO 在 V3）但 V3 一直没启用，反复重启 worker 观察 V2 failclosed 是空转。本会话已完成：改 V3 PO_ENTRY 第 479 行 `SET G_PDraftId TO %G_PRequestId%→%G_PPoId%`（draft_id 应=PO 号跨阶段绑定草稿，entry/commit 是两次独立请求 request_id 不同）；核实 V3 设计器 0 错误、PO_ENTRY 489 动作、PO_COMMIT 146 动作已换 F8+Yes（无 PressButton）；清 IRS 残留 PO-000034 草稿（点 Clear）；关 11 个无用 PAD flow；停 V2 + Run V3（切换成功、心跳刷新）；第四次截断+unhalt+重启 worker。新卡点：V3 PO_ENTRY line 3 残留 **breakpoint** 阻塞 po_enter（请求超时 req 进 expired → worker WORKER_HALTED），已派子代理移除。
-- **下一步**：① 恢复 V3 运行（V3 现 Paused：断点已删但调试器保持暂停态，点 Run 按钮继续执行；注意 click 用 find --role button --name Run 拿唯一 ref，snapshot 里的 saved ref 可能 AMBIGUOUS_TARGET）→ ② 第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → ③ unhalt + worker_ctl start（先 unhalt 清 .tj-worker.lock.halt.json，否则 worker 秒 HALTED）→ ④ 观察 V3 Main 领 po_enter → entry→commit→readBack→GRN（拿 GN 号）→ ⑤ 连续 3 张验收。
+- **接续锚点**：V3 断点已移除（PO_ENTRY line 3，剩 0），V3 已恢复运行（Run 禁用/Pause+Stop 可用）。第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → unhalt + worker_ctl start → 观察 V3 Main 领 po_enter 跑 entry→commit→readBack→GRN。
+- **当前焦点**：方向性纠正——真正在跑的是 **V2（稳定版，只有 GR 收货流程，PO 是半成品）**，而 PO 完整流程在 **V3（ChatGPT 写的合并 PO 版，STAGE30_UNIFIED_IMPORT_V3，从未 Run）**。之前几会话改 V3 对象对（PO 在 V3）但 V3 一直没启用，反复重启 worker 观察 V2 failclosed 是空转。本会话已完成：改 V3 PO_ENTRY 第 479 行 `SET G_PDraftId TO %G_PRequestId%→%G_PPoId%`（draft_id 应=PO 号跨阶段绑定草稿，entry/commit 是两次独立请求 request_id 不同）；核实 V3 设计器 0 错误、PO_ENTRY 489 动作、PO_COMMIT 146 动作已换 F8+Yes（无 PressButton）；清 IRS 残留 PO-000034 草稿（点 Clear）；关 11 个无用 PAD flow；停 V2 + Run V3（切换成功、心跳刷新）；第四次截断+unhalt+重启 worker。新卡点：V3 PO_ENTRY line 3 残留 **breakpoint** 阻塞 po_enter（请求超时 req 进 expired → worker WORKER_HALTED），已移除（剩 0），V3 已恢复运行。
+- **下一步**：① 第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → ② unhalt + worker_ctl start（先 unhalt 清 .tj-worker.lock.halt.json，否则 worker 秒 HALTED）→ ③ 观察 V3 Main 领 po_enter → entry→commit→readBack→GRN（拿 GN 号）→ ④ 连续 3 张验收。
 - **已排除/勿重试**：勿再重启 worker 观察 V2（V2 无完整 PO 流程，注定 entry failclosed）；V3 断点已派子代理移除勿重复；PO_COMMIT 第 15 行已删、PO_ENTRY 第 479 行已改 G_PPoId 勿重做；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；清 halt 走 bridge unhalt（不是 stop/restart）。
 - **对外简报**：采购单自动录入之前几轮一直改错了版本——真正在跑的是只有收货功能的旧版，采购单流程在另一个还没启用的新版里。这轮已经切到新版，但新版里一个调试断点卡住了录入，正在清掉它；清完就能真正验证采购单能不能一路自动入账拿单号。
 
@@ -24,7 +24,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] V2→V3 切换完成（停 V2、Run V3），PO_ENTRY 第 479 行 draft_id 已改 G_PPoId，断点已移除；V3 现 Paused 待恢复，worker HALTED 待 unhalt+重启。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -35,12 +35,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:c36437c0cabc2db24f29 -->
+<!-- cli-handover:41519aa410d57ca708e1 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-27T14:03:29+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/c36437c0cabc2db24f29.json`
-- 原会话：`20261127_124506_6beaab`；安全回合结束，历史已持久化。
+- 时间：2026-11-27T16:55:42+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/41519aa410d57ca708e1.json`
+- 原会话：`20261127_140329_124703`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

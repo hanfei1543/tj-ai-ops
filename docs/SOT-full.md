@@ -716,3 +716,19 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/c36437c0cabc2db24f29.json`
 - 原会话：`20261127_124506_6beaab`；数据库消息数：255；末条消息：110058。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-27 16:55 — CLI自动交接前归档
+
+- V2→V3 切换完成（停 V2、Run V3），PO_ENTRY 第 479 行 draft_id 已改 G_PPoId，断点已移除；V3 现 Paused 待恢复，worker HALTED 待 unhalt+重启。
+- [机器铁证] git commit: db1fcab docs(sot): V2→V3切换完成+断点已移除+V3现Paused待恢复
+- [机器铁证] git commit: 1ce10bf docs(sot): 修正PO_ENTRY根因=第479行块外赋G_PRequestId应改G_PPoId(entry/commit请求ID不同)
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 恢复 V3 运行（V3 现 Paused：断点已删但调试器保持暂停态，点 Run 按钮继续执行；注意 click 用 find --role button --name Run 拿唯一 ref，snapshot 里的 saved ref 可能 AMBIGUOUS_TARGET）→ ② 第五次截断回 seq290 + 移 PO-000034.xlsx 回 Pending → ③ unhalt + worker_ctl start（先 unhalt 清 .tj-worker.lock.halt.json，否则 worker 秒 HALTED）→ ④ 观察 V3 Main 领 po_enter → entry→commit→readBack→GRN（拿 GN 号）→ ⑤ 连续 3 张验收。 <!-- work-event:focus-20261127_140329_124703-0 -->
+- [待核实] **对外简报**：采购单自动录入之前几轮一直改错了版本——真正在跑的是只有收货功能的旧版，采购单流程在另一个还没启用的新版里。这轮已经切到新版，但新版里一个调试断点卡住了录入，正在清掉它；清完就能真正验证采购单能不能一路自动入账拿单号。 <!-- work-event:focus-20261127_140329_124703-1 -->
+
+## 2026-11-27 16:55 — CLI 自动交接留证
+
+<!-- cli-handover:41519aa410d57ca708e1 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/41519aa410d57ca708e1.json`
+- 原会话：`20261127_140329_124703`；数据库消息数：215；末条消息：111588。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
