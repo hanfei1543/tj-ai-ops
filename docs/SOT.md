@@ -3,16 +3,14 @@
 > 最后归档: 2026-11-27 05:53 UTC（本会话：真机侦察定案一条龙未通 + candidate 导入 V3 完成 + 定案 4 错误 + 连续批量验收标准；下会话修 4 错误 + 单张真 Run + 连续 3 张验收）
 
 ## 1 当前焦点与下一步
-- **接续锚点（新会话第一动作）**：V3 flow（STAGE30_UNIFIED_IMPORT_V3）已导入 PAD 并保存（4 GLOBAL 函数全落地 + 控件解析 24/24）。唯一硬阻塞 = PO_COMMIT 用了真机不存在的 `UIAutomation.PressButton`（PO Save 支路不可执行）。第一动作 = 修 PO_COMMIT 保存动作（press f8→点 Yes）+ 重粘 PO_COMMIT 子流程到 V3。完整修法/步骤/避坑全在 REQUIRED 交接单 docs/handoffs/stage30-v3-import-fix-and-batch-run.md，读它即可开工，勿重新侦察。
-- **本轮完成（真机，2026-11-27）**：① 导入 V3 完成（deleg_e3510b9f，57 分钟）：复制 V2 继承控件库，Main 104 / GRN_ENTRY 435 / PO_ENTRY 464 / PO_COMMIT 147，6 子流程，保存 draft 落盘，控件 24/24（含历史缺的 Qty row 0 + Editing control 现在都有）；② 定案 4 错误：PO_COMMIT PressButton 不存在（硬阻塞）+ PO_ENTRY CALL 带参×2 + PO_COMMIT 关打印预览逻辑 CCommitCloseAllowed=False 不执行；③ 用户追加验收标准 = 连续批量（一次推 3 张 PO 依次过账拿 3 GRN，不只 1 张）。
-- **下一步（按序，第一条=接续锚点）**：① 修 PO_COMMIT PressButton→press f8+点 Yes（改 candidate 文本→重粘 PO_COMMIT→保存复核）；② 修 PO_ENTRY CALL 带参→全局变量 G_PLineItemText/G_PLineUomText；③ 修 helper GR caps(save_entry/commit_save→true)+清 GR_Queue 残留 task 7f141006（防重复 Save）；④ 建 1 张测试 PO→切 Main 到 V3→单张端到端真 Run 拿 GRN；⑤ 连续验收：一次推 3 张 PO 依次过账拿 3 GRN。
-- **现场铁律（接 PO 仍要用）**：① IRS BOTP/BOTP，跑前重启+登录；② Invoice Date=receive_date、Due Date 不填、Post Date 写死；③ F6 弹窗物理点 OK(568,822)、View PO toggle 展开禁点(107,946)；④ 清网格 F1 前先点 Account(242,199)；⑤ 网格行数靠 UIA find --name 'Qty row N'，剪贴板抓不到；⑥ commit 契约 result.json kind=commit_submitted、confirmation_clicked=true、无 saved。
-- **数据清理（上轮）**：tj_preview PO 25→3（留 PO-000030/000031/000033），PO-000031 真 GRN GN26007114 完好。
-- **已排除/勿重试**：只改 helper caps 不解决 draft_id 缺口（已定位为 IRS 无录入期草稿号）；GRN_ENTRY F6/View PO/网格排障已通勿重试；不碰业务单 PO26000787/PO15000367。
-- **对外简报**：收货自动化一条龙还没真正跑通——PO 这边机器一次都没跑过，电脑里也还没导入最新的自动流程。这轮已经把最新流程完整导进了电脑（4 个模块 + 24 个控件全对上），还查出 4 个要修的问题（最关键是保存按钮用了电脑没有的一个动作）。下一步修完这 4 处、先跑通一张，再一次性推 3 张验证能连续自动入账。
+- **接续锚点**：先比对 V3 实际落盘的 Main／GRN_ENTRY／GRN_COMMIT 与已有原生归档，补齐单张运行接线；不要仅改 helper caps 后开跑。
+- **当前焦点**：V3 的 PO_COMMIT（F8 → 单次 Yes）及 PO_ENTRY（两处无参 CALL）已真机保存重开、设计器 0 错误。现有离线候选仍见固定关闭闸门、收货草稿回执缺口及 GR 保存调度占位，待核实真机对应段。
+- **下一步**：① 核实实际运行接线并复用已验证原生动作补缺（含打印预览与起始页复位）；② 按授权切换 V3，单张 PO→GRN 并独立 SQL 回查及网站确认；③ 一次推 3 张，按序核对 3 个不同 GRN。
+- **已排除/勿重试**：7f141006 已在 IRS 过账为 GN26007113，剩余 0，归档副本不在扫描路径；保留账本和证据，禁止重投。helper caps 仅用于心跳展示，未部署，不是开闸手段。
+- **对外简报**：采购录入和保存的设计器错误已修，旧收货单已确认不能重跑；现在补齐自动收货实际运行的接线，再做单张和三张验收。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/stage30-v3-import-fix-and-batch-run.md（V3 导入后修复 + 连续批量验收；自包含：4 错误精确修法 + 5 步 + 避坑 + 工具通道，读它即可开工）
+- REQUIRED: docs/handoffs/stage30-v3-import-fix-and-batch-run.md
 - 参考: docs/handoffs/stage30-unified-po-grn-dispatcher.md（统一 Dispatcher 构建全史）
 - 参考: docs/handoffs/stage30-pad-ipc-protocol.md（Worker↔PAD 双向 IPC 协议）
 - 参考: docs/handoffs/stage30-manual-main-build.md（FREE_MANUAL PAD Main 构建，含批准边界/避坑）
@@ -25,7 +23,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] V3 的 PO_COMMIT 和 PO_ENTRY 已在目标机保存、重开核验设计器零错误；旧任务已独立 SQL 核实，未动归档、未改 caps、未新过账。运行接线差异详见 REQUIRED 交接单。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
