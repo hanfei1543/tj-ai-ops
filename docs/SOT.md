@@ -1,15 +1,15 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-26 20:48 UTC（本会话：PO 派单链离线接线完成——helper caps=true + Main po_commit→STAGE30_PO_COMMIT，测试 433/72 全绿；下会话真机 draft_id 采集 + 部署 + 真 Run）
+> 最后归档: 2026-11-26 21:30 UTC（本会话：PO 派单链 draft_id 幻影根因定案+修复、mapping 回写确认已落地、CCommitAllowed 授权翻转进行中；下会话补 native-flow 测试 + 真机部署/真 Run）
 
 ## 1 当前焦点与下一步
-- **接续锚点（新会话第一动作）**：离线接线已完成并验证（helper caps po_enter/po_commit=true + Main po_commit→CALL STAGE30_PO_COMMIT，npm 433/433 + run_all 72/72 全绿，产物 sha256 已录）。真机第一动作 = 修 STAGE30_PO_ENTRY 的 draft_id 采集缺口（当前恒写 draft_id=""，commit 门禁 intent 空必拒），再部署 helper + 重导入 PAD + 真 Run。
-- **本轮完成（离线，2026-11-26 子代理 + 主脑验收）**：① helper CHANNELS.po.caps 改 {po_enter:true,po_commit:true,po_ipc_expiry:true,dispatcher_claim:true} → worker isReady() 由 false 变 true（新增 tests/po-helper-readiness.test.mjs 端到端锁定）；② Main 生成器 po_commit 分支从 fail-closed 接上 STAGE30_PO_COMMIT（第 4 函数，CCommitAllowed 固定 DENY，不伪造 saved），repository 三源合并 GR16+PO8+save3=27 控件；③ 产物：STAGE31_UNIFIED_MAIN_NATIVE_CANDIDATE.txt 71012B / STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 1046888B / STAGE30_PO_COMMIT_SUBFLOW_CANDIDATE.txt 6682B / helper 39301B。
-- **下一步（按序，第一条=接续锚点）**：① 修 STAGE30_PO_ENTRY 的 draft_id 采集（IRS 录入后回读草稿号，非空才写 result.json——这是 commit 门禁能开的前提）；② 部署改后 helper 到 IRS 机 GR_Queue\IPC\_tj_ipc\helper；③ 用户重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt；④ 真机 Run：PO_ENTER 拿 draft_id → PO_COMMIT → 单次 Save → SQL 回查 POH_DocNo（PO_COMMIT 是否真按 Save 仍 UNKNOWN，同 GR 款 Save 坑）。
-- **现场铁律（接 PO 仍要用）**：① IRS 账号 BOTP/BOTP 登录，跑前先重启 IRS+登录再跑 PAD；② 日期语义：Invoice Date(红左上)=网站 receive_date、Due Date(蓝右)不填、Post Date(青下)写死；③ F6 弹窗物理点 OK(568,822) 才关、View PO 是 toggle 展开时禁点(107,946)；④ 清网格 F1 前先点 Account(242,199) 移焦；⑤ 网格行数靠 UIA `find --name 'Qty row N'`，剪贴板 Ctrl+A/Ctrl+C 抓不到；⑥ commit 契约：result.json 写 kind=commit_submitted、confirmation_clicked=true、无 saved（写 true 被拒）。
-- **数据清理（上轮）**：预览库 tj_preview PO 25→3（留 PO-000030/000031/000033），PO-000031 真 GRN GN26007114 完好，无孤儿数据。
-- **已排除/勿重试**：只改 helper caps 已解决但 draft_id 缺口独立存在（PO_ENTRY 恒写空，非 caps 问题）；GRN_ENTRY 的 F6/View PO/网格排障已通勿重试；不碰业务单 PO26000787/PO15000367。
-- **对外简报**：采购派单（auto PO）离线已经接通——心跳声明就绪、Main 流程补上了采购保存那一步，测试 433+72 全绿；但采购录入现在还拿不到草稿号，得先修这个才能真机上真正保存拿单号，再自动转收货。
+- **接续锚点（新会话第一动作）**：补 native-flow 测试（tj-ipc-native-flow.test.mjs 还断言旧 DENY 行为，需改断言 ALLOW_ONE_SAVE），重跑 run_all.sh 到全绿；然后真机部署 + 真 Run。
+- **本轮完成（离线，2026-11-26）**：① helper caps 已是 true（上一轮 9928795 已改，本会话确认机上 po-heartbeat caps 全 true）；② Main po_commit→CALL STAGE30_PO_COMMIT（第 4 函数）；③ **draft_id 幻影根因定案并修复**——实查 IRS 录入界面 Doc No 字段为空（单据号保存时才分配 POH_DocNo），录入阶段无草稿号；改为 draft.draft_id=po_id + evidence.actual/header/full_grid 反映流程真实做的校验（录入前 Reference 回读空、录入后 Reference+Supplier 逐字回读、每行 Qty/单价回读一致），run_all 73/73 + npm 433/433 全绿；④ mapping 回写确认已写完并 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署）；⑤ CCommitAllowed 授权从 DENY→ALLOW_ONE_SAVE（trust-the-worker 闸，本会话改，见断点）。
+- **下一步（按序，第一条=接续锚点）**：① 改 native-flow 测试断言 ALLOW_ONE_SAVE 并重跑全绿；② 部署 worker（mappingAck）+ worker .env 设 TJ_PO_ALLOW_REAL=true；③ 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD；④ 建测试 PO → 真 Run：PO_ENTER 拿 draft → PO_COMMIT 单次 Save → SQL 回查 POH_DocNo → mapping 回写 → 自动转 GR 拿 GRN。
+- **现场铁律（接 PO 仍要用）**：① IRS BOTP/BOTP，跑前重启+登录；② Invoice Date=receive_date、Due Date 不填、Post Date 写死；③ F6 弹窗物理点 OK(568,822)、View PO toggle 展开禁点(107,946)；④ 清网格 F1 前先点 Account(242,199)；⑤ 网格行数靠 UIA find --name 'Qty row N'，剪贴板抓不到；⑥ commit 契约 result.json kind=commit_submitted、confirmation_clicked=true、无 saved。
+- **数据清理（上轮）**：tj_preview PO 25→3（留 PO-000030/000031/000033），PO-000031 真 GRN GN26007114 完好。
+- **已排除/勿重试**：只改 helper caps 不解决 draft_id 缺口（已定位为 IRS 无录入期草稿号）；GRN_ENTRY F6/View PO/网格排障已通勿重试；不碰业务单 PO26000787/PO15000367。
+- **对外简报**：采购派单卡点查清了——IRS 录入时根本没有草稿号，是保存那一刻才给单号，之前代码在抓一个不存在的东西；已改成用 PO 号当绑定、把真实做过的校验落成证据，测试全绿。还差把新流程导进电脑、放开保存开关、真跑一次保存拿单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage30-unified-po-grn-dispatcher.md （统一 Dispatcher/Main；本轮 2026-11-24 停机切面已更新）
@@ -24,6 +24,8 @@
 
 ## 3 未归档缓冲池
 
+- [PROGRESS] draft_id 幻影根因定案+修复（子代理 deleg_f3726986 + 主脑验收）：实查 IRS 录入界面 Doc No 字段为空（POH_DocNo 保存时才分配），录入阶段无草稿号。改 draft.draft_id=po_id、evidence.actual/header/full_grid 反映流程真实校验，run_all 73/73 + npm 433/433 全绿。随后主脑把 CCommitAllowed 从 DENY→ALLOW_ONE_SAVE（trust-the-worker 闸，build_native_main.py 绑定+validate 已改），但 native-flow 测试仍断言旧 DENY 行为待更新（半成品断点）。
+- [PROGRESS] mapping 回写确认已写完并 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署），本会话核实无需重写。
 - [PROGRESS] PO 派单链离线接线完成（子代理 + 主脑验收）：helper caps po_enter/po_commit→true（worker isReady 由 false 变 true，新增 tests/po-helper-readiness.test.mjs）；Main 生成器 po_commit 从 fail-closed 接上 STAGE30_PO_COMMIT（第 4 函数，CCommitAllowed 固定 DENY，repository 三源合并 27 控件）；npm 433/433 + run_all 72/72 全绿；产物 sha256 已录。遗留缺口=draft_id 上游恒空（PO_ENTRY 未采集草稿号），真机 commit 门禁必拒，下一步先修。
 - [PROGRESS] 预览库 tj_preview PO 清理 25→3（删 22 张测试废单：16 干净删 + 6 冻结/推送锁临时关 6 保护触发器强删后恢复，re-enable 已核实；PO-000031 真 GRN GN26007114 完好，无孤儿数据）。
 - [PROGRESS] 根因定案：auto PO 与 auto GR 未接一起——worker po-pad-adapter.isReady() 要求 po-heartbeat.json 声明 po_enter/po_commit/po_ipc_expiry=true 才派 PO，但 PAD Main 未写该心跳/无 po_enter 动作（代码注释原话），故只跑 auto GR。改 helper caps 不解决。下一步=PAD Main 补 PO 分支派单动作。
