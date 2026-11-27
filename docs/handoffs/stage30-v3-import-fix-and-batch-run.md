@@ -1,6 +1,11 @@
 # 任务交接单：Stage30 — V3 导入后修复 + 连续批量验收（Auto PO + Auto GR 一条龙收口）
 
 ## 接续锚点（新会话第一动作，读这一行就能开工）
+**执行端取证（2026-11-27）**：业务 Windows 的 IRS/PAD 交互会话、只读桥及 Worker v9 已实核，Worker 清单通过 18/18；未证实有现成通道可把部署任务移交给独立授权接收方。桌面 BAT/PAD Run 是日常启动入口，不是部署机制。`~/.hermes/cache/scratch/stage31-entry-audit/` 只采信原始只读证据；不采用其“现在点 V3 Run”或“改 caps／清历史任务”建议。
+
+- V3 候选：`/home/hermes/worktrees/TJ-AI-Ops-v3-grn-wire/scratch/v3-grn-wire/`。独立复跑 `run_all.sh` 通过 helper 13 项和 adapter 7 项，`out/predeploy.json` 明确阻断：收货确认 Yes 未解析；真机明细回读和复位未证。不能把静态通过当成可运行版本。
+- 同库/历史对账：`~/.hermes/cache/scratch/stage31-irs-recon/evidence.jsonl`。`iReliance` SQL 回查确认 PO26000795 已全收，GRN 为 GN26007122、剩余 0；GN26007074 是另一张历史 PO。当前 IRS 活动会话的数据库绑定仍未取证。上述单不得重投；Worker 不需要因只读核查而重启。
+
 **店方验收决策（2026-11-27，覆盖此前“需独立测试账套”的假设）**：只用现有 IRS 正式账套进行受控 TEST 单据验收，不另建库或 VM；店方接受实际库存变化。先由执行器只读核实 IRS 当前窗口、队列及 SQL 回查是否同指 `iReliance`，优先用 PO26000795、GN26007074 和已有审批任务交叉核验。历史号码仅作证据，不预设彼此关联，不重建、不重投，不直接修改 SQL 业务数据，不擅自切库。
 
 **当前执行边界**：本会话只做只读核对、离线实现与验证，不生产部署、恢复 worker 或触发真实保存。既有只读证据在 `~/.hermes/cache/scratch/stage30-irs-isolation/`：回查指向生产库，窗口本身不显示库名。接线验收要求：SQL pre_save → 持久 Save Intent → 单次 F8／确认后单次 Yes → SQL 独立核对 → Website ACK；结果不明停，不重试。最终员工备份后手点一次 PAD Run，无 Premium，不依赖 Hermes 才能处理日常单据。
