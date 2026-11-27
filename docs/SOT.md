@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-26 21:30 UTC（本会话：PO 派单链 draft_id 幻影根因定案+修复、mapping 回写确认已落地、CCommitAllowed 授权翻转进行中；下会话补 native-flow 测试 + 真机部署/真 Run）
 
 ## 1 当前焦点与下一步
-- **接续锚点（新会话第一动作）**：补 native-flow 测试（tj-ipc-native-flow.test.mjs 还断言旧 DENY 行为，需改断言 ALLOW_ONE_SAVE），重跑 run_all.sh 到全绿；然后真机部署 + 真 Run。
-- **本轮完成（离线，2026-11-26）**：① helper caps 已是 true（上一轮 9928795 已改，本会话确认机上 po-heartbeat caps 全 true）；② Main po_commit→CALL STAGE30_PO_COMMIT（第 4 函数）；③ **draft_id 幻影根因定案并修复**——实查 IRS 录入界面 Doc No 字段为空（单据号保存时才分配 POH_DocNo），录入阶段无草稿号；改为 draft.draft_id=po_id + evidence.actual/header/full_grid 反映流程真实做的校验（录入前 Reference 回读空、录入后 Reference+Supplier 逐字回读、每行 Qty/单价回读一致），run_all 73/73 + npm 433/433 全绿；④ mapping 回写确认已写完并 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署）；⑤ CCommitAllowed 授权从 DENY→ALLOW_ONE_SAVE（trust-the-worker 闸，本会话改，见断点）。
-- **下一步（按序，第一条=接续锚点）**：① 改 native-flow 测试断言 ALLOW_ONE_SAVE 并重跑全绿；② 部署 worker（mappingAck）+ worker .env 设 TJ_PO_ALLOW_REAL=true；③ 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD；④ 建测试 PO → 真 Run：PO_ENTER 拿 draft → PO_COMMIT 单次 Save → SQL 回查 POH_DocNo → mapping 回写 → 自动转 GR 拿 GRN。
+- **接续锚点（新会话第一动作）**：离线链已全绿（native-flow 测试已改 ALLOW_ONE_SAVE，run_all.sh 全绿，子代理 deleg_9aa16079）。真机第一动作 = 部署 worker(mappingAck) + worker .env 设 TJ_PO_ALLOW_REAL=true → 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD → 建测试 PO → 真 Run。
+- **本轮完成（离线，2026-11-26）**：① helper caps 已是 true（上一轮 9928795 改）；② Main po_commit→CALL STAGE30_PO_COMMIT（第 4 函数）；③ draft_id 幻影定案+修复（draft.draft_id=po_id + evidence 反映真实校验）；④ mapping 回写确认已写完 commit fd1cd54（SQL 已部署 tj_preview，worker 代码待部署）；⑤ CCommitAllowed DENY→ALLOW_ONE_SAVE（trust-the-worker 闸）+ native-flow 测试断言同步翻转；全部 run_all.sh + npm test 全绿。
+- **下一步（按序，第一条=接续锚点）**：① 部署 worker（mappingAck）+ worker .env 设 TJ_PO_ALLOW_REAL=true；② 重导入 STAGE30_UNIFIED_IMPORT_CANDIDATE.txt 到 PAD；③ 建测试 PO → 真 Run：PO_ENTER 拿 draft → PO_COMMIT 单次 Save → SQL 回查 POH_DocNo → mapping 回写 → 自动转 GR 拿 GRN。
 - **现场铁律（接 PO 仍要用）**：① IRS BOTP/BOTP，跑前重启+登录；② Invoice Date=receive_date、Due Date 不填、Post Date 写死；③ F6 弹窗物理点 OK(568,822)、View PO toggle 展开禁点(107,946)；④ 清网格 F1 前先点 Account(242,199)；⑤ 网格行数靠 UIA find --name 'Qty row N'，剪贴板抓不到；⑥ commit 契约 result.json kind=commit_submitted、confirmation_clicked=true、无 saved。
 - **数据清理（上轮）**：tj_preview PO 25→3（留 PO-000030/000031/000033），PO-000031 真 GRN GN26007114 完好。
 - **已排除/勿重试**：只改 helper caps 不解决 draft_id 缺口（已定位为 IRS 无录入期草稿号）；GRN_ENTRY F6/View PO/网格排障已通勿重试；不碰业务单 PO26000787/PO15000367。
