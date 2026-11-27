@@ -116,5 +116,15 @@ LIST PRICE(txtPrice1) → SP1(txtPrice2) → SP2(txtPrice3) → SP3(txtPrice4) �
 - 供应商发票/DO 号在 GRH_Reference（如 INV022306 / PDO-013795 / 2611-09569）。
 - 保存后 readback 应核 GRH_PostDate，不能拿 GRH_UpdDate 或 GRH_InvoiceDate 当收货日期。
 
+## 2026-11-24 实测：新建 Purchase Order 全流程（建出 PO26000795）
+
+- 入口：Vendor tab → Purchase Order；标题栏显示 `Purchase Order #<Account>`，`frmPurchaseOrder`。
+- **供应商 Account 格式 = `4000/Axx`**（如 `4000/A25` = AX MARKETING SDN BHD）。只写 `4000` 或只写 `A25` 都弹警告框 "Vendor Not Found."；填对后 txtName 自动带出公司名。F11(btnCodeList) 可打开 Vendor List（frmSearch，列 VEN_COMPANY / VEN_ACCTCODE / VEN_TELEPHONE）。
+- Doc No 字段 = beDocNo（aid 8587978），新建时为空；**在空表单里填已存在的单号 + tab 可把该单载入回读**（保存后表单会复位为空，这是回读的唯一 UI 路径）。
+- 加货品：条码框 txtBarcode(aid 13174582) 输 Item No + Enter。若该货品已存在于别的 PO，弹 "Purchase Order" 警告：`Item Code : <code> / Existed In PO No. : <PO> / Dated : <date>` + Yes/No（仅提示重复，不影响历史单；Yes = 继续加行）。
+- 网格 Qty / U/Price **不能 in-place 编辑**：双击单元格弹 `frmNumpad`（标题分别 `Quantity` / `Unit Price`），输入框 txtNumber1。`type` 打进该弹窗会 "lost focus" 失败，**用数字按钮 sb0-sb9 / sbDot / sbClear / sbEnter 点击最稳**。
+- Save = **F8**（Quick Access 第二个图标为软盘）→ Confirm "Save Purchase Order ?" → Yes → 保存成功后自动弹打印预览窗口（标题 PURCHASE ORDER，页内打印 `PO #: PO26000795`）。**保存后主表单清空为新单，不要误判为未保存而重复 Save。**
+- 实测单据：PO26000795 / 4000/A25 / 1050006000757 5861AC CZ CYLINRICAL LOCK 'FD' / UNIT / Qty 10 / U/Price 16.40 / Amount 164.00 / Base Qty Received 0。
+
 ## 变更记录（追加）
 - 2026-11-21 agent-desktop 1.2.0 只读探针：完整展开 gridcInvoiceDTL 18 列 + 2 行，V4 Qty/Price/UOM/ItemNo/PO 全部核对一致；确认无独立 GR Date 控件；Vendor 走 txtCode 自动带出。

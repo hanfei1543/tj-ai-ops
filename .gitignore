@@ -19,3 +19,9 @@ logs/
 credentials/
 *.lock
 node_modules/
+
+# 排障 scratch 产物（不进 Git）
+/.pad_scratch/
+/tmp/
+/.stage29f_rerun_evidence.json
+/pad_bridge.py
