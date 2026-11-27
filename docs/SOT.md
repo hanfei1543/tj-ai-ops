@@ -3,11 +3,12 @@
 > 最后归档: 2026-11-27 16:55 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000034 已全链路打通到 claim（entry→commit→readback→mapping→ACK→release→派发→claim），IRS 已入账 PO26000799。卡 GR=V3 收货分支 business_gate_closed 占位符 stub 未实现，需粘 STAGE30_GRN_ENTRY.body.txt 到 V3 的 GRN_ENTRY 子流程 → 重跑 → GRN。
-- **当前焦点**：方向性纠正——真正在跑的是 **V2（稳定版，只有 GR 收货流程，PO 是半成品）**，而 PO 完整流程在 **V3（ChatGPT 写的合并 PO 版，STAGE30_UNIFIED_IMPORT_V3，从未 Run）**。之前几会话改 V3 对象对（PO 在 V3）但 V3 一直没启用，反复重启 worker 观察 V2 failclosed 是空转。本会话已完成：改 V3 PO_ENTRY 第 479 行 `SET G_PDraftId TO %G_PRequestId%→%G_PPoId%`（draft_id 应=PO 号跨阶段绑定草稿，entry/commit 是两次独立请求 request_id 不同）；核实 V3 设计器 0 错误、PO_ENTRY 489 动作、PO_COMMIT 146 动作已换 F8+Yes（无 PressButton）；清 IRS 残留 PO-000034 草稿（点 Clear）；关 11 个无用 PAD flow；停 V2 + Run V3（切换成功、心跳刷新）；第四次截断+unhalt+重启 worker。新卡点：V3 PO_ENTRY line 3 残留 **breakpoint** 阻塞 po_enter（请求超时 req 进 expired → worker WORKER_HALTED），已移除（剩 0），V3 已恢复运行。
-- **下一步**：① 实现 V3 收货分支（粘 STAGE30_GRN_ENTRY.body.txt 到 V3 的 GRN_ENTRY 子流程，保存 0 错误）→ ② unhalt + worker_ctl start 重跑 → ③ 观察 GR → GRN（拿 GN 号）→ ④ 连续 3 张验收。
+- **接续锚点**：PO+GR 全链路已真机跑通并 SQL 回查 —— PO-000034 → PO26000799（已入账/ACK/派发）→ GR 任务 5f9b4930 → **GN26007131**（PO26000799, 4000/C17, 1050006000757 UNIT Qty5 Price18, PostDate/InvoiceDate 2026-11-27, Ref INV-1795775075145，仅 1 张无重复）。audit 链：claim(attempt2 19:22:13Z)→save_attempted(19:23:45Z)→saved_unverified(19:24:16Z)→verified(19:24:17Z, mismatches=[])。
+- **当前焦点（关键更正）**：GR 分支本来就是实现的，但**实现只在 V2**（`STAGE30_UNIFIED_IMPORT_V2`：Main 双向接线 + GRN_ENTRY 576 动作含 draft/evidence + GRN_COMMIT 189 动作 F8→Return）；**V3 是回退版**（Main 的 commitSave 只写 commit_failclosed、无 GRN_COMMIT 子流程、GRN_ENTRY 是只写 {schema,kind,…} 的旧桩）——worker 收到的 `business_gate_closed_default_off` 出自 **GRN_ENTRY 内部桩**，不是 Main 分发分支。helper `caps` 只写心跳，不参与业务放行（实测已改 true 心跳即显 true，但光开 caps 不会让 GR 跑）。当前运行中的 PAD 循环 = **V2**（GR 已验），V3 已停。
+- **下一步**：把 V2 的两段 GR 体 + V3 Main 的 GR 接线移植进 V3（配方与现成文本：`docs/handoffs/artifacts/stage30-gr-branch/`，NOTES.md 有步骤与桥侧限制），保存 0 错误后跑 V3、再做连续 3 张验收。**在移植完成前不要往网站推新 PO**：V2 的 PO 分支仍是旧的 PressButton 写盘（V3 才有 F8 修复）。注意：本次在 V3 Designer 里替换 GRN_ENTRY + 新建空 GRN_COMMIT 之后 Ctrl+S 并关闭，复核 `Designer\Temp` 只剩 V2 工作副本、`Console\Workspace/Scripts` 无 V3 新内容 —— **V3 改动未落盘，V3 仍是旧 stub**；复跑移植时要先确认 Save 真生效（重开看 7 子流程/0 错误/Main 含 `CALL STAGE30_GRN_COMMIT`）。
 - **已排除/勿重试**：勿再重启 worker 观察 V2（V2 无完整 PO 流程，注定 entry failclosed）；V3 断点已派子代理移除勿重复；PO_COMMIT 第 15 行已删、PO_ENTRY 第 479 行已改 G_PPoId 勿重做；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；清 halt 走 bridge unhalt（不是 stop/restart）。
-- **对外简报**：采购单自动录入之前几轮一直改错了版本——真正在跑的是只有收货功能的旧版，采购单流程在另一个还没启用的新版里。这轮已经切到新版，但新版里一个调试断点卡住了录入，正在清掉它；清完就能真正验证采购单能不能一路自动入账拿单号。
+- **GR_Queue 残留隔离（2026-11-27）**：任务 `8ea8d42c`（PO-000030/PO26000797）经 `sql post_readback` 核实**未入账**（rows=0）后隔离：原始字节存 `Outbox\QUARANTINE-task-8ea8d42c-PO-000030-20261127.json`，Pending 里改写成无效信封 → worker 已将其移入 `Failed`，本轮不会误建第二张 GRN（复核 PO26000797 仍 rows=0）。
+- **对外简报**：采购单和收货这一整条已经真的跑通了——同一张单从网站推下来，机器自动在 IRS 建采购单、拿到单号 PO26000799，再自动建收货单拿到 **GN26007131**，数据库回查数量、单价、日期、发票号全部对得上，且只生成了一张、没有重复。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
