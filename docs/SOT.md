@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-27 16:55 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000034 已真实入账 PO26000799（SQL 复核 1 行无重复），卡网站 ACK（PO_ACK_FORBIDDEN：worker ACK 账号不在白名单）。修 ACK 权限 → 网站 release 收货事件 GR-20261127-d7d246eb → 观察 auto GR → GRN。
+- **接续锚点**：PO-000034 已全链路打通到 claim（entry→commit→readback→mapping→ACK→release→派发→claim），IRS 已入账 PO26000799。卡 GR=V3 收货分支 business_gate_closed 占位符 stub 未实现，需粘 STAGE30_GRN_ENTRY.body.txt 到 V3 的 GRN_ENTRY 子流程 → 重跑 → GRN。
 - **当前焦点**：方向性纠正——真正在跑的是 **V2（稳定版，只有 GR 收货流程，PO 是半成品）**，而 PO 完整流程在 **V3（ChatGPT 写的合并 PO 版，STAGE30_UNIFIED_IMPORT_V3，从未 Run）**。之前几会话改 V3 对象对（PO 在 V3）但 V3 一直没启用，反复重启 worker 观察 V2 failclosed 是空转。本会话已完成：改 V3 PO_ENTRY 第 479 行 `SET G_PDraftId TO %G_PRequestId%→%G_PPoId%`（draft_id 应=PO 号跨阶段绑定草稿，entry/commit 是两次独立请求 request_id 不同）；核实 V3 设计器 0 错误、PO_ENTRY 489 动作、PO_COMMIT 146 动作已换 F8+Yes（无 PressButton）；清 IRS 残留 PO-000034 草稿（点 Clear）；关 11 个无用 PAD flow；停 V2 + Run V3（切换成功、心跳刷新）；第四次截断+unhalt+重启 worker。新卡点：V3 PO_ENTRY line 3 残留 **breakpoint** 阻塞 po_enter（请求超时 req 进 expired → worker WORKER_HALTED），已移除（剩 0），V3 已恢复运行。
-- **下一步**：① 重触发 ACK（严禁重复录入，PO26000799 已存在）→ ② 网站 release 收货事件 GR-20261127-d7d246eb（approver 身份）→ ③ 观察 auto GR → GRN（拿 GN 号）→ ④ 连续 3 张验收。
+- **下一步**：① 实现 V3 收货分支（粘 STAGE30_GRN_ENTRY.body.txt 到 V3 的 GRN_ENTRY 子流程，保存 0 错误）→ ② unhalt + worker_ctl start 重跑 → ③ 观察 GR → GRN（拿 GN 号）→ ④ 连续 3 张验收。
 - **已排除/勿重试**：勿再重启 worker 观察 V2（V2 无完整 PO 流程，注定 entry failclosed）；V3 断点已派子代理移除勿重复；PO_COMMIT 第 15 行已删、PO_ENTRY 第 479 行已改 G_PPoId 勿重做；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；清 halt 走 bridge unhalt（不是 stop/restart）。
 - **对外简报**：采购单自动录入之前几轮一直改错了版本——真正在跑的是只有收货功能的旧版，采购单流程在另一个还没启用的新版里。这轮已经切到新版，但新版里一个调试断点卡住了录入，正在清掉它；清完就能真正验证采购单能不能一路自动入账拿单号。
 
