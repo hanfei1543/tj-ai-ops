@@ -663,3 +663,22 @@
 - 单行回执已用目标机读回的 helper 离线验证；独立复跑超时及审计修复用例与相关回归，候选未合并、未部署、未过账。
 - 独立复跑三张 PO 的离线验证，两轮均 20/20，通过顺序、数量与来源匹配、回写及重放防重检查。复跑入口为 `~/.hermes/cache/scratch/stage30-po-grn-sim/run.sh`；PAD、IRS、SQL 和网站回执为模拟，未触及正式库存。
 - stage31 交接单 docs/handoffs/stage31-po-capability-fix-recovery.md 从自定义段标题改 7 段模板 + 去 PO<8位> 占位符误判，light check 通过（此前正是该交接单格式问题导致 auto rotate 卡死的直接触发源）。
+
+## 2026-11-27 12:21 — CLI自动交接前归档
+
+- 本会话：清 halt 锁(bridge unhalt 通道)→重启 worker→定位 PO-000034 needs_review 真因(旧 readBackPo 误判 code=4)→截断账本重置(seq290)→worker 重跑 1~5 层全通→定位 PAD PO_ENTRY 录入后验证占位(draft_id 恒空/grid_verified 硬编码 false/full_grid 恒 false + 字段契约 qty_expected vs qty)→修 4 处并重粘 V3(489 动作 0 错误)。断点：待账本侦察结果(子代理 deleg_17de3c8b 查 PO-000034 第二次 needs_review 后的 seq)后第二次截断重置+重启+观察重跑。
+- [机器铁证] git commit: 6a03448 docs(sot): 归档缓冲池补本会话进展+断点
+- [机器铁证] git commit: 89576e3 docs(sot): PAD PO_ENTRY录入后验证4处修复+重粘(489动作0错误)
+- [机器铁证] git commit: c1bca38 docs(sot): worker侧1-5层全通+PAD PO_ENTRY录入后验证占位定位
+- [机器铁证] git commit: 0a8c96b docs(sot): 定位PO-000034 needs_review真因+截断账本重置+重启worker
+- [机器铁证] git commit: ea92e89 docs(sot): 清 halt 锁(bridge unhalt 通道)+重启 worker+派观察子代理
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 收账本侦察结果定截断点 → ② 截断账本（保留 PO-000033 防重、清 PO-000034 第二次 needs_review）+ 移 xlsx 回 Pending → ③ unhalt + 重启 worker → ④ 观察重跑：PO_ENTRY 应回 entry_draft+完整证据（draft_id 非空/full_grid true）→ reconcile 过 → commitPo（PO_COMMIT F8 保存）→ readBackPo 回读 POH_DocNo → mapping_ack → auto GR → GRN；⑤ 若卡 PO_COMMIT 段再修；⑥ 连续 3 张验收。 <!-- work-event:focus-20261127_112745_4de6ea-0 -->
+- [待核实] **对外简报**：收货自动化的自动录单「核对段」空壳已经补好并装回电脑（录完会真正核对网格和草稿号了），接下来重置那张单重跑，看能不能一路自动入账拿到单号。 <!-- work-event:focus-20261127_112745_4de6ea-1 -->
+
+## 2026-11-27 12:21 — CLI 自动交接留证
+
+<!-- cli-handover:fd7592d4d1673e2595ed -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/fd7592d4d1673e2595ed.json`
+- 原会话：`20261127_112745_4de6ea`；数据库消息数：179；末条消息：108354。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
