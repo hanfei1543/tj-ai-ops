@@ -651,3 +651,15 @@
 ## 2026-11-27 05:53 — 2026-11-27 candidate导入V3完成+定案4错误+连续批量验收标准
 
 - [PROGRESS 2026-11-27T05:50Z] candidate 导入 V3 完成（deleg_e3510b9f）：4 GLOBAL 函数全落地（Main 104 / GRN_ENTRY 435 / PO_ENTRY 464 / PO_COMMIT 147）+ 控件解析 24/24 + 保存 draft 落盘（重新打开复核过）。定案 4 错误：① PO_COMMIT 131/135 UIAutomation.PressButton 真机不存在（硬阻塞，PO Save 不可执行）②③ PO_ENTRY 337/346 CALL IRS_Add_Item/IRS_Select_UOM 带参（Global 子流程不支持参数）④ PO_COMMIT 关打印预览逻辑 CCommitCloseAllowed=False 不执行（连续过账断点）。用户追加验收标准 = 连续批量（一次推 3 张 PO 依次过账拿 3 GRN，不只 1 张）。新建 REQUIRED 交接单 docs/handoffs/stage30-v3-import-fix-and-batch-run.md（自包含：4 错误修法 + 5 步 + 避坑 + 工具通道）。
+
+## 2026-11-27 11:23 — PO worker 能力门禁修复部署 + stage31 交接单格式修复
+
+- worker PO 能力门禁 4 bug 修+部署 manifest v11（RLS policy / public→tj_preview / ack 探测走 session.can.po_ack / readBackPo 零行合法），433 测试全过；worker 因上一轮 needs_review 落 halt 锁停摆，待清锁 restart。schema 已应用 tj_preview（RLS + tj_gr_api CREATE OR REPLACE 加 po_ack），迁移入 supabase/migrations/20261127_po_worker_capability_fix.sql。
+- 业务 Windows、现有只读桥和 Worker v9 在线，清单 18/18；未证实独立接收部署任务的执行端。现有 PAD Run 只用于就绪后的业务启动，不是部署交接。没有改 caps、历史任务、服务或库存。
+- 同库交叉核验仅获历史一致证据；PO26000795 实际已全收。V3 合成候选独立复跑通过 13 项 helper 和 7 项 adapter 契约测试，PAD 确认控件仍未解析；未部署、未过账。
+- 店方明确以现有正式账套作受控 TEST 验收，不要求另建数据库或 VM；先核同库与旧任务，禁止重复创建、重投旧单或直接改 SQL 业务数据。
+- IRS 窗口只读核对显示公司名和本机服务器地址，未暴露数据库标识；部署回查仍指向历史识别的生产库。没有修改界面、投递或过账。
+- V3 的 PO_COMMIT 和 PO_ENTRY 已在目标机保存、重开核验设计器零错误；旧任务已独立 SQL 核实，未动归档、未改 caps、未新过账。运行接线差异详见 REQUIRED 交接单。
+- 单行回执已用目标机读回的 helper 离线验证；独立复跑超时及审计修复用例与相关回归，候选未合并、未部署、未过账。
+- 独立复跑三张 PO 的离线验证，两轮均 20/20，通过顺序、数量与来源匹配、回写及重放防重检查。复跑入口为 `~/.hermes/cache/scratch/stage30-po-grn-sim/run.sh`；PAD、IRS、SQL 和网站回执为模拟，未触及正式库存。
+- stage31 交接单 docs/handoffs/stage31-po-capability-fix-recovery.md 从自定义段标题改 7 段模板 + 去 PO<8位> 占位符误判，light check 通过（此前正是该交接单格式问题导致 auto rotate 卡死的直接触发源）。
