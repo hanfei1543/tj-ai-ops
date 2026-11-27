@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-27 11:23 10:4X UTC（本会话：worker PO 能力门禁 4 bug 修+部署 manifest v11；worker 被 halt 锁停摆待清锁恢复）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：等观察子代理 sa-0-031c58d9 回报 PO-000034 重跑链路结果（落盘 scratch/worker-observe2.jsonl）；若卡 PAD PO_COMMIT，按 docs/handoffs/stage30-v3-import-fix-and-batch-run.md 修 PAD V3。
-- **当前焦点**：已定位并解除真阻塞。PO-000034 上一轮被判 needs_review 终态（irs_preexistence_unknown，旧 readBackPo 把「文档未找到 code=4」当硬错误）→ xlsx 进 NeedsReview + 本地严格账本（hash 链）记终态 → 重投会被 duplicate_skipped/sha_conflict 拦截 → worker 空转。已重置：截断 PO 账本 ledger.jsonl 到 seq290（保留 PO-000033 防重、清 PO-000034，hash 链完整，head 锚同步）+ 移 PO-000034.xlsx 回 Pending + worker 重启（pid 13912）。readBackPo 修复已确认部署到位（pad-adapter.mjs「sql_result 非 null 则零行合法」+ 实测 sql 返回非 null）。账本无任何 verified 记录（Done 空，从未成功过 PO）。
-- **下一步**：① 收观察结果判定 worker 推进到第几层（claim→capabilities→push_intent→irs_preexistence→enterPo→PAD 录入→PO_COMMIT 保存→readBackPo→mapping_ack→auto GR→GRN）；② worker 侧应一路到 enterPo；③ 卡 PAD 端（PO_COMMIT PressButton 等 4 错误）则修 PAD V3；④ 连续 3 张验收（最终标准）。
-- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态，ledger 已保留其防重）；helper caps 不是开闸手段；清 halt 锁走 bridge unhalt（不走 win+r PowerShell）；重置 PO 账本用「截断到 seq290 + 同步 head 锚」已做，别重复截断。
-- **对外简报**：收货自动化之前卡在一张单被误判成「已存在」而停摆，已查清是程序旧 bug、电脑上实际没有这张单，重置了程序记录让它重新跑，现在盯着它自动建单收货。
+- **接续锚点**：修 PAD STAGE30_PO_ENTRY 子流程的「录入后网格验证 + draft_id 读回」占位 + 字段契约对齐，重粘 PAD V3 后真机重跑。真机 body.txt 在 Outbox `STAGE30_PO_ENTRY.body.txt`（29413B）；修法参考本交接单 ## 阻塞与避坑 + skills windows-tunnel-bridge 的 PAD 编辑避坑。
+- **当前焦点**：worker 侧 1~5 层已全通（claim→capabilities 全过→push_intent sha 匹配→irs_preexistence 零行→enterPo 授权下发），4 bug 修复 + 账本截断重置 + readBackPo 修复全部验证正确。卡在第 6 层 PAD 录入：STAGE30_PO_ENTRY 录入后验证是占位——G_PDraftId 只初始化不赋值（恒空）、G_PEvFullGridJson 只设 false 从不设 true、grid_verified 硬编码 false，导致 helper 判 PO_ENTER_EVIDENCE_MISSING_FAILCLOSED（draft_id/full_grid/actual 三项不达标）。另有字段契约错配：PAD lines 用 qty_expected/qty_readback_actual/unit_price_expected，worker reconcilePoDraft 读 qty/unit_price。worker 因 needs_review 又写 halt 退出（running=false），PO-000034 再次进 NeedsReview、账本又记一条 needs_review（修好 PAD 前别再重置，否则反复 halt）。
+- **下一步**：① 真机侦察 IRS PO 录入后网格/draft_id 怎么读回（DevExpress 网格 UIA 读回）→ ② 修 STAGE30_PO_ENTRY body.txt：真正读回网格设 full_grid 证据 + 读回 draft_id 设 G_PDraftId + grid_verified 按实际结果 → ③ 对齐 lines 字段契约（qty/unit_price）→ ④ 分段重粘 PO_ENTRY 到 V3 + 保存 → ⑤ 重置 PO-000034（截断账本到最新 needs_review 前一条 + 移 xlsx 回 Pending）→ ⑥ unhalt + 重启 worker → ⑦ 观察重跑 → ⑧ 连续 3 张验收。
+- **已排除/勿重试**：PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；helper caps 不是开闸手段；清 halt 走 bridge unhalt；截断账本重置 PO-000034 已做过一次（本轮别重复，等 PAD 修好再重置第二次）。
+- **对外简报**：收货自动化电脑程序这一侧已经全跑通了（领单、验货、查重复都过），现在卡在最后一道自动录单——录入程序里「录完核对网格和草稿号」那几行还是空壳没实现，导致它不敢确认保存。下一步把这段核对补上，就能真正自动入账。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
