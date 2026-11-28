@@ -1,0 +1,94 @@
+IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'OK\' 4'] InstantCheck: False) THEN
+    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 16'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''BOTP''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Tab}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''BOTP''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'OK\' 4'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+END
+SET G_IpcRoot TO $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC'''
+SET G_BusinessGate TO $'''CLOSED'''
+LOOP LoopIndex FROM 1 TO 1000000000 STEP 1
+    Scripting.RunPowershellScript.RunScript Script: $'''& \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-run.ps1\' -Command prepare -Channel po 2>> \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-stderr.log\'''' ScriptOutput=> G_PoRaw
+    IF Contains(G_PoRaw, $'''\"status\"''', False) THEN
+        Variables.ConvertJsonToCustomObject Json: G_PoRaw CustomObject=> G_PoToken
+        SET G_PoStatus TO G_PoToken['status']
+        IF G_PoStatus = $'''PREPARED''' THEN
+            SET G_PoSession TO G_PoToken['session']
+            SET G_PoAction TO G_PoToken['action']
+            SET G_PoReason TO $'''business_gate_closed_default_off'''
+            IF G_BusinessGate = $'''OPEN''' THEN
+                SET G_PoReason TO $'''business_branch_not_implemented'''
+            END
+            IF G_PoAction = $'''po_enter''' THEN
+                SET G_PoRequestJson TO G_PoToken['request_json']
+                SET G_PoSessionDir TO $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\po\\sessions\\%G_PoSession%'''
+                SET G_SessionDir TO G_PoSessionDir
+                CALL STAGE30_PO_ENTRY
+            ELSE IF G_PoAction = $'''po_commit''' THEN
+                SET G_PoRequestJson TO G_PoToken['request_json']
+                SET G_PoSessionDir TO $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\po\\sessions\\%G_PoSession%'''
+                SET G_SessionDir TO G_PoSessionDir
+                CALL STAGE30_PO_COMMIT
+            ELSE
+                SET G_PoResultJson TO $'''{\"kind\":\"action_unrecognized_failclosed\",\"reason\":\"%G_PoReason%\"}'''
+                File.WriteText File: $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\po\\sessions\\%G_PoSession%\\result.json''' TextToWrite: $'''%G_PoResultJson%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+            END
+            Scripting.RunPowershellScript.RunScript Script: $'''& \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-run.ps1\' -Command complete -Channel po -Session \'%G_PoSession%\' 2>> \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-stderr.log\'''' ScriptOutput=> G_PoCompleteRaw
+            IF Contains(G_PoCompleteRaw, $'''\"status\"''', False) THEN
+                Variables.ConvertJsonToCustomObject Json: G_PoCompleteRaw CustomObject=> G_PoComplete
+                SET G_PoCompleteStatus TO G_PoComplete['status']
+            ELSE
+                SET G_PoCompleteStatus TO $'''RECEIPT_EMPTY_FAILCLOSED'''
+            END
+            IF G_PoCompleteStatus = $'''WRITTEN''' THEN
+                SET G_PoReceipt TO G_PoComplete['receipt_status']
+            ELSE
+                SET G_PoReceipt TO $'''NO_RECEIPT_FAILCLOSED'''
+                File.WriteText File: $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\po\\sessions\\%G_PoSession%\\complete-audit.txt''' TextToWrite: $'''%G_PoCompleteStatus%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+                EXIT LOOP
+            END
+        END
+    END
+    Scripting.RunPowershellScript.RunScript Script: $'''& \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-run.ps1\' -Command prepare -Channel gr 2>> \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-stderr.log\'''' ScriptOutput=> G_GrRaw
+    IF Contains(G_GrRaw, $'''\"status\"''', False) THEN
+        Variables.ConvertJsonToCustomObject Json: G_GrRaw CustomObject=> G_GrToken
+        SET G_GrStatus TO G_GrToken['status']
+        IF G_GrStatus = $'''PREPARED''' THEN
+            SET G_GrSession TO G_GrToken['session']
+            SET G_GrAction TO G_GrToken['action']
+            SET G_GrReason TO $'''business_gate_closed_default_off'''
+            IF G_BusinessGate = $'''OPEN''' THEN
+                SET G_GrReason TO $'''business_branch_not_implemented'''
+            END
+            IF G_GrAction = $'''saveEntry''' THEN
+                SET G_RequestJson TO G_GrToken['request_json']
+                SET G_GrSessionDir TO $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\gr\\sessions\\%G_GrSession%'''
+                SET G_SessionDir TO G_GrSessionDir
+                CALL STAGE30_GRN_ENTRY
+            ELSE IF G_GrAction = $'''commitSave''' THEN
+                SET G_RequestJson TO G_GrToken['request_json']
+                SET G_GrSessionDir TO $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\gr\\sessions\\%G_GrSession%'''
+                SET G_SessionDir TO G_GrSessionDir
+                CALL STAGE30_GRN_COMMIT
+            ELSE
+                SET G_GrResultJson TO $'''{\"kind\":\"action_unrecognized_failclosed\",\"reason\":\"%G_GrReason%\"}'''
+                File.WriteText File: $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\gr\\sessions\\%G_GrSession%\\result.json''' TextToWrite: $'''%G_GrResultJson%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+            END
+            Scripting.RunPowershellScript.RunScript Script: $'''& \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-run.ps1\' -Command complete -Channel gr -Session \'%G_GrSession%\' 2>> \'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\helper\\tj-ipc-stderr.log\'''' ScriptOutput=> G_GrCompleteRaw
+            IF Contains(G_GrCompleteRaw, $'''\"status\"''', False) THEN
+                Variables.ConvertJsonToCustomObject Json: G_GrCompleteRaw CustomObject=> G_GrComplete
+                SET G_GrCompleteStatus TO G_GrComplete['status']
+            ELSE
+                SET G_GrCompleteStatus TO $'''RECEIPT_EMPTY_FAILCLOSED'''
+            END
+            IF G_GrCompleteStatus = $'''WRITTEN''' THEN
+                SET G_GrReceipt TO G_GrComplete['receipt_status']
+            ELSE
+                SET G_GrReceipt TO $'''NO_RECEIPT_FAILCLOSED'''
+                File.WriteText File: $'''C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC\\_tj_ipc\\gr\\sessions\\%G_GrSession%\\complete-audit.txt''' TextToWrite: $'''%G_GrCompleteStatus%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+                EXIT LOOP
+            END
+        END
+    END
+    WAIT 2
+END

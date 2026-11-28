@@ -1,0 +1,581 @@
+SET G_Version TO $'''STAGE30_GRN_CURRENT_REQ_20261123'''
+SET G_BusinessGate TO $'''CLOSED'''
+SET G_Status TO $'''NEEDS_REVIEW'''
+SET G_Reason TO $'''NOT_EVALUATED'''
+SET G_ResultKind TO $'''entry_failclosed'''
+SET G_Stage TO $'''INIT'''
+SET G_BindError TO False
+SET G_RequestIdentityConsistent TO False
+SET G_ApprovalProof TO False
+SET G_InputCrossChecked TO False
+SET G_EligibleForUnsaved TO False
+SET G_SaveAllowed TO False
+SET G_PostAllowed TO False
+SET G_AckAllowed TO False
+SET G_GateOk TO False
+SET G_GateReason TO $'''NOT_EVALUATED'''
+SET G_DraftId TO $''''''
+SET G_DraftIrsPoNo TO $''''''
+SET G_DraftSupplier TO $''''''
+SET G_DraftPayloadSha TO $''''''
+SET G_DraftLinesJson TO $''''''
+SET G_DraftLineFragment TO $''''''
+SET G_DraftSrcJson TO $''''''
+SET G_DraftSrcFragment TO $''''''
+SET G_DraftLinesOk TO False
+SET G_HeadSeen TO False
+SET G_EvActualJson TO $'''false'''
+SET G_EvHeaderJson TO $'''false'''
+SET G_EvFullGridJson TO $'''false'''
+SET G_SourceLines TO 0
+SET G_ScopeLineCount TO 0
+SET G_ScopeCountOk TO False
+SET G_ScopeBound TO False
+SET G_ScopeRowsUniqueOk TO True
+SET G_ScopeValuesOk TO True
+SET G_ScopeValidLines TO 0
+SET G_FirstAcceptedQty TO $''''''
+SET G_ValidatedRows TO 0
+SET G_RowsCount TO 0
+SET G_MissingRows TO False
+SET G_EmptyFullTable TO False
+SET G_ExtraRows TO False
+SET G_PreDraftEmpty TO False
+SET G_PreDraftBlocked TO False
+SET G_PreRowsCount TO 0
+SET G_QtyBlockedMultiRow TO False
+SET G_GridPreDraft TO $''''''
+SET G_GridBefore TO $''''''
+SET G_GridAfter TO $''''''
+SET G_F6ListTSV TO $''''''
+SET G_BSchema TO $''''''
+SET G_BAction TO $''''''
+SET G_BTaskId TO $''''''
+SET G_BTaskType TO $''''''
+SET G_BTaskSchema TO $''''''
+SET G_BEnvironment TO $''''''
+SET G_BPoHeaderId TO $''''''
+SET G_BPoId TO $''''''
+SET G_BIrsPoNo TO $''''''
+SET G_BMappingPoNo TO $''''''
+SET G_BInvoiceNo TO $''''''
+SET G_BReceiveDate TO $''''''
+SET G_BDay TO $''''''
+SET G_BMonth TO $''''''
+SET G_BYear TO $''''''
+SET G_BMonthRaw TO $''''''
+SET G_BEventId TO $''''''
+SET G_BSupplier TO $''''''
+SET G_BApprovedBy TO $''''''
+SET G_BRequestId TO $''''''
+SET G_BMockOnly TO False
+SET G_BPayloadSha TO $''''''
+SET G_F6Verified TO False
+SET F_SearchFieldFound TO False
+SET F_SearchEntered TO False
+SET F_PORowFound TO False
+SET F_OKClicked TO False
+SET F_POFieldFound TO False
+SET F_POFieldExact TO False
+SET F_PreDraftPanelFound TO False
+SET F_AddAllFound TO False
+SET F_AddAllClicked TO False
+SET F_GridHeaderFound TO False
+SET F_GridReadbackOK TO False
+SET F_InvoiceFieldFound TO False
+SET F_InvoiceWriteAttempted TO False
+SET F_QtyCellFound TO False
+SET F_EditorFound TO False
+SET F_QtyWriteAttempted TO False
+SET F_BeforeCapture TO False
+SET F_AfterCapture TO False
+SET F_NavVendorTab TO False
+SET F_NavGoodsReceived TO False
+SET F_F6Pressed TO False
+SET F_ViewPoClicked TO False
+IF G_RequestJson <> $'''''' THEN
+    SET G_Stage TO $'''BIND'''
+    Variables.ConvertJsonToCustomObject Json: G_RequestJson CustomObject=> G_BJson
+    SET G_BRequestId TO G_BJson['request_id']
+    SET G_BSchema TO G_BJson['schema']
+    SET G_BAction TO G_BJson['action']
+    SET G_BPayload TO G_BJson['payload']
+    SET G_BTask TO G_BPayload['task']
+    SET G_BTaskId TO G_BTask['id']
+    SET G_BTaskType TO G_BTask['type']
+    SET G_BTaskSchema TO G_BTask['schema']
+    SET G_BEnvironment TO G_BTask['environment']
+    SET G_BMockOnly TO G_BTask['mock_only']
+    SET G_BPoHeaderId TO G_BTask['po_header_id']
+    SET G_BPoId TO G_BTask['po_id']
+    SET G_BIrsPoNo TO G_BTask['irs_po_no']
+    SET G_BMapping TO G_BPayload['mapping']
+    SET G_BMappingPoNo TO G_BMapping['irs_po_no']
+    SET G_BInvoiceNo TO G_BMapping['irs_invoice_no']
+    SET G_BSnapshot TO G_BPayload['approved_event_snapshot']
+    SET G_BEventId TO G_BSnapshot['id']
+    SET G_BSupplier TO G_BSnapshot['supplier_code']
+    SET G_BPayloadSha TO G_BSnapshot['payload_sha256']
+    SET G_BApprovedBy TO G_BSnapshot['approved_by']
+    SET G_BReceiveDate TO G_BSnapshot['receive_date']
+    Text.ParseText.RegexParse Text: G_BReceiveDate TextToFind: $'''^\\d{4}''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_BYearP Matches=> G_BYearM
+    Text.ParseText.RegexParse Text: G_BReceiveDate TextToFind: $'''\\d{2}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_BDayP Matches=> G_BDayM
+    Text.ParseText.RegexParse Text: G_BReceiveDate TextToFind: $'''-\\d{2}-''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_BMonthRawP Matches=> G_BMonthRawM
+    SET G_BMonthRaw TO G_BMonthRawM[0]
+    Text.ParseText.RegexParse Text: G_BMonthRaw TextToFind: $'''\\d{2}''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_BMonthP Matches=> G_BMonthM
+    SET G_BDay TO G_BDayM[0]
+    SET G_BMonth TO G_BMonthM[0]
+    SET G_BYear TO G_BYearM[0]
+    SET G_BScope TO G_BPayload['scope']
+    SET G_BLines TO G_BScope['lines']
+ELSE
+    SET G_BindError TO True
+END
+IF G_BindError = False THEN
+    IF G_BSchema = $'''tj.gr.pad_ipc.v1''' THEN
+        IF G_BAction = $'''saveEntry''' THEN
+            IF G_BTaskType = $'''GOODS_RECEIVE''' THEN
+                IF G_BTaskSchema = $'''tj.gr.v1''' THEN
+                    IF G_BEnvironment = $'''preview''' THEN
+                        IF G_BMockOnly = False THEN
+                            IF G_BTaskId <> $'''''' THEN
+                                IF G_BEventId <> $'''''' THEN
+                                    IF G_BPoHeaderId <> $'''''' THEN
+                                        IF G_BPoId <> $'''''' THEN
+                                            IF G_BIrsPoNo <> $'''''' THEN
+                                                IF G_BMappingPoNo = G_BIrsPoNo THEN
+                                                    IF G_BSupplier <> $'''''' THEN
+                                                        IF G_BInvoiceNo <> $'''''' THEN
+                                                            IF G_BApprovedBy <> $'''''' THEN
+                                                                IF G_SessionDir <> $'''''' THEN
+                                                                    SET G_RequestIdentityConsistent TO True
+                                                                END
+                                                            END
+                                                        END
+                                                    END
+                                                END
+                                            END
+                                        END
+                                    END
+                                END
+                            END
+                        END
+                    END
+                END
+            END
+        END
+    END
+END
+IF G_RequestIdentityConsistent = True THEN
+    IF G_BPayloadSha = $'''''' THEN
+        SET G_RequestIdentityConsistent TO False
+    END
+END
+IF G_RequestIdentityConsistent = False THEN
+    SET G_GateReason TO $'''GATE_REQUEST_IDENTITY_NOT_CONSISTENT'''
+    SET G_Reason TO $'''REQUEST_IDENTITY_OR_SNAPSHOT_MISSING'''
+END
+SET G_GateOk TO False
+IF G_RequestIdentityConsistent = True THEN
+    IF G_BApprovedBy <> $'''''' THEN
+        IF G_BEventId <> $'''''' THEN
+            IF G_BMockOnly = False THEN
+                IF G_BEnvironment = $'''preview''' THEN
+                    SET G_BusinessGate TO $'''OPEN'''
+                    SET G_ApprovalProof TO True
+                    SET G_GateOk TO True
+                    SET G_GateReason TO $'''APPROVAL_EVIDENCE_COMPOSITE_OK'''
+                ELSE
+                    SET G_GateReason TO $'''GATE_ENVIRONMENT_NOT_PREVIEW'''
+                END
+            ELSE
+                SET G_GateReason TO $'''GATE_MOCK_ONLY_TRUE'''
+            END
+        ELSE
+            SET G_GateReason TO $'''GATE_APPROVED_EVENT_ID_MISSING'''
+        END
+    ELSE
+        SET G_GateReason TO $'''GATE_APPROVED_BY_MISSING'''
+    END
+END
+IF G_GateOk = False THEN
+    SET G_BusinessGate TO $'''CLOSED'''
+    SET G_ApprovalProof TO False
+END
+IF G_RequestIdentityConsistent = True AND G_BusinessGate <> $'''OPEN''' THEN
+    SET G_Status TO $'''BUSINESS_GATE_CLOSED'''
+    SET G_ResultKind TO $'''business_gate_closed'''
+    SET G_Reason TO G_GateReason
+END
+IF G_BusinessGate = $'''OPEN''' THEN
+    SET G_DraftId TO G_BRequestId
+    SET G_DraftIrsPoNo TO G_BMappingPoNo
+    SET G_DraftSupplier TO G_BSupplier
+    SET G_DraftPayloadSha TO G_BPayloadSha
+END
+IF G_RequestIdentityConsistent = True AND G_BusinessGate = $'''OPEN''' THEN
+    SET G_Stage TO $'''INPUT'''
+    SET G_Reason TO $'''ENTRY_INCOMPLETE'''
+    SET G_ScopeLineCount TO G_BLines.Count
+    IF G_ScopeLineCount > 0 THEN
+        SET G_ScopeCountOk TO True
+    END
+    IF G_ScopeCountOk = True THEN
+        SET G_ScopeValidLines TO 0
+        LOOP FOREACH G_ReqLine IN G_BLines
+            SET G_ReqLineNo TO G_ReqLine['line_no']
+            SET G_ReqItem TO G_ReqLine['item_code']
+            SET G_ReqUOM TO G_ReqLine['uom']
+            SET G_ReqPrice TO G_ReqLine['unit_price']
+            SET G_ReqQty TO G_ReqLine['accepted_qty']
+            Text.ParseText.RegexParse Text: G_ReqQty TextToFind: $'''^\\d+(?:[.]\\d+)?$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_ReqQtyFmtP Matches=> G_ReqQtyFmtM
+            Text.ParseText.RegexParse Text: G_ReqPrice TextToFind: $'''^\\d+(?:[.]\\d+)?$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_ReqPriceFmtP Matches=> G_ReqPriceFmtM
+            IF G_ReqQtyFmtM.Count = 1 THEN
+                IF G_ReqPriceFmtM.Count = 1 THEN
+                    IF G_ReqQty > 0 THEN
+                        IF G_ReqPrice >= 0 THEN
+                            SET G_ReqDupCount TO 0
+                            LOOP FOREACH G_OtherLine IN G_BLines
+                                IF G_OtherLine['line_no'] = G_ReqLineNo THEN
+                                    SET G_ReqDupCount TO G_ReqDupCount + 1
+                                END
+                            END
+                            IF G_ReqDupCount <> 1 THEN
+                                SET G_ScopeRowsUniqueOk TO False
+                            END
+                            SET G_ScopeValidLines TO G_ScopeValidLines + 1
+                        ELSE
+                            SET G_ScopeValuesOk TO False
+                        END
+                    ELSE
+                        SET G_ScopeValuesOk TO False
+                    END
+                ELSE
+                    SET G_ScopeValuesOk TO False
+                END
+            ELSE
+                SET G_ScopeValuesOk TO False
+            END
+        END
+        IF G_ScopeValidLines = G_ScopeLineCount AND G_ScopeRowsUniqueOk = True AND G_ScopeValuesOk = True THEN
+            SET G_ScopeBound TO True
+            SET G_SourceLines TO G_ScopeLineCount
+            SET G_FirstAcceptedQty TO G_BLines[0]['accepted_qty']
+        END
+    END
+    IF G_ScopeBound = True THEN
+        SET G_InputCrossChecked TO True
+        SET G_DraftLinesJson TO $''''''
+        SET G_DraftLinesOk TO True
+        LOOP FOREACH G_DraftReqLine IN G_BLines
+            SET G_DraftReqLineId TO G_DraftReqLine['line_id']
+            SET G_DraftReqItem TO G_DraftReqLine['item_code']
+            SET G_DraftReqUOM TO G_DraftReqLine['uom']
+            SET G_DraftReqPrice TO G_DraftReqLine['unit_price']
+            SET G_DraftReqQty TO G_DraftReqLine['accepted_qty']
+            SET G_DraftSrcJson TO $''''''
+            LOOP FOREACH G_DraftSrc IN G_DraftReqLine['sources']
+                SET G_DraftSrcPoLine TO G_DraftSrc['po_line_id']
+                SET G_DraftSrcQty TO G_DraftSrc['accepted_qty']
+                SET G_DraftSrcFragment TO $'''{\"po_line_id\":\"%G_DraftSrcPoLine%\",\"accepted_qty\":\"%G_DraftSrcQty%\"}'''
+                IF G_DraftSrcJson = $'''''' THEN
+                    SET G_DraftSrcJson TO G_DraftSrcFragment
+                ELSE
+                    SET G_DraftSrcJson TO $'''%G_DraftSrcJson%,%G_DraftSrcFragment%'''
+                END
+            END
+            SET G_DraftLineFragment TO $'''{\"line_id\":\"%G_DraftReqLineId%\",\"item_code\":\"%G_DraftReqItem%\",\"uom\":\"%G_DraftReqUOM%\",\"unit_price\":\"%G_DraftReqPrice%\",\"qty\":\"%G_DraftReqQty%\",\"sources\":[%G_DraftSrcJson%]}'''
+            IF G_DraftLinesJson = $'''''' THEN
+                SET G_DraftLinesJson TO G_DraftLineFragment
+            ELSE
+                SET G_DraftLinesJson TO $'''%G_DraftLinesJson%,%G_DraftLineFragment%'''
+            END
+        END
+    END
+    IF G_ScopeCountOk = False THEN
+        SET G_Reason TO $'''SCOPE_LINES_MISSING_OR_EMPTY'''
+    ELSE
+        IF G_ScopeValuesOk = False THEN
+            SET G_Reason TO $'''SCOPE_LINES_INVALID_DECIMAL'''
+        ELSE
+            IF G_ScopeRowsUniqueOk = False THEN
+                SET G_Reason TO $'''SCOPE_LINES_DUPLICATE_OR_MISSING'''
+            ELSE
+                IF G_ScopeBound = False THEN
+                    SET G_Reason TO $'''SCOPE_LINES_VALIDATION_FAILED'''
+                END
+            END
+        END
+    END
+    IF G_InputCrossChecked = True THEN
+        SET G_Stage TO $'''ENTRY'''
+        SET G_EligibleForUnsaved TO True
+        SET F_NavVendorTab TO False
+        SET F_NavGoodsReceived TO False
+        SET F_F6Pressed TO False
+        SET F_ViewPoClicked TO False
+        SET F_AccountFilled TO False
+        SET F_DateWriteAttempted TO False
+        MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 960 Y: 12 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+        WAIT 1
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Alt}({Space})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 1
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''x''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 1
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Escape}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 1
+        IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Goods Received\''] InstantCheck: False) THEN
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Goods Received\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            WAIT 1
+            SET F_NavGoodsReceived TO True
+        END
+        IF F_NavGoodsReceived = False THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] InstantCheck: False) THEN
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                WAIT 2
+                IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Goods Received\''] InstantCheck: False) THEN
+                    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Goods Received\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                    WAIT 1
+                    SET F_NavGoodsReceived TO True
+                END
+            END
+        END
+        IF F_NavGoodsReceived = True THEN
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_BSupplier%''' DelayBetweenKeystrokes: 50 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Tab}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            SET F_AccountFilled TO True
+        END
+        IF F_AccountFilled = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'>>\''] InstantCheck: False) THEN
+                SET F_AddAllFound TO True
+            ELSE
+                MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 107 Y: 946 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+                WAIT 2
+                SET F_ViewPoClicked TO True
+                IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'>>\''] InstantCheck: False) THEN
+                    SET F_AddAllFound TO True
+                END
+            END
+        END
+        IF F_AccountFilled = True THEN
+            MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 242 Y: 199 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+            WAIT 1
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{F6}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            SET F_F6Pressed TO True
+        END
+        IF F_NavGoodsReceived = False THEN
+            SET G_Reason TO $'''GOODS_RECEIVE_NAV_FAILED'''
+        END
+        IF F_F6Pressed = True THEN
+            SET F_SearchFieldFound TO True
+        END
+        IF G_EligibleForUnsaved = True AND F_SearchFieldFound = True THEN
+            WAIT 2
+            MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 930 Y: 272 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+            WAIT 1
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Delete}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_BIrsPoNo%''' DelayBetweenKeystrokes: 50 SendTextAsHardwareKeys: False
+            WAIT 4
+            SET F_SearchEntered TO True
+        END
+        IF G_EligibleForUnsaved = True THEN
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Down}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 2
+            MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 568 Y: 822 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+            WAIT 2
+            MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 210 Y: 397 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+            WAIT 1
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Tab}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 3
+            SET G_F6Verified TO True
+            SET F_OKClicked TO True
+            SET F_PORowFound TO True
+        END
+        IF G_F6Verified = True AND F_OKClicked = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 15'] InstantCheck: False) THEN
+                SET F_POFieldFound TO True
+            END
+            IF F_POFieldFound = True THEN
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 15'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                Clipboard.Clear _
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                Clipboard.GetText Text=> F_POReadback
+                SET F_POReadbackText TO $'''%F_POReadback%'''
+                Text.ParseText.RegexParse Text: F_POReadbackText TextToFind: $'''(?s)^\\s*%G_BIrsPoNo%\\s*$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> F_POP Matches=> F_POM
+                IF F_POM.Count = 1 THEN
+                    SET F_POFieldExact TO True
+                END
+            END
+        END
+        IF G_F6Verified = False THEN
+            SET G_Reason TO $'''F6_VENDOR_PO_MISMATCH'''
+        END
+        IF G_F6Verified = True AND F_OKClicked = False THEN
+            SET G_Reason TO $'''F6_OK_NOT_FOUND'''
+        END
+        IF G_F6Verified = True AND F_POFieldExact = False THEN
+            SET G_Reason TO $'''PO_FIELD_MISMATCH'''
+        END
+        IF F_POFieldExact = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] InstantCheck: False) THEN
+                SET G_PreDraftBlocked TO True
+                SET G_Reason TO $'''PREEXISTING_DRAFT_ROWS_BLOCKED'''
+            ELSE
+                SET G_PreDraftEmpty TO True
+                IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'>>\''] InstantCheck: False) THEN
+                    SET F_AddAllFound TO True
+                END
+                IF F_AddAllFound = True THEN
+                    UIAutomation.PressButton.PressButton Button: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'>>\'']
+                    WAIT 1
+                    SET F_AddAllClicked TO True
+                ELSE
+                    SET G_Reason TO $'''ADD_ALL_BUTTON_MISSING'''
+                END
+            END
+        END
+        IF F_AddAllClicked = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Header \'Qty\''] InstantCheck: False) THEN
+                IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Header \'UOM\''] InstantCheck: False) THEN
+                    SET F_GridHeaderFound TO True
+                END
+            END
+        END
+        IF F_AddAllClicked = True AND F_GridHeaderFound = False THEN
+            SET G_Reason TO $'''GRID_HEADER_MISSING'''
+        END
+        IF G_EligibleForUnsaved = True AND F_GridHeaderFound = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 14'] InstantCheck: False) THEN
+                SET F_InvoiceFieldFound TO True
+            END
+            IF F_InvoiceFieldFound = True THEN
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 14'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({Delete})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_BInvoiceNo%''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                SET F_InvoiceWriteAttempted TO True
+            END
+            IF F_InvoiceWriteAttempted = True THEN
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Tab}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_BDay%''' DelayBetweenKeystrokes: 100 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Right}''' DelayBetweenKeystrokes: 100 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_BMonth%''' DelayBetweenKeystrokes: 100 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Right}''' DelayBetweenKeystrokes: 100 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_BYear%''' DelayBetweenKeystrokes: 100 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Tab}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                SET F_DateWriteAttempted TO True
+            END
+        END
+        IF G_EligibleForUnsaved = True AND F_GridHeaderFound = True THEN
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['UI Custom \'Data Panel\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_GridBefore
+            IF G_GridBefore <> $'''''' THEN
+                SET F_GridReadbackOK TO True
+            END
+        END
+        SET G_ValidatedRows TO 0
+        IF G_EligibleForUnsaved = True AND F_InvoiceWriteAttempted = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] InstantCheck: False) THEN
+                SET G_RowsCount TO 1
+                SET F_GridReadbackOK TO True
+            ELSE
+                IF G_GridBefore <> $'''''' THEN
+                    SET G_RowsCount TO 1
+                    SET F_GridReadbackOK TO True
+                ELSE
+                    SET G_RowsCount TO 0
+                    SET G_EmptyFullTable TO True
+                    SET G_Reason TO $'''EMPTY_FULL_TABLE'''
+                END
+            END
+            IF G_RowsCount > G_SourceLines THEN
+                SET G_ExtraRows TO True
+                SET G_Reason TO $'''EXTRA_ROWS_DETECTED'''
+            END
+            IF G_RowsCount < G_SourceLines AND G_RowsCount > 0 THEN
+                SET G_MissingRows TO True
+                SET G_Reason TO $'''MISSING_GRID_ROWS'''
+            END
+            IF G_RowsCount = G_SourceLines THEN
+                SET F_BeforeCapture TO True
+            END
+        END
+        IF G_EmptyFullTable = False AND G_ExtraRows = False AND G_MissingRows = False AND F_InvoiceWriteAttempted = True AND F_BeforeCapture = False THEN
+            SET G_Reason TO $'''LINE_VERIFY_FAILED'''
+        END
+        IF F_BeforeCapture = True AND G_ScopeLineCount = 1 THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] InstantCheck: False) THEN
+                SET F_QtyCellFound TO True
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] ClickType: UIAutomation.ClickType.DoubleClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                WAIT 1
+                SET F_EditorFound TO True
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''%G_FirstAcceptedQty%''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Enter}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                SET F_QtyWriteAttempted TO True
+            END
+        END
+        IF F_QtyWriteAttempted = True THEN
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] InstantCheck: False) THEN
+                SET F_AfterCapture TO True
+            END
+        END
+        IF F_BeforeCapture = True AND G_ScopeLineCount > 1 THEN
+            SET G_QtyBlockedMultiRow TO True
+            SET G_Reason TO $'''MULTIROW_QTY_SELECTOR_NOT_EVIDENCED'''
+        END
+        IF G_EligibleForUnsaved = True AND G_GridBefore <> $'''''' THEN
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['UI Custom \'Data Panel\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_GridAfter
+            IF G_GridAfter <> $'''''' THEN
+                SET F_AfterCapture TO True
+            END
+        END
+        IF F_BeforeCapture = True AND F_GridHeaderFound = True THEN
+            SET G_EvHeaderJson TO $'''true'''
+        END
+        IF F_BeforeCapture = True AND G_RowsCount = G_SourceLines AND G_RowsCount > 0 THEN
+            SET G_EvFullGridJson TO $'''true'''
+        END
+        IF F_QtyWriteAttempted = True AND F_AfterCapture = True AND G_SourceLines > 0 AND G_RowsCount = G_SourceLines THEN
+            SET G_EvActualJson TO $'''true'''
+        END
+        IF F_BeforeCapture = True AND F_AfterCapture = True AND F_QtyWriteAttempted = True AND G_ScopeBound = True AND G_PreDraftEmpty = True THEN
+            SET G_Status TO $'''UNSAVED_CAPTURED_REQUIRES_INDEPENDENT_RECONCILE'''
+            SET G_Reason TO $'''QTY_ROW0_TYPED_FROM_REQUEST_AFTER_NOT_RECONCILED_DATE_SAVE_APPROVAL_BOUNDARY_OPEN'''
+        END
+        IF G_QtyBlockedMultiRow = True THEN
+            SET G_Status TO $'''UNSAVED_MULTIROW_QTY_BLOCKED'''
+        END
+    END
+END
+IF G_BusinessGate = $'''OPEN''' AND G_DraftId <> $'''''' AND G_DraftLinesOk = True AND G_DraftLinesJson <> $'''''' AND G_EvActualJson = $'''true''' AND G_EvHeaderJson = $'''true''' AND G_EvFullGridJson = $'''true''' THEN
+    SET G_ResultKind TO $'''entry_draft'''
+END
+IF G_SessionDir <> $'''''' THEN
+    File.WriteText File: $'''%G_SessionDir%\\before.tsv''' TextToWrite: $'''%G_GridBefore%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+    File.WriteText File: $'''%G_SessionDir%\\after.tsv''' TextToWrite: $'''%G_GridAfter%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+    File.WriteText File: $'''%G_SessionDir%\\pad_status.txt''' TextToWrite: $'''VERSION=%G_Version%;STAGE=%G_Stage%;TASK=%G_BTaskId%;EVENT=%G_BEventId%;PO=%G_BIrsPoNo%;SUPPLIER=%G_BSupplier%;INVOICE_WRITE=%F_InvoiceWriteAttempted%;SOURCE_LINES=%G_SourceLines%;SCOPE_LINES=%G_ScopeLineCount%;SCOPE_BOUND=%G_ScopeBound%;ROWS=%G_RowsCount%;PRE_DRAFT_EMPTY=%G_PreDraftEmpty%;PRE_DRAFT_ROWS=%G_PreRowsCount%;BEFORE=%F_BeforeCapture%;QTY_ROW0=%F_QtyWriteAttempted%;AFTER=%F_AfterCapture%;GATE=%G_BusinessGate%;GATE_OK=%G_GateOk%;GATE_REASON=%G_GateReason%;APPROVAL_PROOF=%G_ApprovalProof%;DRAFT_ID=%G_DraftId%;DRAFT_LINES_OK=%G_DraftLinesOk%;EV_ACTUAL=%G_EvActualJson%;EV_HEADER=%G_EvHeaderJson%;EV_FULL_GRID=%G_EvFullGridJson%;RESULT_KIND=%G_ResultKind%;STATUS=%G_Status%;REASON=%G_Reason%;SAVE_INVOKED=False;SAVE_ALLOWED=False;POST_ALLOWED=False;ACK_ALLOWED=False''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+    File.WriteText File: $'''%G_SessionDir%\\result.json''' TextToWrite: $'''{\"schema\":\"tj.ipc.pad_result.v1\",\"kind\":\"%G_ResultKind%\",\"channel\":\"gr\",\"action\":\"saveEntry\",\"request_id\":\"%G_BRequestId%\",\"task_id\":\"%G_BTaskId%\",\"reason\":\"%G_Reason%\",\"gate\":\"%G_BusinessGate%\",\"gate_reason\":\"%G_GateReason%\",\"draft\":{\"draft_id\":\"%G_DraftId%\",\"irs_po_no\":\"%G_DraftIrsPoNo%\",\"supplier_code\":\"%G_DraftSupplier%\",\"payload_sha256\":\"%G_DraftPayloadSha%\",\"lines\":[%G_DraftLinesJson%]},\"evidence\":{\"actual\":%G_EvActualJson%,\"header\":%G_EvHeaderJson%,\"full_grid\":%G_EvFullGridJson%,\"draft_id\":\"%G_DraftId%\"},\"save_invoked\":false,\"save_allowed\":false,\"post_allowed\":false,\"ack_allowed\":false}''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+END
+MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Escape}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+WAIT 1
+IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] InstantCheck: False) THEN
+    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+END

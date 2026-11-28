@@ -1,0 +1,129 @@
+SET G_PCVersion TO $'''STAGE30_PO_COMMIT_SINGLE_SAVE_20261124'''
+SET G_PCStage TO $'''INIT'''
+SET G_PCStatus TO $'''NEEDS_REVIEW'''
+SET G_PCReason TO $'''NOT_EVALUATED'''
+SET G_PCResultKind TO $'''commit_failclosed'''
+SET G_PCResultJson TO $''''''
+SET G_PCSavePressed TO False
+SET G_PCSaveSubmitted TO False
+SET G_PCConfirmClicked TO False
+SET G_PCResidualDialog TO False
+SET G_PCWarningDialog TO False
+SET G_PCSaveControlPresent TO False
+SET G_PCBindError TO False
+SET G_PCSchemaOk TO False
+SET G_PCIdentityOk TO False
+SET G_PCRequestId TO $''''''
+SET G_PCPoId TO $''''''
+SET G_PCXlsxSha TO $''''''
+SET G_PCSupplierCode TO $''''''
+SET G_PCSchema TO $''''''
+IF G_PoRequestJson <> $'''''' THEN
+    SET G_PCStage TO $'''BIND'''
+    Variables.ConvertJsonToCustomObject Json: G_PoRequestJson CustomObject=> G_PCJson
+    SET G_PCRequestId TO G_PCJson['request_id']
+    SET G_PCPoId TO G_PCJson['po_id']
+    SET G_PCXlsxSha TO G_PCJson['xlsx_sha256']
+    SET G_PCSchema TO G_PCJson['schema']
+    SET G_PCItem TO G_PCJson['item']
+    SET G_PCSupplierCode TO G_PCItem['supplier_code']
+ELSE
+    SET G_PCBindError TO True
+    SET G_PCReason TO $'''PO_COMMIT_REQUEST_JSON_EMPTY_OR_BIND_FAILED'''
+END
+IF G_PCBindError = False THEN
+    IF G_PCSchema = $'''tj.po.pad_ipc.v1''' THEN
+        SET G_PCSchemaOk TO True
+    END
+END
+IF G_PCSchemaOk = True THEN
+    IF G_PCRequestId <> $'''''' THEN
+        IF G_PCPoId <> $'''''' THEN
+            IF G_PCSupplierCode <> $'''''' THEN
+                IF G_PCXlsxSha <> $'''''' THEN
+                    IF G_PoSessionDir <> $'''''' THEN
+                        IF G_SessionDir <> $'''''' THEN
+                            SET G_PCIdentityOk TO True
+                        END
+                    END
+                END
+            END
+        END
+    END
+END
+IF G_PCIdentityOk = False THEN
+    SET G_PCStatus TO $'''BLOCKED_COMMIT_IDENTITY'''
+    IF G_PCBindError = True THEN
+        SET G_PCReason TO $'''PO_COMMIT_REQUEST_JSON_EMPTY_OR_BIND_FAILED'''
+    ELSE IF G_PCSchemaOk = False THEN
+        SET G_PCReason TO $'''PO_COMMIT_REQUEST_SCHEMA_NOT_TJ_PO_PAD_IPC_V1'''
+    ELSE
+        SET G_PCReason TO $'''PO_COMMIT_REQUEST_IDENTITY_MISSING_OR_SESSION_DIR_EMPTY'''
+    END
+END
+IF G_PCIdentityOk = True THEN
+    SET G_PCStage TO $'''PRECHECK'''
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+        SET G_PCResidualDialog TO True
+    END
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'OK\' 3 6'] InstantCheck: False) THEN
+        SET G_PCResidualDialog TO True
+    END
+    IF G_PCResidualDialog = True THEN
+        SET G_PCStatus TO $'''BLOCKED_RESIDUAL_DIALOG'''
+        SET G_PCReason TO $'''RESIDUAL_DIALOG_OPEN_BEFORE_PO_SAVE_STATE_UNKNOWN_NO_SAVE_PRESSED'''
+    ELSE
+        IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Save\''] InstantCheck: False) THEN
+            SET G_PCSaveControlPresent TO True
+        ELSE
+            SET G_PCStatus TO $'''BLOCKED_SAVE_CONTROL_MISSING'''
+            SET G_PCReason TO $'''PO_SAVE_BUTTON_NOT_FOUND_NO_SAVE_PRESSED'''
+        END
+    END
+END
+IF G_PCIdentityOk = True AND G_PCResidualDialog = False AND G_PCSaveControlPresent = True THEN
+    SET G_PCStage TO $'''SUBMIT'''
+    UIAutomation.PressButton.PressButton Button: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Save\''] Simulate: False
+    SET G_PCSavePressed TO True
+    WAIT 2
+    SET G_PCStage TO $'''CONFIRM'''
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        SET G_PCConfirmClicked TO True
+        SET G_PCSaveSubmitted TO True
+        SET G_PCStatus TO $'''COMMIT_SUBMITTED_UNVERIFIED'''
+        SET G_PCReason TO $'''SAVE_PRESSED_ONCE_YES_CLICKED_ONCE_PO_SAVE_NOT_RECONCILED'''
+    ELSE
+        IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'OK\' 3 6'] InstantCheck: False) THEN
+            SET G_PCWarningDialog TO True
+            SET G_PCStatus TO $'''COMMIT_BLOCKED_WARNING_DIALOG'''
+            SET G_PCReason TO $'''WARNING_DIALOG_NOT_SAVE_CONFIRM_NO_KEY_CLICKED_STOP_BLIND_RETURN_FORBIDDEN'''
+        ELSE
+            SET G_PCStatus TO $'''COMMIT_UNCONFIRMED_STATE_UNKNOWN'''
+            SET G_PCReason TO $'''SAVE_PRESSED_ONCE_NO_CONFIRM_OBSERVED_QUERY_DOCUMENT_BEFORE_ANY_RETRY'''
+        END
+    END
+END
+IF G_PCSaveSubmitted = True THEN
+    WAIT 2
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Alt}({F4})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 1
+END
+IF G_PCSaveSubmitted = True THEN
+    SET G_PCResultKind TO $'''commit_submitted'''
+    SET G_PCResultJson TO $'''{\"schema\":\"tj.po.pad_result.v1\",\"kind\":\"commit_submitted\",\"channel\":\"po\",\"action\":\"po_commit\",\"request_id\":\"%G_PCRequestId%\",\"po_id\":\"%G_PCPoId%\",\"supplier_code\":\"%G_PCSupplierCode%\",\"xlsx_sha256\":\"%G_PCXlsxSha%\",\"confirmation_clicked\":true,\"saved\":false,\"verification\":\"SUBMITTED_UNVERIFIED\"}'''
+ELSE
+    SET G_PCResultKind TO $'''commit_failclosed'''
+    SET G_PCResultJson TO $'''{\"schema\":\"tj.po.pad_result.v1\",\"kind\":\"commit_failclosed\",\"channel\":\"po\",\"action\":\"po_commit\",\"request_id\":\"%G_PCRequestId%\",\"po_id\":\"%G_PCPoId%\",\"supplier_code\":\"%G_PCSupplierCode%\",\"reason\":\"%G_PCReason%\"}'''
+END
+IF G_PoSessionDir <> $'''''' THEN
+    File.WriteText File: $'''%G_PoSessionDir%\\pad_commit_status.txt''' TextToWrite: $'''VERSION=%G_PCVersion%;STAGE=%G_PCStage%;STATUS=%G_PCStatus%;REASON=%G_PCReason%;REQUEST_ID=%G_PCRequestId%;PO=%G_PCPoId%;SUPPLIER=%G_PCSupplierCode%;XLSX_SHA=%G_PCXlsxSha%;SAVE_PRESSED=%G_PCSavePressed%;SAVE_CONTROL_PRESENT=%G_PCSaveControlPresent%;CONFIRMATION_CLICKED=%G_PCConfirmClicked%;RESIDUAL_DIALOG=%G_PCResidualDialog%;WARNING_DIALOG=%G_PCWarningDialog%;SAVE_SUBMITTED=%G_PCSaveSubmitted%;SAVED_VERIFIED=False;RECONCILE=REQUIRED''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+    File.WriteText File: $'''%G_PoSessionDir%\\result.json''' TextToWrite: $'''%G_PCResultJson%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+END
+IF G_PCSaveSubmitted = True THEN
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Escape}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 1
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] InstantCheck: False) THEN
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+    END
+END

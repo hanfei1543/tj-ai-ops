@@ -1,0 +1,189 @@
+SET G_Version TO $'''STAGE30_GRN_COMMIT_20261125'''
+SET G_Stage TO $'''INIT'''
+SET G_ResultKind TO $'''commit_failclosed'''
+SET G_Reason TO $'''NOT_EVALUATED'''
+SET G_Status TO $'''NEEDS_REVIEW'''
+SET G_BusinessGate TO $'''CLOSED'''
+SET G_GateReason TO $'''NOT_EVALUATED'''
+SET G_GateOk TO False
+SET G_RequestIdentityConsistent TO False
+SET G_ApprovalProof TO False
+SET G_BindError TO False
+SET G_ConfirmationClicked TO False
+SET G_CommitPoExact TO False
+SET G_CommitPoBlocked TO False
+SET G_CommitRowPresent TO False
+SET G_CommitF8Sent TO False
+SET G_CommitConfirmSent TO False
+SET G_CommitRowCleared TO False
+SET G_CommitFormBack TO False
+SET G_BSchema TO $''''''
+SET G_BAction TO $''''''
+SET G_BRequestId TO $''''''
+SET G_BTaskId TO $''''''
+SET G_BTaskType TO $''''''
+SET G_BTaskSchema TO $''''''
+SET G_BEnvironment TO $''''''
+SET G_BMockOnly TO False
+SET G_BIrsPoNo TO $''''''
+SET G_BMappingPoNo TO $''''''
+SET G_BSupplier TO $''''''
+SET G_BPayloadSha TO $''''''
+SET G_BEventId TO $''''''
+SET G_BApprovedBy TO $''''''
+SET G_CommitPoReadback TO $''''''
+IF G_RequestJson <> $'''''' THEN
+    SET G_Stage TO $'''BIND'''
+    Variables.ConvertJsonToCustomObject Json: G_RequestJson CustomObject=> G_BJson
+    SET G_BRequestId TO G_BJson['request_id']
+    SET G_BSchema TO G_BJson['schema']
+    SET G_BAction TO G_BJson['action']
+    SET G_BPayload TO G_BJson['payload']
+    SET G_BTask TO G_BPayload['task']
+    SET G_BTaskId TO G_BTask['id']
+    SET G_BTaskType TO G_BTask['type']
+    SET G_BTaskSchema TO G_BTask['schema']
+    SET G_BEnvironment TO G_BTask['environment']
+    SET G_BMockOnly TO G_BTask['mock_only']
+    SET G_BIrsPoNo TO G_BTask['irs_po_no']
+    SET G_BMapping TO G_BPayload['mapping']
+    SET G_BMappingPoNo TO G_BMapping['irs_po_no']
+    SET G_BSnapshot TO G_BPayload['approved_event_snapshot']
+    SET G_BEventId TO G_BSnapshot['id']
+    SET G_BSupplier TO G_BSnapshot['supplier_code']
+    SET G_BPayloadSha TO G_BSnapshot['payload_sha256']
+    SET G_BApprovedBy TO G_BSnapshot['approved_by']
+ELSE
+    SET G_BindError TO True
+END
+IF G_BindError = False THEN
+    IF G_BSchema = $'''tj.gr.pad_ipc.v1''' THEN
+        IF G_BAction = $'''commitSave''' THEN
+            IF G_BTaskType = $'''GOODS_RECEIVE''' THEN
+                IF G_BTaskSchema = $'''tj.gr.v1''' THEN
+                    IF G_BEnvironment = $'''preview''' THEN
+                        IF G_BMockOnly = False THEN
+                            IF G_BRequestId <> $'''''' THEN
+                                IF G_BEventId <> $'''''' THEN
+                                    IF G_BIrsPoNo <> $'''''' THEN
+                                        IF G_BMappingPoNo = G_BIrsPoNo THEN
+                                            IF G_BSupplier <> $'''''' THEN
+                                                IF G_BPayloadSha <> $'''''' THEN
+                                                    IF G_BApprovedBy <> $'''''' THEN
+                                                        IF G_SessionDir <> $'''''' THEN
+                                                            SET G_RequestIdentityConsistent TO True
+                                                        END
+                                                    END
+                                                END
+                                            END
+                                        END
+                                    END
+                                END
+                            END
+                        END
+                    END
+                END
+            END
+        END
+    END
+END
+IF G_RequestIdentityConsistent = False THEN
+    SET G_GateReason TO $'''GATE_REQUEST_IDENTITY_NOT_CONSISTENT'''
+    SET G_Reason TO $'''REQUEST_IDENTITY_OR_SNAPSHOT_MISSING'''
+END
+SET G_GateOk TO False
+IF G_RequestIdentityConsistent = True THEN
+    IF G_BApprovedBy <> $'''''' THEN
+        IF G_BEventId <> $'''''' THEN
+            IF G_BMockOnly = False THEN
+                IF G_BEnvironment = $'''preview''' THEN
+                    SET G_BusinessGate TO $'''OPEN'''
+                    SET G_ApprovalProof TO True
+                    SET G_GateOk TO True
+                    SET G_GateReason TO $'''APPROVAL_EVIDENCE_COMPOSITE_OK'''
+                ELSE
+                    SET G_GateReason TO $'''GATE_ENVIRONMENT_NOT_PREVIEW'''
+                END
+            ELSE
+                SET G_GateReason TO $'''GATE_MOCK_ONLY_TRUE'''
+            END
+        ELSE
+            SET G_GateReason TO $'''GATE_APPROVED_EVENT_ID_MISSING'''
+        END
+    ELSE
+        SET G_GateReason TO $'''GATE_APPROVED_BY_MISSING'''
+    END
+END
+IF G_GateOk = False THEN
+    SET G_BusinessGate TO $'''CLOSED'''
+    SET G_ApprovalProof TO False
+END
+IF G_RequestIdentityConsistent = True AND G_BusinessGate <> $'''OPEN''' THEN
+    SET G_Status TO $'''BUSINESS_GATE_CLOSED'''
+    SET G_ResultKind TO $'''business_gate_closed'''
+    SET G_Reason TO G_GateReason
+END
+IF G_RequestIdentityConsistent = True AND G_BusinessGate = $'''OPEN''' THEN
+    SET G_Stage TO $'''COMMIT'''
+    SET G_Reason TO $'''DRAFT_ROW_MISSING_NO_SAVE'''
+    MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 960 Y: 12 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+    WAIT 1
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] InstantCheck: False) THEN
+        SET G_CommitRowPresent TO True
+    END
+END
+IF G_CommitRowPresent = True THEN
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 15'] InstantCheck: False) THEN
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 15'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        Clipboard.Clear _
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 1
+        Clipboard.GetText Text=> G_CommitPoReadback
+        IF G_CommitPoReadback <> $'''''' THEN
+            Text.ParseText.RegexParse Text: G_CommitPoReadback TextToFind: $'''(?s)^\\s*%G_BIrsPoNo%\\s*$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_CommitPoP Matches=> G_CommitPoM
+            IF G_CommitPoM.Count = 1 THEN
+                SET G_CommitPoExact TO True
+            ELSE
+                SET G_CommitPoBlocked TO True
+                SET G_Reason TO $'''ON_SCREEN_PO_MISMATCH_REQUEST_NO_SAVE'''
+            END
+        END
+    END
+END
+IF G_CommitRowPresent = True AND G_CommitPoBlocked = False THEN
+    SET G_CommitF8Sent TO True
+    SET G_Reason TO $'''F8_SENT_ONCE_CONFIRM_PENDING'''
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{F8}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 3
+    SET G_CommitConfirmSent TO True
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Return}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 5
+END
+IF G_CommitF8Sent = True THEN
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Data Item \'Qty row 0\''] InstantCheck: False) THEN
+        SET G_CommitRowCleared TO False
+        SET G_Reason TO $'''SAVE_NOT_CONFIRMED_ROW_STILL_PRESENT_NO_RETRY'''
+    ELSE
+        SET G_CommitRowCleared TO True
+        SET G_ConfirmationClicked TO True
+        SET G_Reason TO $'''F8_ONCE_DEFAULT_YES_RETURN_ONCE_SUBMITTED_UNVERIFIED'''
+    END
+END
+IF G_CommitRowCleared = True THEN
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Escape}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 2
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'>>\''] InstantCheck: False) THEN
+        SET G_CommitFormBack TO True
+    END
+    SET G_Status TO $'''SUBMITTED_UNVERIFIED'''
+    SET G_ResultKind TO $'''commit_submitted'''
+END
+IF G_ConfirmationClicked = True THEN
+    SET G_ConfirmationJson TO $'''true'''
+ELSE
+    SET G_ConfirmationJson TO $'''false'''
+END
+IF G_SessionDir <> $'''''' THEN
+    File.WriteText File: $'''%G_SessionDir%\\pad_status.txt''' TextToWrite: $'''VERSION=%G_Version%;STAGE=%G_Stage%;TASK=%G_BTaskId%;REQUEST=%G_BRequestId%;EVENT=%G_BEventId%;PO=%G_BIrsPoNo%;SUPPLIER=%G_BSupplier%;SHA=%G_BPayloadSha%;GATE=%G_BusinessGate%;GATE_OK=%G_GateOk%;GATE_REASON=%G_GateReason%;ROW_PRESENT=%G_CommitRowPresent%;PO_READBACK=%G_CommitPoReadback%;PO_EXACT=%G_CommitPoExact%;PO_BLOCKED=%G_CommitPoBlocked%;F8_SENT=%G_CommitF8Sent%;CONFIRM_SENT=%G_CommitConfirmSent%;ROW_CLEARED=%G_CommitRowCleared%;FORM_BACK=%G_CommitFormBack%;CONFIRMATION_CLICKED=%G_ConfirmationClicked%;RESULT_KIND=%G_ResultKind%;STATUS=%G_Status%;REASON=%G_Reason%;SAVED=FALSE;VERIFICATION=SUBMITTED_UNVERIFIED''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+    File.WriteText File: $'''%G_SessionDir%\\result.json''' TextToWrite: $'''{\"schema\":\"tj.ipc.pad_result.v1\",\"kind\":\"%G_ResultKind%\",\"channel\":\"gr\",\"action\":\"commitSave\",\"request_id\":\"%G_BRequestId%\",\"task_id\":\"%G_BTaskId%\",\"confirmation_clicked\":%G_ConfirmationJson%,\"verification\":\"SUBMITTED_UNVERIFIED\",\"saved\":false,\"irs_po_no\":\"%G_BIrsPoNo%\",\"supplier_code\":\"%G_BSupplier%\",\"payload_sha256\":\"%G_BPayloadSha%\",\"reason\":\"%G_Reason%\"}''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+END

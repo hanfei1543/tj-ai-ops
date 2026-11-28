@@ -1,0 +1,9 @@
+UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 4'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+DISABLE UIAutomation.PopulateTextField.PopulateTextField TextField: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'1\''] Text: G_PLineItemText Mode: UIAutomation.PopulateTextMode.Replace ClickType: UIAutomation.PopulateMouseClickType.SingleClick
+MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PLineItemText DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+@@source: 'Recorder'
+MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: '{Enter}'
+WAIT 2
+IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+    UIAutomation.PressButton.PressButton Button: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] Simulate: False
+END

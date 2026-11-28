@@ -1,0 +1,8 @@
+DISABLE Display.ShowMessageDialog.ShowMessage Message: $'''Target UOM: %G_PLineUomText%''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed
+@@source: 'Recorder'
+UIAutomation.PressButton.PressButton Button: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'WindowsForms10.Window.b.app.0.21093c0_r8_ad1\' 2']
+UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 6'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+DISABLE UIAutomation.PopulateTextField.PopulateTextField TextField: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'K\''] Text: G_PLineUomText Mode: UIAutomation.PopulateTextMode.Replace ClickType: UIAutomation.PopulateMouseClickType.SingleClick
+MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PLineUomText DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+WAIT 1
+MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Enter}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
