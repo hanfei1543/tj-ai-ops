@@ -977,3 +977,73 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/4d782e714b289a27e550.json`
 - 原会话：`20261128_114658_0d3b6b`；数据库消息数：358；末条消息：119784。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 13:46 — CLI自动交接前归档
+
+- 缺口1修复body部署前校验通过：本地=Outbox sha256一致、PO_COMMIT=129/GRN_COMMIT=191动作、IF/END平衡、两处Alt+F4均改硬件True。部署子代理deleg_88bf22ef已派出（停V3 Main→粘贴PO_COMMIT+GRN_COMMIT→Save→重开核对，不重启）。
+- 读回真实body完成：PO_COMMIT=CCommit\*146动作(IF33/END33)、GRN_COMMIT=G_\*189动作(IF37/END37)。按真实版重制修复：PO_COMMIT_fix2=148动作(Yes后WAIT2插硬件Alt+F4)、GRN_COMMIT_fix2=191动作(Return+WAIT5后插硬件Alt+F4)，IF/END平衡、已写Outbox(v3_po_commit_fix2.txt=6876B/v3_grn_commit_fix2.txt=10223B)且sha256一致。
+- 部署成功(铁证)：PO_COMMIT 146→148、GRN_COMMIT 189→191，clip sha256一致、Save已点、重开核对148/191无Errors、未重启、V2/IRS未碰。V3 Main仍Stop(Status Ready)，下一步=重启V3 Main→建3新单→推送→盯零救火连跑。
+- V3 Main 已重启(切Main tab点Run，Status Running 43秒递增稳定，Main=入口循环 Loop 1..1e9 含 If G_PoAction='po_enter' 分支)。队列干净无pending(po_push 9条/gr_task 11条均dispatched)。下一步=建3新单(PO-000042+)→tj-po-dispatch派单→盯零救火连跑。
+- 建3新单+派单完成：create-test-order.mjs x3 建 PO-000042/043/044(confirmed，receipt approved，release后waiting_mapping)；tj-po-dispatch.mjs --once 投 PO-000042/043/044.xlsx 到 PO_Worker_Queue\Pending(3 pushed 0 fail)；tj_po_push_intents 均 delivered。
+- 连跑卡住待排查：worker running(pid24072，心跳13:37新鲜)但3新单 irs_po_no=None 未入账。排查到：worker .env 全 flag true(TJ_PO/GR_ALLOW_REAL=true、PAD_CONNECTED=true)；PO_QUEUE_DIR=PO_Worker_Queue 与派单目录一致；bridge 读/list 白名单只含 C:\TJ_STAGE29\worker + Outbox，不含 operation 目录(PO_Worker_Queue/GR_Queue 的 ledger/halt 文件不可读)。Supabase 有 2 条残留 GR task(PO26000797：1条ready+1条needs_review)来自上几会话，与本3新单无关。最后探测 post_readback_po 返回 ok=False code=4（PO-000000不存在）。疑似卡在 PO 能力门控之一未就绪或 halt 文件存在，未定位完。
+- [机器铁证] git commit: 3202a24 docs(sot): 缺口1修复已部署V3+3新单已建派单但连跑卡在worker未入账待排查
+- [机器铁证] git commit: 6c46f34 docs(sot): 归档收尾——缓冲池flush入SOT-full+CLI交接块更新4d782e71+header切面修正；缺口1修复body已备好待部署V3
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] 另有 187 个改动文件折叠
+- [待核实] **下一步**：① 排查worker卡点（能力门控 po_pad/po_ack/po_mapping_ack/po_readback/preflight 其一未就绪，或 halt文件 .tj-worker.lock.halt.json 存在，或 PO 队列目录不匹配）→ ② 修卡点 → ③ 盯3张PO入账→auto GR→回传网站零救火。 <!-- work-event:focus-20261128_125118_d3e1d8-0 -->
+- [待核实] 缺口1修复已部署验证(148/191动作无Errors)；worker运行中但3新单PO未入账，疑似卡在能力门控或halt文件。最后探测 post_readback_po 返回 ok=False code=4（PO-000000不存在属预期，需核对 probe 判 sql_result 非空才算通道就绪，br.ad 拿到的 inner=None 需与 fetch body.sql_result 区分）。 <!-- work-event:focus-20261128_125118_d3e1d8-1 -->
+- [待核实] **对外简报**：缺口1修好了也部署了，V3也重启了，3张新单也建好派下去了，但worker一直没把单录入IRS，正在查卡在哪。 <!-- work-event:focus-20261128_125118_d3e1d8-2 -->
+
+## 2026-11-28 13:46 — CLI 自动交接留证
+
+<!-- cli-handover:571b9c4d71aa297fd386 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/571b9c4d71aa297fd386.json`
+- 原会话：`20261128_125118_d3e1d8`；数据库消息数：177；末条消息：120291。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 15:06 — CLI自动交接前归档
+
+- 看门狗半成品：worker.mjs加心跳(writeFileSync+writeHeartbeat每轮runOnce写logs/worker.heartbeat.json)、watchdog-worker.ps1已写(scripts/windows/)，均未部署Windows、未建计划任务、未重启worker。
+- 清理残留未做：PO26000797(ready)、PO-000033 receipt(waiting_mapping)、GR_Queue旧task(NeedsReview/Failed)，用户已授权"还没save gr的都可以清掉"。
+- [机器铁证] git commit: 7588606 feat(worker): 看门狗心跳(worker.mjs加writeHeartbeat)+watchdog-worker.ps1；3PO+3GRN零救火闭环已录SOT
+- [机器铁证] git commit: 5657a48 docs(sot): 3PO+3GRN零救火完整闭环验证通过——PO26000809/810/811→GN26007148/149/147；卡点根因=worker进程卡死重启恢复
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] 另有 187 个改动文件折叠
+- [待核实] **下一步**：①部署worker.mjs→重启worker→部署watchdog-worker.ps1→建计划任务(每2分钟) ②清理残留(PO26000797 ready、PO-000033 receipt、GR_Queue旧task) ③答用户网站流程+合并问题。 <!-- work-event:focus-20261128_134656_834402-0 -->
+- [待核实] 卡点根因=worker假死(pid24072不动重启24708恢复)，代码无死循环无超时缺失，疑长时间空转偶发，待看门狗兜底观察。 <!-- work-event:focus-20261128_134656_834402-1 -->
+- [待核实] **对外简报**：3PO+3GRN零救火闭环，缺口1修复验证通过；worker卡死=假死，正在加看门狗自动重启(代码改好待部署)。 <!-- work-event:focus-20261128_134656_834402-2 -->
+
+## 2026-11-28 15:06 — CLI 自动交接留证
+
+<!-- cli-handover:5acd9e8b0e32bc37d4d3 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/5acd9e8b0e32bc37d4d3.json`
+- 原会话：`20261128_134656_834402`；数据库消息数：164；末条消息：120461。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

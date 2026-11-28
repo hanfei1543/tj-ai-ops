@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 13:46 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-28 15:06 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：看门狗修复半成品——worker.mjs已加心跳+watchdog-worker.ps1已写(均本地)，待部署Windows+建计划任务+重启worker。
@@ -30,8 +30,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 看门狗半成品：worker.mjs加心跳(writeFileSync+writeHeartbeat每轮runOnce写logs/worker.heartbeat.json)、watchdog-worker.ps1已写(scripts/windows/)，均未部署Windows、未建计划任务、未重启worker。
-- [PROGRESS] 清理残留未做：PO26000797(ready)、PO-000033 receipt(waiting_mapping)、GR_Queue旧task(NeedsReview/Failed)，用户已授权"还没save gr的都可以清掉"。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -42,12 +41,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:571b9c4d71aa297fd386 -->
+<!-- cli-handover:5acd9e8b0e32bc37d4d3 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T13:46:56+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/571b9c4d71aa297fd386.json`
-- 原会话：`20261128_125118_d3e1d8`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T15:06:53+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/5acd9e8b0e32bc37d4d3.json`
+- 原会话：`20261128_134656_834402`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
