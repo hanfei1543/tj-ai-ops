@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 04:45 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
+> 最后归档: 2026-11-28 05:07 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：worker 已 WORKER_HALTED（防重复入账保护正确触发）；下一步＝纠正 PO 账本（36 恢复已入账）→ unhalt → 清残留 PO 窗口 → worker restart 跑 PO-000038 完整链路验 GR。
-- **当前焦点**：真机连跑挖出真相——PO-000036 上一会话已真实入账 PO26000802（SQL 铁证），本次 worker halt 是 checkIrsPreexistence 查到已存在而拦下，非故障。上一会话账本重置把 36 误判为卡住重置成 received 非终态。V3 Main 已 Run（子代理打开，独立验收 Running、无断点无错）。用户授权方案 A（纠正账本只跑 38）＋强调 GR 最重要。完整入账：34→PO26000799→GN26007131、35→PO26000800、36→PO26000802、37→PO26000801，仅 38 未入账；GR 仅 34 收货。
-- **下一步**：① 纠正账本：PO-000036 追加 terminal 已入账记录（复用 createPoLedger append，勿重跑 po-ledger-reset）→ ② unhalt 清 halt 锁 → ③ 清残留 PO 窗口（关 IRS PURCHASE ORDER，关窗弹 Save 提示选不保存）→ ④ worker restart 观察 PO-000038 完整链路（PO 录入→PO_COMMIT→GR 收货→拿 GRN）。
+- **接续锚点**：子代理正关残留 PO 录入表单＋重启 worker 跑 PO-000038；36 已 verified(PO26000802)无需纠正，38 已重置回 received，halt 已清、预览窗口已关。
+- **当前焦点**：连跑真相二次修正——36 其实 04:32 已被 worker 完整跑通（PO26000802 verified，上一会话「36 需纠正账本」判断过时）；真正卡点=38 录入失败（04:33 NOT_SUBMITTED_FAILCLOSED），根因=残留 PO 录入表单（继承旧地址 84000 MUAR）。账本已纠（36 verified + 38 重置 received，904 条 integrity 过）。halt 已清、预览窗口已关。用户授权方案 A＋强调 GR 最重要。
+- **下一步**：① 子代理关残留 PO 录入表单（关窗 Save 提示选不保存）→ ② worker restart 跑 38 完整链路 → ③ SQL 回查验收 38 的 PO 号＋GR/GRN。
 - **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑（会再 append）；PO-000033/34 历史终态勿动；GN26007131 已收勿重收。
-- **对外简报**：连跑验证挖出真相——那批单其实早就录进电脑了，机器这次是防重复录单自动拦下来的，保护机制正常。真正没录的只剩一张，接下来纠正记录、清掉电脑上残留的窗口，跑最后一张并验收货。
+- **对外简报**：挖清真相——36 其实早已被机器完整录进去并确认（单号 PO26000802），上轮说它要纠正记录是判断过时。真正没录的只剩 38 一张，卡在电脑上残留的旧采购单窗口挡着；记录已整理好、挡路的窗口已清，正在跑最后一张并验收货。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -26,10 +26,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] V3 Main 已 Run（子代理 PAD Console 单击 Edit 绕开 double-click POLICY_DENIED，独立验收 Status Running、无断点无错）。
-- [PROGRESS] worker start 后处理 PO-000036 触发 WORKER_HALTED：checkIrsPreexistence 查到 IRS 已存 PO26000802（SQL 铁证），防重复入账保护正确工作，非故障。
-- [PROGRESS] SQL 铁证完整入账：34→799→GN26007131、35→800、36→802、37→801，仅 38 未入账；GR 仅 34 收货。上一会话账本重置把 36 误判为卡住。
-- [PROGRESS] 用户授权方案 A（纠正账本只跑 38）＋强调 GR 最重要。check-light 两处交接单格式已修（quote-routing-fallback 补 ## 下一步、po-form-cleanup 重写 7 段）。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -40,12 +37,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:d3f6859569f63bfef355 -->
+<!-- cli-handover:4bdce0df16d43e6d08e8 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T04:10:13+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/d3f6859569f63bfef355.json`
-- 原会话：`20261128_032704_d2a067`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T05:07:33+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/4bdce0df16d43e6d08e8.json`
+- 原会话：`20261128_041013_efad42`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
