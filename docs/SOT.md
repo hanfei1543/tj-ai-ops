@@ -3,14 +3,14 @@
 > 最后归档: 2026-11-28 11:49 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000040 在 IRS 重复（PO26000806 有 2 行相同明细，期望1行）——第一次 V2 超时残留1行 grid 草稿 + 这次 V3 录入1行叠加。删 PO26000806→清 grid+关预览窗→清 ledger+移回→重新录入 PO-000040/41。
-- **当前焦点**：三层根因已定位：①正确 PO_ENTRY 在 V3（FORM_CLEAN+DRAFT_ID读回），已切 V3 跑；②V3 缺缺口1（PO_COMMIT 关预览），保存后预览窗残留；③FORM_CLEAN 只清表头 Reference 不清 grid 行，超时残留的 1 行草稿致第二次录入 2 行重复。PO-000039 成功(PO26000805)；PO-000040=PO26000806 2行重复 readback 失败 halt；PO-000041 在 Pending。
-- **下一步**：① 删 IRS 的 PO26000806（PODtl 2行+POHdr 1行，PowerShell 直连 .\IRS iReliance）→ ② 关预览窗 w-14881206+清 grid → ③ 截 ledger+移回 PO-000040/41 到 Pending+重启 worker → ④ V3 重新录入 2 张 → ⑤ 跑 scripts/rerel-case-receipts.mjs 重新 release 3 收货单 → ⑥ 录 3 GRN。
-- [待核实] PO-000040 重复真因=第一次 V2 超时残留 1 行 grid 草稿，FORM_CLEAN 未清 grid，第二次 V3 录入叠加成 2 行；待删除重录验证。
-- **已排除/勿重试**：勿重跑建单脚本(3 张已建)、5张已收勿重收、勿再 unhalt、agent-desktop 对IRS字段 click/type POLICY_DENIED、勿double-click V3 row、PO-000033/34 终态勿动、勿误点 V2 Run(应跑 V3)、勿碰 V2 Designer。
-- **对外简报**：找到根因了——正确录入流程在 V3，之前改错了 V2 旧版。现在 PO-000039 已成功，PO-000040 因第一次卡住留了半截、第二次录入变成重复两行，正删掉重录，然后跑完 3 张拿单号。
-- [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、backup 20261128T183207。
-- [机器铁证] 全部 5 张闭环：PO 34→799/35→800/36→802/37→801/38→803；GRN 34→GN26007131/35→142/36→141/37→140/38→143。
+- **接续锚点**：缺口1 修复 body 已生成并写到 Outbox（v3_po_commit_fix.txt=129动作/v3_grn_commit_fix.txt=191动作，Alt+F4 改硬件按键 True）。下一步=停 V3 Main→粘贴2 body→核对动作数→Save→重开核对→重启 V3→建3新单连跑验证零救火。
+- **当前焦点**：修 V3 缺口1（关预览窗），达成「网站推送→auto PO→auto GR→回传网站」连续闭环零救火（用户明确要求，失败就修重测）。
+- **下一步**：① 停 V3 Main(Status Running 需先 Stop 才能编辑) → ② 粘贴 PO_COMMIT(129)+GRN_COMMIT(191) 修复 body → ③ 核对动作数+Save+重开核对 → ④ 重启 V3 Main → ⑤ 建3新单+网站推送+dispatcher → ⑥ 盯连续跑，中途预览窗/草稿/超时都算失败需修。
+- [待核实] 缺口1 根因=Alt+F4 用 SendTextAsHardwareKeys:False(软件模拟)关不掉 DevExpress 预览窗，改 True(硬件按键)修复；V3 现 PO_COMMIT=117动作/GRN_COMMIT=189动作均无缺口1。
+- **已排除/勿重试**：勿重跑建单脚本(3张已建已闭环)、勿再 unhalt、勿误点 V2 Run(应跑 V3)、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
+- **对外简报**：3 张 PO 和 3 张 GRN 都拿到了单号，但中间靠手动关窗口救了几次火，不是连续自动跑。已定位根因——关预览窗的按键发错了方式，修复文件已备好，下一步部署后建 3 张新单连跑验证。
+- [机器铁证] 3 张 PO 闭环：PO-000039→PO26000805/040→PO26000807/041→PO26000808（各 1 行明细 readback 通过）；3 张 GRN 闭环 GN26007145/146/144。
+- [机器铁证] 修复 body 已写 Outbox：v3_po_commit_fix.txt(7408B=129动作)、v3_grn_commit_fix.txt(10032B=191动作)。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -29,7 +29,10 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 删重复单完成：PO26000806 已删（PODtl 2行+POHdr 1行，带防护先查 header=1/detail=2 再删），删后独立 SQL 回查 row_count=0/document_found=false。
+- [PROGRESS] 3 张 PO 全部闭环：PO-000039→PO26000805/040→PO26000807/041→PO26000808（各 1 行明细 readback 通过），3 张 GRN 闭环 GN26007145/146/144。全程靠手动关预览窗救火，非连续跑。
+- [PROGRESS] 缺口1 根因定位：关预览窗 Alt+F4 用 SendTextAsHardwareKeys:False(软件模拟)关不掉 DevExpress 预览窗；V3 flows 源文件确认 PO_COMMIT=117动作/GRN_COMMIT=189动作均无缺口1。生成修复 body：v3_modified/PO_COMMIT(129动作)+GRN_COMMIT(191动作)，Alt+F4 改硬件按键 True，IF/END 平衡验证通过，已写 Outbox(v3_po_commit_fix.txt/v3_grn_commit_fix.txt)。
+- [PROGRESS] 待做(用户要求零救火连跑)：停 V3 Main(当前 Status Running)→粘贴2修复 body→核对动作数→Save→重开核对→重启 V3→建3新单网站推送→auto PO→auto GR→回传网站，全程无手动干预才算成功。GRN 残留预览窗 w-23137426 已关。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
