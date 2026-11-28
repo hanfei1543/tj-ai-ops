@@ -1117,3 +1117,39 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/d030ff1098e9069b5078.json`
 - 原会话：`20261128_155541_344e25`；数据库消息数：217；末条消息：120815。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 20:59 — CLI自动交接前归档
+
+- [机器铁证] git commit: acbda3a docs(sot): 档二对齐——website_po_date正确修法已定位(回退线上po_save误加校验+撤销前端输入框)，收货页去UUID/术语+Windows残留清理已完成
+- [机器铁证] git commit: 4e71284 feat(bridge): v3.9加worker_ctl cleanup action清GR_Queue孤儿task文件——tj-worker-ctl.ps1加Do-Cleanup(只清NeedsReview/Failed)，4孤儿文件已删读回空
+- [机器铁证] git commit: 8ff0af1 feat(web): 收货页去UUID/术语——后端加po_numbers/sources.po_number字段(已应用线上并读回验证)，前端显示PO编号+中文化(去Invoice/Delivery/Item/UOM/IRS术语)
+- [机器铁证] git commit: 35b2d65 fix(web): 普通采购单保存报website_po_date必填——线上po_save对普通单也必填该字段，前端加采购日期输入框(默认今天)并createPo/updatePo传website_po_date
+- [机器铁证] git commit: f79c3cf docs(sot): 档二对齐——补[待核实]收货页乱字源定位+website_po_date疑误走合并单校验结论；flush归档
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/cleanup_residual.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] 另有 196 个改动文件折叠
+- [待核实] **下一步**：①回退线上 tj_gr_po_save 到仓库版(去掉 website_po_date 校验+insert/update字段) ②回退本会话错误的前端改动(TjPoSystemPage采购日期输入框、tjPoApi createPo/updatePo 的 websitePoDate 参数、tjGrApi PoSaveInput 的 website_po_date 字段)。 <!-- work-event:focus-20261128_191309_a2ff3d-0 -->
+- [待核实] 收货页乱字源已定位ReceiptDetail/ListPage.tsx渲UUID/英文字段；website_po_date校验在combine_create第3257行，疑普通单误走此校验待查保存路径。 <!-- work-event:focus-20261128_191309_a2ff3d-1 -->
+- [待核实] website_po_date根因已定：线上po_save(tj_gr_po_save)对普通单也必填website_po_date(报错"不推断时间戳")，前端createPo/updatePo未传；已加采购日期输入框(默认今天)并传参修复。 <!-- work-event:focus-20261128_191309_a2ff3d-2 -->
+- [待核实] website_po_date正确修法已定位：线上tj_gr_po_save被误加必填校验(报错"不推断时间戳")，仓库版po_save无此校验、只有合并单combine_create要日期；普通单不该有采购日期字段，应回退线上函数并撤销本会话前端加的输入框。差异=线上比仓库多v_date声明+校验块(行24/28-36)+update写website_po_date(行82)+insert字段(行86/94)。 <!-- work-event:focus-20261128_191309_a2ff3d-3 -->
+- [待核实] **对外简报**：收货页乱码术语已改中文、Windows残留已清；采购单保存报错还在，正解是去掉后台误加的日期必填，下轮继续收尾。 <!-- work-event:focus-20261128_191309_a2ff3d-4 -->
+
+## 2026-11-28 20:59 — CLI 自动交接留证
+
+<!-- cli-handover:07212117e2d159a84f1b -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/07212117e2d159a84f1b.json`
+- 原会话：`20261128_191309_a2ff3d`；数据库消息数：324；末条消息：121141。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

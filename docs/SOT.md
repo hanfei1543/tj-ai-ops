@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 19:13 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-28 20:59 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：回退线上 tj_preview.tj_gr_po_save 误加的 website_po_date 必填校验（普通单不该有此字段）；差异已定位——线上比仓库版多 v_date 声明+校验块+update/insert 写 website_po_date，仓库版(20261113迁移2830-3035行)无此校验，只有合并单 combine_create 才该要日期。
@@ -48,12 +48,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:d030ff1098e9069b5078 -->
+<!-- cli-handover:07212117e2d159a84f1b -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T19:13:08+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/d030ff1098e9069b5078.json`
-- 原会话：`20261128_155541_344e25`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T20:59:56+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/07212117e2d159a84f1b.json`
+- 原会话：`20261128_191309_a2ff3d`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
