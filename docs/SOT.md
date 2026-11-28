@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-28 05:07 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：子代理正关残留 PO 录入表单＋重启 worker 跑 PO-000038；36 已 verified(PO26000802)无需纠正，38 已重置回 received，halt 已清、预览窗口已关。
-- **当前焦点**：连跑真相二次修正——36 其实 04:32 已被 worker 完整跑通（PO26000802 verified，上一会话「36 需纠正账本」判断过时）；真正卡点=38 录入失败（04:33 NOT_SUBMITTED_FAILCLOSED），根因=残留 PO 录入表单（继承旧地址 84000 MUAR）。账本已纠（36 verified + 38 重置 received，904 条 integrity 过）。halt 已清、预览窗口已关。用户授权方案 A＋强调 GR 最重要。
-- **下一步**：① 子代理关残留 PO 录入表单（关窗 Save 提示选不保存）→ ② worker restart 跑 38 完整链路 → ③ SQL 回查验收 38 的 PO 号＋GR/GRN。
-- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑（会再 append）；PO-000033/34 历史终态勿动；GN26007131 已收勿重收。
-- **对外简报**：挖清真相——36 其实早已被机器完整录进去并确认（单号 PO26000802），上轮说它要纠正记录是判断过时。真正没录的只剩 38 一张，卡在电脑上残留的旧采购单窗口挡着；记录已整理好、挡路的窗口已清，正在跑最后一张并验收货。
+- **接续锚点**：子代理正跑 PO-000038 录入；下一步＝等 38 结果→查网站侧 4 个 waiting_mapping 收货单→推进 release→dispatcher 投递→电脑 GR worker 收货验 GRN。
+- **当前焦点**：用户要完整闭环＝网站推送→auto PO→auto GR 三张一起。真相已查清：PO 段 34/35/36/37 已录（mapping 已登记 irs_po_no），38 在跑；GR 段仅 34 收过货(GN26007131)，35/36/37 收货单在网站侧卡 waiting_mapping 未 release→outbox 无 GR 任务→电脑没收货任务。36 已 verified 无需纠正；38 已重置 received+halt 清+预览关+子代理跑 38 中。
+- **下一步**：① 等子代理回报 38 PO 结果并 SQL 验收 → ② 查网站侧 4 个 waiting_mapping 收货单对应哪几张 PO，推进 release（mapping 已登记却仍 waiting_mapping 的原因待查）→ ③ dispatcher 投递 + 电脑 GR worker 收货，验收 GRN。
+- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑；PO-000033/34 历史终态勿动；GN26007131 已收勿重收。
+- **对外简报**：你要的完整闭环（网站推任务→电脑自动录单→电脑自动收货）查清了：录单 34/35/36/37 都完成、38 在跑；收货只有 34 做过，35/36/37 的收货单还卡在网站侧没释放，所以电脑没收到收货任务。下一步把这三张的收货单在网站侧放行，电脑就能自动收货。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
