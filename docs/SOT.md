@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-28 07:52 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：35/36/37 收货已 verified 拿 GRN（SQL 铁证：37→GN26007140、36→GN26007141、35→GN26007142）；剩 38 未录(irs_po_no=null)待重跑。
-- **当前焦点**：完整闭环 3 张已跑通——重新 receipt_release→dispatcher 投递→电脑 worker→PAD 录 GRN→SQL 回查 verified。剩 38 一张（PO 未录 + 收货单 waiting_mapping）。
-- **下一步**：① 38.xlsx 移回 PO_Worker_Queue\Pending 重跑（worker 录 PO → po_mapping_ack 拿 38 irs_po_no）→ ② release 38 收货单（GR-20261128-34c444c1）→ ③ dispatcher 投递 + 电脑 GR 收货验 GRN。
-- [机器铁证] 35/36/37 GRN 已拿：37→GN26007140、36→GN26007141、35→GN26007142（tj_gr_tasks verified + tj_gr_receipt_events irs_grn_no 已写）。
+- **接续锚点**：35/36/37 收货已 verified 拿 GRN（SQL 铁证：37→GN26007140、36→GN26007141、35→GN26007142）；38 重跑 PO 又失败（EVIDENCE_MISSING），根因=IRS 残留 GOODS RECEIVED NOTE 表单挡 PO 录入。
+- **当前焦点**：完整闭环 3 张已跑通——重新 receipt_release→dispatcher 投递→电脑 worker→PAD 录 GRN→SQL 回查 verified。剩 38 一张，PO 录入卡在 IRS 界面残留 GRN 表单（35/36/37 收货后未复位）。
+- **下一步**：① 关闭残留 GOODS RECEIVED NOTE 表单（小心保存提示）→ ② 38.xlsx 移回 PO_Worker_Queue\Pending 重跑 → ③ release 38 收货单（GR-20261128-34c444c1）→ ④ dispatcher 投递 + 电脑 GR 收货验 GRN。
+- [机器铁证] 35/36/37 GRN 已拿：37→GN26007140、36→GN26007141、35→GN26007142（tj_gr_tasks verified + tj_gr_receipt_events irs_grn_no 已写）。38 账本 seq907 记录 entry needs_review（error=PO_ENTER_EVIDENCE_MISSING_FAILCLOSED: draft_lines,evidence_header,evidence_full_grid）。
 - **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑；PO-000033/34 历史终态勿动；GN26007131/140/141/142 已收勿重收。
-- **对外简报**：你要的完整闭环跑通了——35、36、37 三张已经从网站推任务、电脑自动录单、自动收货，拿到了收货号（GN26007140/141/142）。剩最后一张 38 还没录进去，下一步把它补上就全齐了。
+- **对外简报**：你要的完整闭环跑通了——35、36、37 三张已经从网站推任务、电脑自动录单、自动收货，拿到了收货号（GN26007140/141/142）。剩最后一张 38 卡在电脑界面残留的收货单挡路，正在清理后补上。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
