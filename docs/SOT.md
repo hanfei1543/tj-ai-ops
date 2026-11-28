@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 15:55 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-28 19:13 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：改网站 UI 让小白看懂——收货页一堆技术乱字(UUID/英文字段名/审批/放行/员工术语)要改中文；用户填采购单报 website_po_date 必填报错需修。
@@ -12,6 +12,7 @@
 - [机器铁证] Supabase残留已清：tj_gr_tasks非终态2条+tj_gr_receipt_events非终态4条已删，清理后均剩12条verified。
 - [待核实] 卡点根因=worker假死(pid24072不动重启24708恢复)，代码无死循环无超时缺失，疑长时间空转偶发，待看门狗兜底观察。
 - [待核实] 看门狗已完整闭环(部署+计划任务+心跳刷新三件齐)，自动重启靠心跳超3分钟触发，需观察几天确认假死能被自动拉起。
+- [待核实] 收货页乱字源已定位ReceiptDetail/ListPage.tsx渲UUID/英文字段；website_po_date校验在combine_create第3257行，疑普通单误走此校验待查保存路径。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
 - **对外简报**：看门狗已装好自动重启+测试残留已清；现在改网站收货页面，把一堆看不懂的乱码术语换成中文，让小白能看懂。
 
@@ -32,9 +33,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 看门狗完整闭环：扩展受控通道(bridge升级v3.8加watchdog action+新SHA e7267eb6)，推送新tj-worker-ctl.ps1，建计划任务TJ-Worker-Watchdog(每2分钟跑watchdog-worker.ps1)，schtasks验证Ready+心跳刷新正常。worker_ctl autostart确认 TJ-Worker-Autostart Ready(start-worker-hidden.vbs 隐藏启动)。
-- [PROGRESS] Supabase残留已清：tj_gr_tasks非终态2条(ready+needs_review PO26000797)+tj_gr_receipt_events非终态4条(waiting_mapping/released/submitted/needs_review)已删，清理后tasks/events均剩12条verified，PO header未动。
-- [PROGRESS] 新任务(未完成)：用户要改网站 UI 让小白看懂。①填采购单报 website_po_date 必填错不能保存(需查普通单是否误走合并单校验) ②收货页一堆乱字(UUID 867384c8.../来源采购单 UUID/放行时间/放行条件/审批/放行/员工/异常数/原始状态)要改中文 ③Windows GR_Queue NeedsReview/Failed 4孤儿task文件要扩delete通道清掉(用户已授权"清理干净")。已定位文件 ReceiptDetailPage.tsx/ReceiptListPage.tsx/grRpc.ts/tjGrApi.ts + 迁移SQL(website_po_date校验在 combine_create 第3257行)。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -45,12 +44,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:e76bacda85808c6d0cc7 -->
+<!-- cli-handover:d030ff1098e9069b5078 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T15:55:41+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/e76bacda85808c6d0cc7.json`
-- 原会话：`20261128_150653_a6d2ae`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T19:13:08+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d030ff1098e9069b5078.json`
+- 原会话：`20261128_155541_344e25`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

@@ -1081,3 +1081,39 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/e76bacda85808c6d0cc7.json`
 - 原会话：`20261128_150653_a6d2ae`；数据库消息数：137；末条消息：120598。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 19:13 — CLI自动交接前归档
+
+- 看门狗完整闭环：扩展受控通道(bridge升级v3.8加watchdog action+新SHA e7267eb6)，推送新tj-worker-ctl.ps1，建计划任务TJ-Worker-Watchdog(每2分钟跑watchdog-worker.ps1)，schtasks验证Ready+心跳刷新正常。worker_ctl autostart确认 TJ-Worker-Autostart Ready(start-worker-hidden.vbs 隐藏启动)。
+- Supabase残留已清：tj_gr_tasks非终态2条(ready+needs_review PO26000797)+tj_gr_receipt_events非终态4条(waiting_mapping/released/submitted/needs_review)已删，清理后tasks/events均剩12条verified，PO header未动。
+- 新任务(未完成)：用户要改网站 UI 让小白看懂。①填采购单报 website_po_date 必填错不能保存(需查普通单是否误走合并单校验) ②收货页一堆乱字(UUID 867384c8.../来源采购单 UUID/放行时间/放行条件/审批/放行/员工/异常数/原始状态)要改中文 ③Windows GR_Queue NeedsReview/Failed 4孤儿task文件要扩delete通道清掉(用户已授权"清理干净")。已定位文件 ReceiptDetailPage.tsx/ReceiptListPage.tsx/grRpc.ts/tjGrApi.ts + 迁移SQL(website_po_date校验在 combine_create 第3257行)。
+- [机器铁证] git commit: 82eb859 docs(sot): 档二对齐——看门狗闭环+残留清理完成，新任务改网站UI让小白看懂(去UUID/术语)+修website_po_date报错
+- [机器铁证] git commit: 8dcfba2 docs(sot): 残留清理完成——tj_gr_tasks/tj_gr_receipt_events非终态测试残留已删，tasks/events均剩12条verified
+- [机器铁证] git commit: 7f8d417 feat(watchdog): 看门狗完整闭环——扩展受控通道(bridge v3.8加watchdog action)+建计划任务TJ-Worker-Watchdog(每2分钟)+心跳刷新验证
+- [机器铁证] git commit: dabae58 docs(sot): 档二对齐——补[待核实]看门狗部署+重启验证结论；flush缓冲池入SOT-full+交接索引e76bacda
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/cleanup_residual.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] 另有 196 个改动文件折叠
+- [待核实] **下一步**：①修普通采购单保存报 website_po_date 必填错(疑误用合并单校验) ②ReceiptListPage/ReceiptDetailPage 去 UUID+术语(来源采购单/放行时间/放行条件/审批/放行/员工/异常数/原始状态) ③Windows 残留4孤儿task文件扩delete通道清掉(用户已授权)。 <!-- work-event:focus-20261128_155541_344e25-0 -->
+- [待核实] 看门狗已完整闭环(部署+计划任务+心跳刷新三件齐)，自动重启靠心跳超3分钟触发，需观察几天确认假死能被自动拉起。 <!-- work-event:focus-20261128_155541_344e25-1 -->
+- [待核实] **对外简报**：看门狗已装好自动重启+测试残留已清；现在改网站收货页面，把一堆看不懂的乱码术语换成中文，让小白能看懂。 <!-- work-event:focus-20261128_155541_344e25-2 -->
+
+## 2026-11-28 19:13 — CLI 自动交接留证
+
+<!-- cli-handover:d030ff1098e9069b5078 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d030ff1098e9069b5078.json`
+- 原会话：`20261128_155541_344e25`；数据库消息数：217；末条消息：120815。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
