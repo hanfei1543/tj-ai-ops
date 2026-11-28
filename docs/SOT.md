@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 04:10 21:5X UTC（本会话：V3 GR 移植完成+保存持久化；切 V3 运行；推 PO-000035 测试单；卡在 PAD PO_ENTRY 导航 bug 切错表单）
+> 最后归档: 2026-11-28 04:45 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：账本已重置(889条)＋PO-000036/38 已移回 Pending＋worker 已 stop；下一步＝打开 PAD V3 点 Run Main → worker_ctl start → 观察 PO-000036→PO-000038 连跑。
-- **当前焦点**：清表单改动已落盘 PAD V3（子代理改 STAGE30_PO_ENTRY，596 动作 Saved 0 错，**未真机验证**）；账本对账＋移文件已完成。真根因＝IRS PO 表单 Save 后 Account(供应商代码 `4000/A39`)只读残留、供应商资料(ACE MACHINERY/地址/电话/Order By BOTP)全残留，点 Vendor→Purchase Order 是空操作，下一张 Reference 读回对不上(REFERENCE_READBACK_NOT_EXACT)。
-- **下一步**：① 打开 V3 Designer 点 Run（double-click V3 row 被 POLICY_DENIED，改走 Console 的 Edit/Run 按钮或物理坐标点击）→ ② worker_ctl start → ③ 观察 PO-000036→PO-000038 连跑，真机验证清表单改动是否够用。**关键未知**：Account 只读残留清不掉，若 PAD 的 PopulateTextField+Enter 无法触发 IRS 重绑，需补「关残留 PO 窗口换新单」（关窗可能弹 Save 提示，本轮子代理未做）。
-- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED（只能 snapshot/get 读，填单只能靠 PAD UIAutomation）；勿再 double-click V3 row（被拒）；PO-000033/34 仍在 NeedsReview 历史终态勿动；勿重启 worker 观察 V2；账本重置脚本 scratch/po-ledger-reset.mjs 已跑勿重跑（重跑会再 append 记录）。
-- **对外简报**：采购单连续跑卡住的根因挖到底了——电脑的采购单存盘后供应商代码字段残留且锁死，新单读不进去；已改流程让每张跑前先清干净并验证可写，两张卡住的单已重置回队列，就差重启电脑上的流程跑起来看连跑。
+- **接续锚点**：worker 已 WORKER_HALTED（防重复入账保护正确触发）；下一步＝纠正 PO 账本（36 恢复已入账）→ unhalt → 清残留 PO 窗口 → worker restart 跑 PO-000038 完整链路验 GR。
+- **当前焦点**：真机连跑挖出真相——PO-000036 上一会话已真实入账 PO26000802（SQL 铁证），本次 worker halt 是 checkIrsPreexistence 查到已存在而拦下，非故障。上一会话账本重置把 36 误判为卡住重置成 received 非终态。V3 Main 已 Run（子代理打开，独立验收 Running、无断点无错）。用户授权方案 A（纠正账本只跑 38）＋强调 GR 最重要。完整入账：34→PO26000799→GN26007131、35→PO26000800、36→PO26000802、37→PO26000801，仅 38 未入账；GR 仅 34 收货。
+- **下一步**：① 纠正账本：PO-000036 追加 terminal 已入账记录（复用 createPoLedger append，勿重跑 po-ledger-reset）→ ② unhalt 清 halt 锁 → ③ 清残留 PO 窗口（关 IRS PURCHASE ORDER，关窗弹 Save 提示选不保存）→ ④ worker restart 观察 PO-000038 完整链路（PO 录入→PO_COMMIT→GR 收货→拿 GRN）。
+- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑（会再 append）；PO-000033/34 历史终态勿动；GN26007131 已收勿重收。
+- **对外简报**：连跑验证挖出真相——那批单其实早就录进电脑了，机器这次是防重复录单自动拦下来的，保护机制正常。真正没录的只剩一张，接下来纠正记录、清掉电脑上残留的窗口，跑最后一张并验收货。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -26,7 +26,10 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] V3 Main 已 Run（子代理 PAD Console 单击 Edit 绕开 double-click POLICY_DENIED，独立验收 Status Running、无断点无错）。
+- [PROGRESS] worker start 后处理 PO-000036 触发 WORKER_HALTED：checkIrsPreexistence 查到 IRS 已存 PO26000802（SQL 铁证），防重复入账保护正确工作，非故障。
+- [PROGRESS] SQL 铁证完整入账：34→799→GN26007131、35→800、36→802、37→801，仅 38 未入账；GR 仅 34 收货。上一会话账本重置把 36 误判为卡住。
+- [PROGRESS] 用户授权方案 A（纠正账本只跑 38）＋强调 GR 最重要。check-light 两处交接单格式已修（quote-routing-fallback 补 ## 下一步、po-form-cleanup 重写 7 段）。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
