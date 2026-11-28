@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 11:49 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
+> 最后归档: 2026-11-28 12:51 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：缺口1 修复 body 已生成并写到 Outbox（v3_po_commit_fix.txt=129动作/v3_grn_commit_fix.txt=191动作，Alt+F4 改硬件按键 True）。下一步=停 V3 Main→粘贴2 body→核对动作数→Save→重开核对→重启 V3→建3新单连跑验证零救火。
@@ -29,10 +29,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 删重复单完成：PO26000806 已删（PODtl 2行+POHdr 1行，带防护先查 header=1/detail=2 再删），删后独立 SQL 回查 row_count=0/document_found=false。
-- [PROGRESS] 3 张 PO 全部闭环：PO-000039→PO26000805/040→PO26000807/041→PO26000808（各 1 行明细 readback 通过），3 张 GRN 闭环 GN26007145/146/144。全程靠手动关预览窗救火，非连续跑。
-- [PROGRESS] 缺口1 根因定位：关预览窗 Alt+F4 用 SendTextAsHardwareKeys:False(软件模拟)关不掉 DevExpress 预览窗；V3 flows 源文件确认 PO_COMMIT=117动作/GRN_COMMIT=189动作均无缺口1。生成修复 body：v3_modified/PO_COMMIT(129动作)+GRN_COMMIT(191动作)，Alt+F4 改硬件按键 True，IF/END 平衡验证通过，已写 Outbox(v3_po_commit_fix.txt/v3_grn_commit_fix.txt)。
-- [PROGRESS] 待做(用户要求零救火连跑)：停 V3 Main(当前 Status Running)→粘贴2修复 body→核对动作数→Save→重开核对→重启 V3→建3新单网站推送→auto PO→auto GR→回传网站，全程无手动干预才算成功。GRN 残留预览窗 w-23137426 已关。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -43,12 +40,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:1d737738fa1d96836f1a -->
+<!-- cli-handover:4d782e714b289a27e550 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T11:46:58+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/1d737738fa1d96836f1a.json`
-- 原会话：`20261128_105844_64680c`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T12:51:18+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/4d782e714b289a27e550.json`
+- 原会话：`20261128_114658_0d3b6b`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

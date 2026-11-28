@@ -942,3 +942,38 @@
 - [待核实] **下一步**：① 删 IRS 的 PO26000806（PODtl 2行+POHdr 1行，PowerShell 直连 .\IRS iReliance）→ ② 关预览窗 w-14881206+清 grid → ③ 截 ledger+移回 PO-000040/41 到 Pending+重启 worker → ④ V3 重新录入 2 张 → ⑤ 跑 scripts/rerel-case-receipts.mjs 重新 release 3 收货单 → ⑥ 录 3 GRN。 <!-- work-event:focus-20261128_105844_64680c-0 -->
 - [待核实] PO-000040 重复真因=第一次 V2 超时残留 1 行 grid 草稿，FORM_CLEAN 未清 grid，第二次 V3 录入叠加成 2 行；待删除重录验证。 <!-- work-event:focus-20261128_105844_64680c-1 -->
 - [待核实] **对外简报**：找到根因了——正确录入流程在 V3，之前改错了 V2 旧版。现在 PO-000039 已成功，PO-000040 因第一次卡住留了半截、第二次录入变成重复两行，正删掉重录，然后跑完 3 张拿单号。 <!-- work-event:focus-20261128_105844_64680c-2 -->
+
+## 2026-11-28 12:51 — CLI自动交接前归档
+
+- 删重复单完成：PO26000806 已删（PODtl 2行+POHdr 1行，带防护先查 header=1/detail=2 再删），删后独立 SQL 回查 row_count=0/document_found=false。
+- 3 张 PO 全部闭环：PO-000039→PO26000805/040→PO26000807/041→PO26000808（各 1 行明细 readback 通过），3 张 GRN 闭环 GN26007145/146/144。全程靠手动关预览窗救火，非连续跑。
+- 缺口1 根因定位：关预览窗 Alt+F4 用 SendTextAsHardwareKeys:False(软件模拟)关不掉 DevExpress 预览窗；V3 flows 源文件确认 PO_COMMIT=117动作/GRN_COMMIT=189动作均无缺口1。生成修复 body：v3_modified/PO_COMMIT(129动作)+GRN_COMMIT(191动作)，Alt+F4 改硬件按键 True，IF/END 平衡验证通过，已写 Outbox(v3_po_commit_fix.txt/v3_grn_commit_fix.txt)。
+- 待做(用户要求零救火连跑)：停 V3 Main(当前 Status Running)→粘贴2修复 body→核对动作数→Save→重开核对→重启 V3→建3新单网站推送→auto PO→auto GR→回传网站，全程无手动干预才算成功。GRN 残留预览窗 w-23137426 已关。
+- [机器铁证] git commit: 40c7c1f docs(sot): 缺口1根因=Alt+F4软件模拟关不掉预览窗需硬件按键；3张PO+3GRN闭环但靠手动救火；修复body已备好待部署V3
+- [机器铁证] git commit: b6ef422 docs(sot): flush缓冲池28条+缺口1关预览经验入memory pad-preview-window-close.md；PO-000040重复待删重录
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] 另有 183 个改动文件折叠
+- [待核实] **下一步**：① 停 V3 Main(Status Running 需先 Stop 才能编辑) → ② 粘贴 PO_COMMIT(129)+GRN_COMMIT(191) 修复 body → ③ 核对动作数+Save+重开核对 → ④ 重启 V3 Main → ⑤ 建3新单+网站推送+dispatcher → ⑥ 盯连续跑，中途预览窗/草稿/超时都算失败需修。 <!-- work-event:focus-20261128_114658_0d3b6b-0 -->
+- [待核实] 缺口1 根因=Alt+F4 用 SendTextAsHardwareKeys:False(软件模拟)关不掉 DevExpress 预览窗，改 True(硬件按键)修复；V3 现 PO_COMMIT=117动作/GRN_COMMIT=189动作均无缺口1。 <!-- work-event:focus-20261128_114658_0d3b6b-1 -->
+- [待核实] **对外简报**：3 张 PO 和 3 张 GRN 都拿到了单号，但中间靠手动关窗口救了几次火，不是连续自动跑。已定位根因——关预览窗的按键发错了方式，修复文件已备好，下一步部署后建 3 张新单连跑验证。 <!-- work-event:focus-20261128_114658_0d3b6b-2 -->
+
+## 2026-11-28 12:51 — CLI 自动交接留证
+
+<!-- cli-handover:4d782e714b289a27e550 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/4d782e714b289a27e550.json`
+- 原会话：`20261128_114658_0d3b6b`；数据库消息数：358；末条消息：119784。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
