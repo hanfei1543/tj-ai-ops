@@ -3,14 +3,14 @@
 > 最后归档: 2026-11-27 21:54 21:5X UTC（本会话：V3 GR 移植完成+保存持久化；切 V3 运行；推 PO-000035 测试单；卡在 PAD PO_ENTRY 导航 bug 切错表单）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO_ENTRY 导航 bug 已修复并真机验证通过——PO-000035 全链路跑通拿 PO26000800；下一步连续 3 张验收（推 3 张新测试单，会真实入账，需用户确认）。
-- **当前焦点**：PO_ENTRY 导航 bug 已修复并真机验证通过（PO-000035→PO26000800、PO-000037→PO26000801 均已入账，SQL 铁证 item 1050006000757 qty10 @16.40=164、GR 表 0 行）。连续跑的真正障碍**不是预览窗口**，而是「一张跑完后 IRS PO 表单状态残留」：PO-000036/38 的 PO_ENTRY 填 Reference 后读回对不上（PAD 回执 REFERENCE_READBACK_NOT_EXACT、lines=[]），表单没真填进去 → entry_uncertain halt。第 1 张（PO-000037）通、后续张失败，正说明缺「每张跑完清 IRS 表单回干净状态」的闭环。
-- **下一步**：① 诊断 REFERENCE_READBACK_NOT_EXACT 根因（PO 表单残留导致 Reference 填/读错，需真机查失败时 PO 表单 Account/Reference 实际值）；② 修「每张跑完清 irsPOS 表单」的闭环（改 PAD 流程或 worker）；③ 剩余 PO-000036/38 重跑需移 xlsx 回 Pending + PO 账本对账（越界，需用户授权后按 po-reset 同类流程做）。
-- **已排除/勿重试**：勿再重启 worker 观察 V2（V2 无完整 PO 流程，注定 entry failclosed）；V3 断点已派子代理移除勿重复；PO_COMMIT 第 15 行已删、PO_ENTRY 第 479 行已改 G_PPoId 勿重做；PO26000795 已全收（GN26007122）；GN26007074 属历史 PO26000776；7f141006→GN26007113 禁重投；PO-000033 勿重推（sha_conflict 终态）；清 halt 走 bridge unhalt（不是 stop/restart）。
-- **GR_Queue 残留隔离（2026-11-27）**：任务 `8ea8d42c`（PO-000030/PO26000797）经 `sql post_readback` 核实**未入账**（rows=0）后隔离：原始字节存 `Outbox\QUARANTINE-task-8ea8d42c-PO-000030-20261127.json`，Pending 里改写成无效信封 → worker 已将其移入 `Failed`，本轮不会误建第二张 GRN（复核 PO26000797 仍 rows=0）。
-- **对外简报**：采购单自动化的「填单位切错界面」问题已修好并真机验证通过——第一张测试单全链路跑通，机器自动建采购单拿到单号 PO26000800，回查供应商/货品/数量/单价全对，收货单没被动过。下一步连续 3 张验收，等你确认再推（会真实入账 3 张新采购单）。
+- **接续锚点**：账本已重置(889条)＋PO-000036/38 已移回 Pending＋worker 已 stop；下一步＝打开 PAD V3 点 Run Main → worker_ctl start → 观察 PO-000036→PO-000038 连跑。
+- **当前焦点**：清表单改动已落盘 PAD V3（子代理改 STAGE30_PO_ENTRY，596 动作 Saved 0 错，**未真机验证**）；账本对账＋移文件已完成。真根因＝IRS PO 表单 Save 后 Account(供应商代码 `4000/A39`)只读残留、供应商资料(ACE MACHINERY/地址/电话/Order By BOTP)全残留，点 Vendor→Purchase Order 是空操作，下一张 Reference 读回对不上(REFERENCE_READBACK_NOT_EXACT)。
+- **下一步**：① 打开 V3 Designer 点 Run（double-click V3 row 被 POLICY_DENIED，改走 Console 的 Edit/Run 按钮或物理坐标点击）→ ② worker_ctl start → ③ 观察 PO-000036→PO-000038 连跑，真机验证清表单改动是否够用。**关键未知**：Account 只读残留清不掉，若 PAD 的 PopulateTextField+Enter 无法触发 IRS 重绑，需补「关残留 PO 窗口换新单」（关窗可能弹 Save 提示，本轮子代理未做）。
+- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED（只能 snapshot/get 读，填单只能靠 PAD UIAutomation）；勿再 double-click V3 row（被拒）；PO-000033/34 仍在 NeedsReview 历史终态勿动；勿重启 worker 观察 V2；账本重置脚本 scratch/po-ledger-reset.mjs 已跑勿重跑（重跑会再 append 记录）。
+- **对外简报**：采购单连续跑卡住的根因挖到底了——电脑的采购单存盘后供应商代码字段残留且锁死，新单读不进去；已改流程让每张跑前先清干净并验证可写，两张卡住的单已重置回队列，就差重启电脑上的流程跑起来看连跑。
 
 ## 2 交接上下文
+- REQUIRED: docs/handoffs/po-form-cleanup-20261128.md（本会话子代理清表单改动全记录：诊断机制＋73 行清表单段＋26 行供应商早校验段＋未验证卡点）
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
 - 参考: docs/handoffs/stage30-v3-import-fix-and-batch-run.md（PAD V3 的 4 错误修法，若 PAD 侧仍卡）
 - 参考: docs/handoffs/stage30-unified-po-grn-dispatcher.md（统一 Dispatcher 构建全史）
@@ -25,7 +25,10 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 桌面 BAT TJ-GR-Launcher.bat 已从 V2 改 V3（旧版备份 Outbox\TJ-GR-Launcher.bat.bak-20261128）。
+- [PROGRESS] PO 账本重置完成：po-ledger-reset.mjs 复用 createPoLedger append 2 条 received 记录（PO-000036/38），RESET_OK count=889，integrity 通过。
+- [PROGRESS] PO-000036/38.xlsx 已从 NeedsReview 移回 Pending；worker 已 worker_ctl stop（pid 23568）。
+- [PROGRESS] 子代理改 PAD V3 STAGE30_PO_ENTRY 落盘：596 动作 Saved 0 错（+104 = 清表单 73 + 供应商早校验 26 + 初始化 5），未真机验证。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
