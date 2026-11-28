@@ -1,16 +1,17 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 12:51 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-28 13:46 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：缺口1已修已部署(PO_COMMIT 146→148、GRN_COMMIT 189→191，硬件Alt+F4)，V3 Main已重启Running，3新单(PO-000042/043/044)已建已派单(Excel投PO_Worker_Queue\Pending)。但worker运行中未入账(irs_po_no=None)，卡点待排查。
-- **当前焦点**：连续闭环零救火验证——缺口1已修已部署，现卡在worker未处理3张新PO。
-- **下一步**：① 排查worker卡点（能力门控 po_pad/po_ack/po_mapping_ack/po_readback/preflight 其一未就绪，或 halt文件 .tj-worker.lock.halt.json 存在，或 PO 队列目录不匹配）→ ② 修卡点 → ③ 盯3张PO入账→auto GR→回传网站零救火。
-- [待核实] 缺口1修复已部署验证(148/191动作无Errors)；worker运行中但3新单PO未入账，疑似卡在能力门控或halt文件。最后探测 post_readback_po 返回 ok=False code=4（PO-000000不存在属预期，需核对 probe 判 sql_result 非空才算通道就绪，br.ad 拿到的 inner=None 需与 fetch body.sql_result 区分）。
-- **已排除/勿重试**：勿重跑建单脚本(已有PO-000042/043/044)、勿盲目 unhalt(需先确认 halt 文件是否真的存在)、勿误点 V2 Run(应跑 V3)、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
-- **对外简报**：缺口1修好了也部署了，V3也重启了，3张新单也建好派下去了，但worker一直没把单录入IRS，正在查卡在哪。
-- [机器铁证] 缺口1修复已部署：PO_COMMIT 146→148、GRN_COMMIT 189→191，clip sha256一致、Save已点、重开核对148/191无Errors、未碰V2/IRS。
-- [机器铁证] 3新单已建已派单：PO-000042/043/044(confirmed/waiting_mapping)，PO Excel已投 PO_Worker_Queue\Pending，push_intent均delivered。
+- **接续锚点**：3PO+3GRN完整闭环零救火验证通过：PO-000042/043/044→PO26000809/810/811→GN26007148/149/147，全程无人工救火。
+- **当前焦点**：连续闭环零救火验证完成——PO+GR收货两段全自动闭环。
+- **下一步**：收尾归档（记录卡点根因=worker进程卡死重启恢复、缺口1修复验证通过、3PO+3GRN零救火闭环）。
+- [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
+- [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
+- [机器铁证] 零救火已确认：用户未开IRS窗口、未手动干预，PO+GRN全自动闭环，缺口1修复(硬件Alt+F4)验证通过。
+- [待核实] 卡点根因=worker进程卡死(pid24072不动，重启24708后恢复处理)，需后续观察worker稳定性。
+- **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
+- **对外简报**：3张PO和3张GRN全部自动闭环拿到单号，零救火；之前卡住是worker进程卡死重启就恢复；缺口1修复验证通过。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -29,12 +30,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 缺口1修复body部署前校验通过：本地=Outbox sha256一致、PO_COMMIT=129/GRN_COMMIT=191动作、IF/END平衡、两处Alt+F4均改硬件True。部署子代理deleg_88bf22ef已派出（停V3 Main→粘贴PO_COMMIT+GRN_COMMIT→Save→重开核对，不重启）。
-- [PROGRESS] 读回真实body完成：PO_COMMIT=CCommit\*146动作(IF33/END33)、GRN_COMMIT=G_\*189动作(IF37/END37)。按真实版重制修复：PO_COMMIT_fix2=148动作(Yes后WAIT2插硬件Alt+F4)、GRN_COMMIT_fix2=191动作(Return+WAIT5后插硬件Alt+F4)，IF/END平衡、已写Outbox(v3_po_commit_fix2.txt=6876B/v3_grn_commit_fix2.txt=10223B)且sha256一致。
-- [PROGRESS] 部署成功(铁证)：PO_COMMIT 146→148、GRN_COMMIT 189→191，clip sha256一致、Save已点、重开核对148/191无Errors、未重启、V2/IRS未碰。V3 Main仍Stop(Status Ready)，下一步=重启V3 Main→建3新单→推送→盯零救火连跑。
-- [PROGRESS] V3 Main 已重启(切Main tab点Run，Status Running 43秒递增稳定，Main=入口循环 Loop 1..1e9 含 If G_PoAction='po_enter' 分支)。队列干净无pending(po_push 9条/gr_task 11条均dispatched)。下一步=建3新单(PO-000042+)→tj-po-dispatch派单→盯零救火连跑。
-- [PROGRESS] 建3新单+派单完成：create-test-order.mjs x3 建 PO-000042/043/044(confirmed，receipt approved，release后waiting_mapping)；tj-po-dispatch.mjs --once 投 PO-000042/043/044.xlsx 到 PO_Worker_Queue\Pending(3 pushed 0 fail)；tj_po_push_intents 均 delivered。
-- [PROGRESS] 连跑卡住待排查：worker running(pid24072，心跳13:37新鲜)但3新单 irs_po_no=None 未入账。排查到：worker .env 全 flag true(TJ_PO/GR_ALLOW_REAL=true、PAD_CONNECTED=true)；PO_QUEUE_DIR=PO_Worker_Queue 与派单目录一致；bridge 读/list 白名单只含 C:\TJ_STAGE29\worker + Outbox，不含 operation 目录(PO_Worker_Queue/GR_Queue 的 ledger/halt 文件不可读)。Supabase 有 2 条残留 GR task(PO26000797：1条ready+1条needs_review)来自上几会话，与本3新单无关。最后探测 post_readback_po 返回 ok=False code=4（PO-000000不存在）。疑似卡在 PO 能力门控之一未就绪或 halt 文件存在，未定位完。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -45,12 +41,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:4d782e714b289a27e550 -->
+<!-- cli-handover:571b9c4d71aa297fd386 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T12:51:18+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/4d782e714b289a27e550.json`
-- 原会话：`20261128_114658_0d3b6b`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T13:46:56+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/571b9c4d71aa297fd386.json`
+- 原会话：`20261128_125118_d3e1d8`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
