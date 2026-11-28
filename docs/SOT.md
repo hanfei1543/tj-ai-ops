@@ -3,13 +3,13 @@
 > 最后归档: 2026-11-28 10:58 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：worker 已 WORKER_HALTED（entry_uncertain，PO-000040 po_enter 超时）——根因是 PO-000039 处理后的「PURCHASE ORDER」预览窗残留挡住录入，非 waiting_capability。等子代理关预览窗/查草稿返回后，清理草稿→移回 PO-000040→重启 worker→跑 3 张。
-- **当前焦点**：护栏三缺口已部署但真机暴露缺口1 bug——PO_COMMIT 的 alt+f4（SendTextAsHardwareKeys:False 软件模拟）关不掉 DevExpress 预览窗，残留挡下一张录入。PO-000039 已录(PO26000805)+mapping verified；PO-000040 超时在 NeedsReview；PO-000041 在 Pending；3 收货单 waiting_mapping。
-- **下一步**：① 关预览窗+查 IRS 草稿(子代理中) → ② 清理草稿+移回 PO-000040 → ③ 重启 worker 跑 PO-000040/41 → ④ 3 PO 映射后重新 receipt_release 3 收货单 → ⑤ worker 录 3 GRN。
-- [待核实] worker halt 真因=预览窗残留(缺口1 alt+f4 软件模拟无效)，非上会话 waiting_capability 诊断；待关窗重启跑通验证。
-- **已排除/勿重试**：勿重跑账本重置脚本、5张已收勿重收、勿重跑建单脚本（3 张已建）、agent-desktop 对IRS字段 click/type POLICY_DENIED、勿double-click V3 row、PO-000033/34 终态勿动、勿碰 V3 Designer、halt 已 unhalt 勿再 unhalt。
-- **对外简报**：三块代码部署后真机跑，发现关打印预览那步没生效——预览窗没关掉，挡住第二张单录入，worker 停下来等人工核对。已定位根因，正在清理界面并重启，接着把 3 张单跑完拿单号。
-- [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、worker pid 14600 running、backup 20261128T183207。
+- **接续锚点**：真根因=V2/V3 版本混淆——正确 PO_ENTRY（FORM_CLEAN 20261128 + `SET G_PDraftId TO G_PPoId` 读回单据号）在 V3，上会话误改 V2（旧版 20261123 无 DRAFT_ID 读回），本会话又误点了 V2 Run。等子代理停 V2/启 V3 返回后：执行 ledger-cut.ps1 截账+移回 PO-000040/41 → worker 用 V3 重跑。
+- **当前焦点**：PO-000039 已用 V3 成功(PO26000805+mapping verified)；PO-000040/41 用 V2 旧版失败(duplicate_skipped / EVIDENCE_MISSING draft_id 空)现都在 NeedsReview。切 V3 中。
+- **下一步**：① 确认 V3 Main Running(子代理 deleg_58b9eec6 中) → ② 跑 scratch/ledger-cut.ps1(截账到 seq931+移回 PO-000040/41 到 Pending) → ③ worker 自动重跑 2 张(V3 FORM_CLEAN) → ④ 2 PO 映射后跑 scripts/rerel-case-receipts.mjs 重新 release 3 收货单 → ⑤ 录 3 GRN。
+- [待核实] PO-000041 EVIDENCE_MISSING 真因=V2 旧 PO_ENTRY 无 DRAFT_ID 读回(非预览窗残留)；待 V3 重跑验证。
+- **已排除/勿重试**：勿重跑建单脚本(3 张已建)、5张已收勿重收、勿再 unhalt、agent-desktop 对IRS字段 click/type POLICY_DENIED、勿double-click V3 row、PO-000033/34 终态勿动、勿误点 V2 Run(应跑 V3)。
+- **对外简报**：查到底了——正确的录入流程在 V3，上个会话改错了 V2 的旧版，导致后两张单录入拿不到单据号失败。正在切换到 V3 重新跑，切好就能把 3 张单跑完拿单号。
+- [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、backup 20261128T183207。
 - [机器铁证] 全部 5 张闭环：PO 34→799/35→800/36→802/37→801/38→803；GRN 34→GN26007131/35→142/36→141/37→140/38→143。
 
 ## 2 交接上下文
@@ -29,8 +29,10 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 真机诊断：worker 实为 WORKER_HALTED(entry_uncertain)，非 waiting_capability。根因=PO-000039 处理后的「PURCHASE ORDER」预览窗残留(缺口1 alt+f4 软件模拟关不掉 DevExpress 预览窗)，挡 PO-000040 po_enter 致 IPC 超时(claimed_possibly=true)。已 unhalt；子代理关预览窗+查草稿中。
+- [PROGRESS] 真机诊断：worker 实为 WORKER_HALTED(entry_uncertain)，非 waiting_capability。已 unhalt；关预览窗、确认 IRS 无草稿。
+- [PROGRESS] 深层根因：PO-000041 EVIDENCE_MISSING = 用了 V2 旧 PO_ENTRY(20261123 无 `SET G_PDraftId TO G_PPoId`)；正确版 FORM_CLEAN(20261128)在 V3，PO-000039 用它成功。上会话误改 V2，本会话误点 V2 Run。切 V3 子代理(deleg_58b9eec6)派出。
 - [MEM-CANDIDATE] 缺口1 修复经验：PAD body 的 SendKeys(SendTextAsHardwareKeys:False) 软件模拟关不掉 DevExpress 预览窗，需硬件按键或 agent-desktop focus+alt+f4 --force。
+- [PROGRESS] 已备未执行：scratch/ledger-cut.ps1(截账到 seq931+移回 PO-000040/41)、scripts/rerel-case-receipts.mjs(3 收货单重新 release)。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
