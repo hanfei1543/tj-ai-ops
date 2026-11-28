@@ -3,17 +3,17 @@
 > 最后归档: 2026-11-28 15:55 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：看门狗完整闭环已落地——计划任务TJ-Worker-Watchdog已建(每2分钟)，worker心跳刷新正常；剩清理残留+答网站。
-- **当前焦点**：worker假死看门狗已完整闭环(代码部署+重启验证+计划任务三件齐)，进入收尾。
-- **下一步**：①清理残留(PO26000797 ready/needs_review、PO-000033 receipt waiting_mapping、GR_Queue旧task) ②答用户网站流程+合并问题。
+- **接续锚点**：看门狗完整闭环已落地；Supabase残留已清(tasks/events均剩12条verified)；剩答网站问题+Windows残留文件(可选)。
+- **当前焦点**：worker假死看门狗闭环 + 残留清理均完成，剩答用户网站流程/合并问题。
+- **下一步**：①答用户网站问题(网址/登录/流程/合并时间) ②Windows GR_Queue NeedsReview/Failed 4个孤儿task文件(要清需扩delete通道，不影响运行，待用户定)。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
-- [机器铁证] 零救火已确认：用户未开IRS窗口、未手动干预，PO+GRN全自动闭环，缺口1修复(硬件Alt+F4)验证通过。
-- [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟跑watchdog-worker.ps1)schtasks显示Ready；worker心跳文件持续刷新(ts每轮更新,pid19800)；bridge升级v3.8(加watchdog action+SHA e7267eb6)。
+- [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟跑watchdog-worker.ps1)schtasks显示Ready；worker心跳文件持续刷新；bridge升级v3.8。
+- [机器铁证] Supabase残留已清：tj_gr_tasks非终态2条(ready+needs_review PO26000797)+tj_gr_receipt_events非终态4条(waiting_mapping/released/submitted/needs_review)已删，清理后tasks/events均剩12条verified，PO header未动。
 - [待核实] 卡点根因=worker假死(pid24072不动重启24708恢复)，代码无死循环无超时缺失，疑长时间空转偶发，待看门狗兜底观察。
-- [待核实] 看门狗已完整闭环(代码部署+计划任务+心跳刷新三件齐)，自动重启靠心跳超3分钟触发，需观察几天确认假死能被自动拉起。
+- [待核实] 看门狗已完整闭环(部署+计划任务+心跳刷新三件齐)，自动重启靠心跳超3分钟触发，需观察几天确认假死能被自动拉起。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
-- **对外简报**：看门狗已装好并开始每2分钟自检，worker卡死会自动重启；剩清理旧残留和答网站问题。
+- **对外简报**：看门狗已装好开始每2分钟自检，worker卡死会自动重启；测试残留已清干净；剩答网站问题和几个不影响运行的旧文件。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
