@@ -3,14 +3,15 @@
 > 最后归档: 2026-11-28 10:15 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：真机验证前先关桌面残留 GOODS RECEIVED NOTE 预览窗（w-6099300，PreviewForm）→ 再连续 3 张模拟订单验证一次过。
-- **当前焦点**：护栏三缺口全部改代码+部署完毕——缺口1/2 body 已部署 V2 Designer（129/492/191/581 核对通过）；缺口3 worker skip_safe 代码已 deploy（manifest v12、verify 18/18、worker 重启 pid 14600 running）。
-- **下一步**：① 关残留 GOODS RECEIVED NOTE 预览窗 → ② 真机连续 3 张模拟订单验证一次过（entry 明确失败自动跳过 + 关打印预览 + 每张复位）。
-- [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、worker pid 14600 running、deploy_ok=true、backup 20261128T183207。
-- [待核实] 缺口3 skip_safe 真机生效（entry 明确失败自动跳过）待连续 3 张验证确认。
+- **接续锚点**：worker 卡 waiting_capability 未领 3 张 PO——先定位缺哪个能力闸（优先查 po_readback SQL 回查通道，br.sql post_readback_po 返回 inner=null 可疑），修好再跑 3 张。
+- **当前焦点**：护栏三缺口改代码+部署完毕；3 张测试单已建（PO-000039/40/41）+已派单到 Windows PO_Worker_Queue\Pending，但 worker 静默未领（processItem 能力闸 waiting_capability，PO 心跳 po_enter/po_commit/po_ipc_expiry 均 true、push_intent delivered、outbox dispatched）。
+- **下一步**：① 定位缺的能力（读 PO ledger 或逐个测 padPo/po_ack/po_mapping_ack/po_readback isReady）→ ② 修好 → ③ 跑 3 张拿 3 GRN。
+- [机器铁证] 3 张已建+派单：PO-000039/40/41 → 收货单 GR-20261128-393fb6bc/46def8a3/473c2aa5（均 waiting_mapping）；push_intent delivered、outbox dispatched、预览窗已关。
+- [待核实] 缺口3 skip_safe 真机生效待 3 张跑通验证。
+- [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、worker pid 14600 running、backup 20261128T183207。
 - [机器铁证] 全部 5 张闭环：PO 34→799/35→800/36→802/37→801/38→803；GRN 34→GN26007131/35→142/36→141/37→140/38→143。
-- **已排除/勿重试**：勿重跑账本重置脚本（38 已 verified）；5 张已收勿重收；agent-desktop 对 IRS 字段 click/type POLICY_DENIED；勿 double-click V3 row；PO-000033/34 历史终态勿动；勿碰 V3 Designer（w-11471606）；残留 GOODS RECEIVED NOTE 预览窗（w-6099300）真机验证前先关。
-- **对外简报**：你要的「点一次跑到底」三块代码都改好并全部部署进电脑了。下一步真机连跑 3 张验证，跑之前先把桌面上那个没关的预览窗口关掉。
+- **已排除/勿重试**：勿重跑账本重置脚本（38 已 verified）；5 张已收勿重收；勿重跑建单脚本（3 张已建）；agent-desktop 对 IRS 字段 click/type POLICY_DENIED；勿 double-click V3 row；PO-000033/34 历史终态勿动；勿碰 V3 Designer（w-11471606）；worker deploy 的 .env 保护机制勿强行覆盖 .env。
+- **对外简报**：三块代码都改好并部署进电脑了，3 张测试单也建好投进电脑。但 worker 一直没领取去录入，卡在一个能力自检闸上，我正在定位是哪个闸没开。定位修好就能连跑 3 张拿单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -30,6 +31,7 @@
 ## 3 未归档缓冲池
 
 - [PROGRESS] 缺口3 worker deploy 完成：推 3 文件（po-worker-core/worker-core/worker-runtime）→ manifest 换哈希（.env 基线 45e4cd31、version 11→12）→ verify 18/18 → deploy_ok → restart pid 14600 running。
+- [PROGRESS] 3 张测试单已建+派单（create-test-order.mjs ×3 + tj-po-dispatch.mjs --once）：PO-000039/40/41 + 收货单 waiting_mapping；预览窗已关（子代理 focus-window+alt+f4）。但 worker 未领 PO——processItem 能力闸 waiting_capability，疑 po_readback（br.sql post_readback_po 返回 inner=null）或 po_ack/po_mapping_ack/po_pad 未就绪，诊断中。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
