@@ -124,8 +124,6 @@ export interface PoSaveInput {
   supplier_name: string
   notes: string | null
   created_by: string
-  /** 采购业务日期 yyyy-MM-dd（线上 po_save 对普通单/合并单均必填，不默认当天） */
-  website_po_date: string
   lines: PoSaveLineInput[]
 }
 

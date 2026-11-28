@@ -180,7 +180,6 @@ export async function createPo(
   supplier: Supplier,
   lines: PoLineInput[],
   createdBy: string,
-  websitePoDate: string,
   notes: string | null = null,
   requestId: string = crypto.randomUUID()
 ): Promise<PoHeader> {
@@ -192,7 +191,6 @@ export async function createPo(
       supplier_name: supplier.name,
       notes: notes ?? null,
       created_by: createdBy,
-      website_po_date: websitePoDate,
       lines: poSaveLines(lines),
     })
     return poHeaderFromRpc(res, null)
@@ -233,7 +231,6 @@ export async function updatePo(
   id: string,
   supplier: Supplier,
   lines: PoLineInput[],
-  websitePoDate: string,
   notes: string | null = null,
   requestId: string = crypto.randomUUID(),
   createdBy: string | null = null
@@ -245,7 +242,6 @@ export async function updatePo(
       supplier_code: supplier.code,
       supplier_name: supplier.name,
       notes: notes ?? null,
-      website_po_date: websitePoDate,
       // 服务端更新时保留原表头 created_by；这里传当前开单人只作为要求字段占位
       created_by: createdBy ?? '',
       lines: poSaveLines(lines),

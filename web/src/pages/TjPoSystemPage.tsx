@@ -42,15 +42,6 @@ function nextKey(): string {
   return `k${Date.now()}_${uid}`
 }
 
-/** 本地时区的今天（yyyy-MM-dd），作为普通采购单「采购日期」默认值（用户可改，不强制） */
-function todayLocal(): string {
-  const d = new Date()
-  const yyyy = d.getFullYear()
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
-}
-
 function fmtDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
@@ -598,8 +589,6 @@ function PoEditor({
   const [frozen, setFrozen] = useState(false)
   const [poStatus, setPoStatus] = useState('')
   const [poType, setPoType] = useState('standard')
-  // 普通采购单也需采购业务日期（线上 po_save 必填）；新建默认今天、编辑读回已存日期
-  const [websitePoDate, setWebsitePoDate] = useState(todayLocal())
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   // po_save 幂等键：同一编辑会话重试不会重复建单
@@ -634,7 +623,6 @@ function PoEditor({
         setFrozen(!!po.frozen)
         setPoStatus(po.status)
         setPoType(po.po_type || 'standard')
-        setWebsitePoDate(po.website_po_date ?? todayLocal())
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
@@ -756,13 +744,13 @@ function PoEditor({
     setError('')
     try {
       if (savedPoId) {
-        const po = await updatePo(savedPoId, supplier!, parsed, websitePoDate, notes, poRequestId.current, createdBy)
+        const po = await updatePo(savedPoId, supplier!, parsed, notes, poRequestId.current, createdBy)
         setSavedPoId(po.id)
         setPoStatus(po.status)
         setFrozen(!!po.frozen)
         return po
       }
-      const po = await createPo(supplier!, parsed, by ?? createdBy ?? '', websitePoDate, notes, poRequestId.current)
+      const po = await createPo(supplier!, parsed, by ?? createdBy ?? '', notes, poRequestId.current)
       setSavedPoId(po.id)
       setPoStatus(po.status)
       return po
@@ -889,18 +877,6 @@ function PoEditor({
               }
             }}
           />
-        </section>
-
-        {/* 采购日期 */}
-        <section className="mb-5">
-          <label className="mb-1.5 block text-sm font-medium text-slate-600">采购日期</label>
-          <input
-            type="date"
-            value={websitePoDate}
-            onChange={(e) => setWebsitePoDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-          />
-          <p className="mt-1 text-xs text-slate-500">这张采购单的开单日期（默认今天，可按需修改）</p>
         </section>
 
         {/* 商品行 */}
