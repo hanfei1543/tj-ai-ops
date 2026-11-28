@@ -243,6 +243,27 @@ function Do-Rollback {
   return $r
 }
 
+# ---- cleanup: delete orphan task files in terminal dirs (NeedsReview/Failed) only ----
+# 只清终态目录里的 task-*.json 孤儿（Supabase 侧任务已删的残留）；不碰 Pending/Processing/Done。
+function Do-Cleanup {
+  $r = @{ action='cleanup'; ts=(Ts); deleted=@(); skipped=@() }
+  foreach ($sub in 'NeedsReview','Failed') {
+    $dir = Join-Path $queueRoot $sub
+    if (-not (Test-Path -LiteralPath $dir)) { continue }
+    $files = Get-ChildItem -LiteralPath $dir -File -Filter 'task-*.json' -ErrorAction SilentlyContinue
+    foreach ($f in $files) {
+      Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
+      if (-not (Test-Path -LiteralPath $f.FullName)) {
+        $r.deleted += ($sub + '\' + $f.Name)
+      } else {
+        $r.skipped += ($sub + '\' + $f.Name)
+      }
+    }
+  }
+  $r.ok = $true
+  return $r
+}
+
 # ---- dispatch ----
 $out = $null
 switch ($Action.ToLower()) {
@@ -256,6 +277,7 @@ switch ($Action.ToLower()) {
   'autostart'{ $out = Do-Autostart }
   'watchdog' { $out = Do-Watchdog }
   'rollback' { $out = Do-Rollback }
-  default    { $out = @{ action=$Action; ok=$false; error="unknown action (verify|deploy|start|stop|restart|status|logs|autostart|watchdog|rollback)" } }
+  'cleanup'  { $out = Do-Cleanup }
+  default    { $out = @{ action=$Action; ok=$false; error="unknown action (verify|deploy|start|stop|restart|status|logs|autostart|watchdog|rollback|cleanup)" } }
 }
 $out | ConvertTo-Json -Depth 6

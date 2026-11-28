@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-28 19:13 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：收货页去UUID/术语已完成(后端加po_numbers/sources.po_number字段+前端ReceiptList/DetailPage显示PO编号、去英文术语)；剩③Windows残留4孤儿task文件扩delete通道清掉。
-- **当前焦点**：改网站 UI 让小白看懂——①修website_po_date(已done) ②收货页去UUID/术语(已done) ③清Windows残留(进行中)。
-- **下一步**：Windows GR_Queue NeedsReview/Failed 4孤儿task文件扩delete通道清掉(用户已授权"清理干净")。
+- **接续锚点**：三件事全done——①website_po_date已修 ②收货页去UUID/术语已改 ③Windows 4孤儿task文件已删(bridge v3.9加cleanup action)。
+- **当前焦点**：改网站 UI 让小白看懂——三件事全部完成，等用户验收预览站。
+- **下一步**：无待办（等用户在预览站试看，确认文案/日期/保存是否满意；如需部署生产再另行授权）。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
 - [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟)schtasks Ready；bridge升级v3.8(加watchdog action)；worker_ctl autostart确认 TJ-Worker-Autostart Ready(start-worker-hidden.vbs 隐藏启动)。
@@ -15,8 +15,9 @@
 - [待核实] 收货页乱字源已定位ReceiptDetail/ListPage.tsx渲UUID/英文字段；website_po_date校验在combine_create第3257行，疑普通单误走此校验待查保存路径。
 - [待核实] website_po_date根因已定：线上po_save(tj_gr_po_save)对普通单也必填website_po_date(报错"不推断时间戳")，前端createPo/updatePo未传；已加采购日期输入框(默认今天)并传参修复。
 - [机器铁证] 收货页去UUID/术语已落地：后端tj_gr_event_summary_json加po_numbers、tj_gr_event_json的sources加po_number(已应用并读回验证，样本event返回po_numbers=['PO-000044'])；前端ReceiptList/DetailPage改用po_numbers显示、去英文术语(Invoice/Delivery/Item/UOM/IRS→中文)，GrAuthGate角色改中文。
+- [机器铁证] Windows 4孤儿task文件已删：bridge升级v3.9(加worker_ctl cleanup action，WORKER_CTL_SHA256 44ea25b6)，tj-worker-ctl.ps1加Do-Cleanup(只清NeedsReview/Failed终态目录task-*.json)，cleanup执行删除4文件(skipped 0)，读回NeedsReview/Failed均空。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
-- **对外简报**：看门狗已装好自动重启+测试残留已清；现在改网站收货页面，把一堆看不懂的乱码术语换成中文，让小白能看懂。
+- **对外简报**：网站三件事都改好了——采购单保存不再报错、收货页乱码术语换成中文、Windows残留垃圾已清。你在预览站试看，有不顺眼的再告诉我。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
