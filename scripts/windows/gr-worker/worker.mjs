@@ -16,7 +16,7 @@
 //   * PAD 未就绪（pad.isReady()=false）→ 不 claim，留 Pending，账本记 waiting_pad。
 //   * 实际 Save 前回报 save_attempted；保存超时/结果不明 → needs_review，绝不重试。
 //   * 不触发真实 IRS Save/Post（那是 PAD 适配器接入并授权后的职责）。
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
@@ -252,9 +252,16 @@ async function main() {
   }
   // 常驻轮询
   const POLL_MS = Number(env.TJ_GR_POLL_MS || 5000)
+  // 看门狗心跳：每轮 runOnce 后写时间戳，供 watchdog-worker.ps1 监控进程是否假死。
+  // 路径固定指向 worker logs 目录（可经 bridge 读白名单 C:\TJ_STAGE29 读取核对）。
+  const heartbeatFile = path.join(HERE, '..', '..', '..', 'logs', 'worker.heartbeat.json')
+  const writeHeartbeat = () => {
+    try { writeFileSync(heartbeatFile, JSON.stringify({ ts: new Date().toISOString(), pid: process.pid }) + '\n') } catch {}
+  }
   for (;;) {
     try {
       const summary = await runtime.runOnce()
+      writeHeartbeat()
       if (summary.gr?.stopped || summary.po?.stopped) {
         throw new WorkerError('WORKER_HALTED', 'IRS 桌面已持久暂停，停止常驻进程，须先核对真实单据与界面')
       }

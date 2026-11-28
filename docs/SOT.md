@@ -3,15 +3,15 @@
 > 最后归档: 2026-11-28 13:46 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：3PO+3GRN完整闭环零救火验证通过：PO-000042/043/044→PO26000809/810/811→GN26007148/149/147，全程无人工救火。
-- **当前焦点**：连续闭环零救火验证完成——PO+GR收货两段全自动闭环。
-- **下一步**：收尾归档（记录卡点根因=worker进程卡死重启恢复、缺口1修复验证通过、3PO+3GRN零救火闭环）。
+- **接续锚点**：看门狗修复半成品——worker.mjs已加心跳+watchdog-worker.ps1已写(均本地)，待部署Windows+建计划任务+重启worker。
+- **当前焦点**：worker假死看门狗修复(心跳+自动重启)——代码已改本地，未部署。
+- **下一步**：①部署worker.mjs→重启worker→部署watchdog-worker.ps1→建计划任务(每2分钟) ②清理残留(PO26000797 ready、PO-000033 receipt、GR_Queue旧task) ③答用户网站流程+合并问题。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
 - [机器铁证] 零救火已确认：用户未开IRS窗口、未手动干预，PO+GRN全自动闭环，缺口1修复(硬件Alt+F4)验证通过。
-- [待核实] 卡点根因=worker进程卡死(pid24072不动，重启24708后恢复处理)，需后续观察worker稳定性。
+- [待核实] 卡点根因=worker假死(pid24072不动重启24708恢复)，代码无死循环无超时缺失，疑长时间空转偶发，待看门狗兜底观察。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
-- **对外简报**：3张PO和3张GRN全部自动闭环拿到单号，零救火；之前卡住是worker进程卡死重启就恢复；缺口1修复验证通过。
+- **对外简报**：3PO+3GRN零救火闭环，缺口1修复验证通过；worker卡死=假死，正在加看门狗自动重启(代码改好待部署)。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -30,7 +30,8 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 看门狗半成品：worker.mjs加心跳(writeFileSync+writeHeartbeat每轮runOnce写logs/worker.heartbeat.json)、watchdog-worker.ps1已写(scripts/windows/)，均未部署Windows、未建计划任务、未重启worker。
+- [PROGRESS] 清理残留未做：PO26000797(ready)、PO-000033 receipt(waiting_mapping)、GR_Queue旧task(NeedsReview/Failed)，用户已授权"还没save gr的都可以清掉"。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
