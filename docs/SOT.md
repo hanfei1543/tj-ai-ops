@@ -3,17 +3,17 @@
 > 最后归档: 2026-11-28 15:55 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：看门狗代码已部署Windows——worker.mjs心跳+watchdog.ps1已上线，worker重启(pid19800)心跳持续刷新；剩建计划任务+清理残留+答网站。
-- **当前焦点**：worker假死看门狗——代码已部署+重启验证通过，剩建计划任务(每2分钟触发)与收尾。
-- **下一步**：①建计划任务(每2分钟跑watchdog-worker.ps1，需扩展受控通道) ②清理残留(PO26000797 ready/needs_review、PO-000033 receipt waiting_mapping、GR_Queue旧task) ③答用户网站流程+合并问题。
+- **接续锚点**：看门狗完整闭环已落地——计划任务TJ-Worker-Watchdog已建(每2分钟)，worker心跳刷新正常；剩清理残留+答网站。
+- **当前焦点**：worker假死看门狗已完整闭环(代码部署+重启验证+计划任务三件齐)，进入收尾。
+- **下一步**：①清理残留(PO26000797 ready/needs_review、PO-000033 receipt waiting_mapping、GR_Queue旧task) ②答用户网站流程+合并问题。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
 - [机器铁证] 零救火已确认：用户未开IRS窗口、未手动干预，PO+GRN全自动闭环，缺口1修复(硬件Alt+F4)验证通过。
-- [机器铁证] 看门狗代码已部署Windows：worker.mjs心跳版manifest v13 verify 18/18，worker重启pid19800，心跳文件持续刷新(ts每轮更新)；watchdog-worker.ps1已部署C:\TJ_STAGE29\worker\。
+- [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟跑watchdog-worker.ps1)schtasks显示Ready；worker心跳文件持续刷新(ts每轮更新,pid19800)；bridge升级v3.8(加watchdog action+SHA e7267eb6)。
 - [待核实] 卡点根因=worker假死(pid24072不动重启24708恢复)，代码无死循环无超时缺失，疑长时间空转偶发，待看门狗兜底观察。
-- [待核实] 看门狗代码已部署Windows并重启验证通过(心跳持续刷新pid19800)，剩建计划任务每2分钟触发+清理残留+答网站。
+- [待核实] 看门狗已完整闭环(代码部署+计划任务+心跳刷新三件齐)，自动重启靠心跳超3分钟触发，需观察几天确认假死能被自动拉起。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
-- **对外简报**：3PO+3GRN零救火闭环；worker假死看门狗代码已部署并重启验证，剩建计划任务和收尾。
+- **对外简报**：看门狗已装好并开始每2分钟自检，worker卡死会自动重启；剩清理旧残留和答网站问题。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -32,7 +32,8 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 看门狗完整闭环：扩展受控通道(bridge升级v3.8加watchdog action+新SHA e7267eb6)，推送新tj-worker-ctl.ps1，建计划任务TJ-Worker-Watchdog(每2分钟跑watchdog-worker.ps1)，schtasks验证Ready+心跳刷新正常。
+- [PROGRESS] 剩余：清理残留(PO26000797 ready/needs_review、PO-000033 receipt waiting_mapping、GR_Queue旧task)+答用户网站流程/网址/登录/合并时间。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00

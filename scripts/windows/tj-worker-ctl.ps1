@@ -3,7 +3,7 @@
 # Pure ASCII on purpose (PowerShell 5.1 mis-parses non-ASCII UTF-8 without BOM).
 #
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tj-worker-ctl.ps1 -Action <action> [-Extra <arg>]
-# Actions: verify | deploy | start | stop | restart | status | logs | autostart | rollback
+# Actions: verify | deploy | start | stop | restart | status | logs | autostart | watchdog | rollback
 param(
   [Parameter(Mandatory=$true)][string]$Action,
   [string]$Extra = ''
@@ -210,6 +210,23 @@ function Do-Autostart {
   return $r
 }
 
+# ---- watchdog: register scheduled task to run watchdog-worker.ps1 every 2 minutes ----
+function Do-Watchdog {
+  $r = @{ action='watchdog'; ts=(Ts) }
+  $wd = Join-Path $workerRoot 'watchdog-worker.ps1'
+  if (-not (Test-Path -LiteralPath $wd)) {
+    $r.ok = $false
+    $r.error = 'watchdog-worker.ps1 missing in worker root'
+    return $r
+  }
+  $sch = schtasks /Create /TN 'TJ-Worker-Watchdog' /TR 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\TJ_STAGE29\worker\watchdog-worker.ps1' /SC MINUTE /MO 2 /F 2>&1
+  $r.schtasks = ($sch -join "`n")
+  $q = schtasks /Query /TN 'TJ-Worker-Watchdog' 2>&1
+  $r.task_query = ($q -join "`n")
+  $r.ok = ($null -ne ($q | Select-String -Pattern 'TJ-Worker-Watchdog' -Quiet))
+  return $r
+}
+
 # ---- rollback: restore latest backup over current worker files ----
 function Do-Rollback {
   $r = @{ action='rollback'; ts=(Ts) }
@@ -237,7 +254,8 @@ switch ($Action.ToLower()) {
   'status'   { $out = Do-Status }
   'logs'     { $out = Do-Logs }
   'autostart'{ $out = Do-Autostart }
+  'watchdog' { $out = Do-Watchdog }
   'rollback' { $out = Do-Rollback }
-  default    { $out = @{ action=$Action; ok=$false; error="unknown action (verify|deploy|start|stop|restart|status|logs|autostart|rollback)" } }
+  default    { $out = @{ action=$Action; ok=$false; error="unknown action (verify|deploy|start|stop|restart|status|logs|autostart|watchdog|rollback)" } }
 }
 $out | ConvertTo-Json -Depth 6
