@@ -347,8 +347,10 @@ test('页面不读不存在的服务端字段；IRS 编号来自 tasks 回报', 
     const src = read(rel)
     assert.equal(/\.needs_review\b/.test(src), false, `${rel} 不应读 needs_review`)
     assert.equal(/\.status_reason\b/.test(src), false, `${rel} 不应读 status_reason`)
-    assert.equal(/po_numbers/.test(src), false, `${rel} 不应读 po_numbers`)
   }
+  // po_numbers 是服务端真实返回字段（20261128 迁移加）；列表/详情页优先读它、退回短 po_ids 显示
+  assert.match(read('web/src/pages/ReceiptListPage.tsx'), /po_numbers/)
+  assert.match(read('web/src/pages/ReceiptDetailPage.tsx'), /po_numbers/)
   const detail = read('web/src/pages/ReceiptDetailPage.tsx')
   assert.match(detail, /review_required/)
   assert.match(detail, /t\.irs_po_no/)

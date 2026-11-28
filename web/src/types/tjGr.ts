@@ -63,6 +63,8 @@ export interface GrReceiptEvent {
   status: string
   revision: number
   po_ids?: string[]
+  /** 服务端返回的 PO 编号数组（如 PO-000044），与 po_ids 对应，仅展示用 */
+  po_numbers?: string[] | null
   supplier_code?: string | null
   supplier_name?: string | null
   invoice_no?: string | null

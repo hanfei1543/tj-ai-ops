@@ -9,9 +9,9 @@ import { IS_PREVIEW_SCHEMA } from '@/lib/supabaseClient'
 
 const ROLE_LABELS: Record<string, string> = {
   staff: '员工',
-  approver: '审批',
-  executor: '放行',
-  admin: '管理',
+  approver: '审批人',
+  executor: '电脑执行',
+  admin: '管理员',
 }
 
 /** 生产环境（public）：统一收货是预览功能，入口与页面一律硬禁用（旧界面不受影响） */

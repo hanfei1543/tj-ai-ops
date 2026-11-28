@@ -20,6 +20,17 @@ function fmt(iso?: string | null): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+function shortId(id: string): string {
+  return id.length > 8 ? `${id.slice(0, 8)}…` : id
+}
+
+/** 显示「来源采购单」：优先用 PO 编号（PO-000044），退回短 UUID（服务端未返回编号时） */
+function poNumbersLabel(poIds?: string[] | null, poNumbers?: string[] | null): string {
+  const nums = Array.isArray(poNumbers) ? poNumbers.filter(Boolean) : []
+  if (nums.length > 0) return nums.join(' + ')
+  return (poIds ?? []).map(shortId).join(' + ') || '—'
+}
+
 function warningText(w: unknown): string {
   if (typeof w === 'string') return w
   if (w && typeof w === 'object') {
@@ -103,7 +114,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
         review_note: reviewNote,
       })
       setEvent(ev)
-      setNotice(`已批准（${receiptStatusBadge(ev.status).label}）。任务发布不等于 IRS 成功。`)
+      setNotice(`已批准（${receiptStatusBadge(ev.status).label}）。发任务不等于进货系统已录入。`)
     } catch (e) {
       setError(e instanceof Error ? e.message : '批准失败（请刷新核对服务端状态）')
     } finally {
@@ -119,7 +130,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
     }
     if (!documentNumbersPresent(event)) {
       setError(
-        '放行前必须至少有一项 Invoice No. 或 Delivery Order No.（两者都空只能存草稿）：请先补充并重新提交',
+        '发任务前必须至少填一项发票号或送货单号（两项都空只能存草稿）：请先补充并重新提交',
       )
       return
     }
@@ -132,12 +143,12 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
       setTasks(res.tasks.length > 0 ? res.tasks : (res.event.tasks ?? []))
       setMissingMappings(res.missing_mappings.length > 0 ? res.missing_mappings : (res.event.missing_mappings ?? []))
       if (res.missing_mappings.length > 0) {
-        setNotice('等待映射（waiting_mapping）：这些来源 PO 还没有已验证的 IRS PO 编号，登记映射后才能放行。')
+        setNotice('需要登记进货系统采购单号：这些采购单还没有对应的进货系统编号，登记后才能发任务。')
       } else {
-        setNotice('已放行：本机任务已准备（未推送 IRS）。执行结果以本机回报为准。')
+        setNotice('已发任务：电脑任务已准备（未推送到进货系统）。执行结果以电脑回报为准。')
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '放行失败（不要重复提交）')
+      setError(e instanceof Error ? e.message : '发任务失败（不要重复提交）')
     } finally {
       setBusy('')
     }
@@ -151,7 +162,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
     const draft = mappingDrafts[poHeaderId] ?? EMPTY_MAPPING
     // 编号原样保存：trim 只用来判空，不改写号码
     if (!draft.irsPoNo.trim()) {
-      setError('请填写 IRS PO No.（编号原样保存，不按数字格式猜）')
+      setError('请填写进货系统采购单号（编号原样保存，不按数字格式猜）')
       return
     }
     let evidence: ReturnType<typeof buildMappingEvidence>
@@ -175,7 +186,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
         irs_po_no: draft.irsPoNo,
         evidence,
       })
-      setNotice('IRS PO 映射已登记（含可核查证据）。请重新点「放行」生成任务。')
+      setNotice('进货系统采购单号已登记（含可核查证据）。请重新点「发任务给电脑」生成任务。')
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : '映射登记失败')
@@ -227,9 +238,9 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
           <Link to="/tj-po-system/receipts" className="text-xs text-slate-500 hover:underline">
             ← 返回收货列表
           </Link>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">收货事件详情</h1>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">收货详情</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span className="font-mono text-[11px]" title={event.id}>{event.id}</span>
+            <span className="font-mono text-[11px]">{event.event_no || shortId(event.id)}</span>
             <span className={`rounded-full px-2 py-0.5 font-medium ${badge.cls}`}>{badge.label}</span>
             <span className="rounded bg-slate-100 px-2 py-0.5">v{event.revision ?? 0}</span>
             {event.review_required && (
@@ -308,22 +319,22 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
 
       <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
         <dl className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-3">
-          <Field label="来源采购单">{(event.po_ids ?? []).join(' + ') || '—'}</Field>
+          <Field label="采购单号">{poNumbersLabel(event.po_ids, event.po_numbers)}</Field>
           <Field label="供应商">{event.supplier_name ? `${event.supplier_code ?? ''} ${event.supplier_name}` : '—'}</Field>
           <Field label="收货日期">{event.receive_date ?? '—'}</Field>
-          <Field label="Invoice No.">{event.invoice_no || '—'}</Field>
-          <Field label="Delivery Order">{event.delivery_order_no || '—'}</Field>
+          <Field label="发票号">{event.invoice_no || '—'}</Field>
+          <Field label="送货单号">{event.delivery_order_no || '—'}</Field>
           <Field label="发票日期">{event.invoice_date || '—'}</Field>
-          <Field label="核对人（登录身份）">{event.checked_by || '—'}</Field>
+          <Field label="登记人">{event.checked_by || '—'}</Field>
           <Field label="审批人">{event.approved_by || '—'}</Field>
           <Field label="批准时间">{fmt(event.approved_at)}</Field>
-          <Field label="放行时间">{fmt(event.released_at)}</Field>
-          <Field label="异常数">{typeof event.exception_count === 'number' ? event.exception_count : (event.exceptions?.length ?? 0)}</Field>
+          <Field label="发任务时间">{fmt(event.released_at)}</Field>
+          <Field label="异常项数">{typeof event.exception_count === 'number' ? event.exception_count : (event.exceptions?.length ?? 0)}</Field>
           <Field label="备注">{event.note || '—'}</Field>
         </dl>
         <p className="mt-2 text-[11px] text-slate-400">
-          放行条件：Invoice No. 与 Delivery Order No. 至少一项（号码原样保存）；两者都空只能存草稿。
-          IRS 实际编号以本机任务回报为准，不读表头旧值。
+          发任务前提：发票号与送货单号至少填一项（号码原样保存）；两项都空只能存草稿。
+          进货系统里的实际单号以电脑回报为准。
         </p>
       </section>
 
@@ -334,13 +345,13 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
             <thead className="bg-slate-50 text-slate-500">
               <tr>
                 <th className="px-3 py-2 text-left">#</th>
-                <th className="px-3 py-2 text-left">Item</th>
+                <th className="px-3 py-2 text-left">商品编号</th>
                 <th className="px-3 py-2 text-left">描述</th>
-                <th className="px-3 py-2 text-left">UOM</th>
+                <th className="px-3 py-2 text-left">单位</th>
                 <th className="px-3 py-2 text-right">订购</th>
                 <th className="px-3 py-2 text-right">实收</th>
                 <th className="px-3 py-2 text-right">单价</th>
-                <th className="px-3 py-2 text-left">来源分配（原始 PO / 行 / 数量）</th>
+                <th className="px-3 py-2 text-left">来源（采购单 / 数量）</th>
                 <th className="px-3 py-2 text-left">备注</th>
               </tr>
             </thead>
@@ -358,8 +369,8 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                     {((l.sources ?? l.source_allocations ?? []).length === 0)
                       ? '（无来源，额外行）'
                       : (l.sources ?? l.source_allocations ?? []).map((a) => (
-                          <div key={`${a.po_header_id}:${a.po_line_id}`} className="font-mono text-[10px]">
-                            {a.po_header_id.slice(0, 8)}… / {a.po_line_id.slice(0, 8)}… × {a.accepted_qty}
+                          <div key={`${a.po_header_id}:${a.po_line_id}`} className="text-[10px]">
+                            {a.po_number || shortId(a.po_header_id)} × {a.accepted_qty}
                           </div>
                         ))}
                   </td>
@@ -393,9 +404,8 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                 <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
                   <span className="font-mono text-[10px] text-slate-500">{t.id.slice(0, 8)}…</span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{tb.label}</span>
-                  <span className="text-slate-400">原始状态：{t.status || '空'}</span>
-                  {t.irs_po_no && <span className="text-slate-600">IRS PO No.：{t.irs_po_no}</span>}
-                  {t.irs_grn_no && <span className="text-slate-600">IRS GRN No.：{t.irs_grn_no}</span>}
+                  {t.irs_po_no && <span className="text-slate-600">进货系统采购单号：{t.irs_po_no}</span>}
+                  {t.irs_grn_no && <span className="text-slate-600">进货系统收货单号：{t.irs_grn_no}</span>}
                   {t.last_error ? <span className="text-red-600">{t.last_error}</span> : null}
                 </li>
               )
@@ -404,7 +414,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
         )}
         {reportedTasks.length > 0 && (
           <p className="mt-2 text-[11px] text-slate-400">
-            IRS 编号来自任务回报（tasks[].irs_po_no / irs_grn_no），不是表头历史字段；仍需人工核对是否真正过账。
+            进货系统单号来自电脑回报（tasks[].irs_po_no / irs_grn_no），仍需人工核对是否真正过账。
           </p>
         )}
       </section>
@@ -412,7 +422,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
       {canApproveNow && (
         <section className="mb-4 rounded-2xl border border-emerald-200 bg-white p-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <ShieldCheck className="h-4 w-4 text-emerald-600" /> 审批（审批角色）
+            <ShieldCheck className="h-4 w-4 text-emerald-600" /> 审批
           </h2>
           <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
             <input
@@ -444,22 +454,22 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
 
       {canReleaseNow && (
         <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-slate-700">放行（审批角色）</h2>
-          <p className="mt-1 text-xs text-slate-500">放行只生成本机任务；IRS 过账仍需本机回报，界面不会标成 IRS 成功。</p>
+          <h2 className="text-sm font-semibold text-slate-700">发任务给电脑</h2>
+          <p className="mt-1 text-xs text-slate-500">发任务只让电脑去进货系统录入；是否成功以电脑回报为准，界面不会标成成功。</p>
           <button
             type="button"
             onClick={() => void handleRelease()}
             disabled={busy !== ''}
             className="mt-3 inline-flex items-center gap-2 rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-50"
           >
-            {busy === 'release' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} 放行并生成本机任务
+            {busy === 'release' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} 发任务给电脑
           </button>
         </section>
       )}
 
       {missingMappings.length > 0 && caps.canApprove && !redoLock && (
         <section className="mb-4 rounded-2xl border border-amber-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-slate-700">待登记 IRS PO 映射（{missingMappings.length}）</h2>
+          <h2 className="text-sm font-semibold text-slate-700">待登记进货系统采购单号（{missingMappings.length}）</h2>
           <p className="mt-1 text-xs text-slate-500">
             编号按原文保存，不按数字格式猜测。证据必须是可核查的：填写证据编号与核验方式，并明确确认已核对
             （只写「页面登记」+ 当前时间不算核验证据）。
@@ -473,7 +483,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                   <div className="font-mono text-xs text-slate-500" title={poId}>{poId.slice(0, 8)}…</div>
                   <div className="mt-2 grid gap-2 md:grid-cols-3">
                     <label className="block text-[11px] text-slate-500">
-                      IRS PO No.（原样）
+                      进货系统采购单号（原样）
                       <input
                         value={draft.irsPoNo}
                         onChange={(e) => patchMapping(poId, { irsPoNo: e.target.value })}
@@ -508,7 +518,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                         onChange={(e) => patchMapping(poId, { confirmed: e.target.checked })}
                         className="h-3.5 w-3.5 accent-emerald-600"
                       />
-                      我已核对 IRS 采购单编号与证据一致
+                      我已核对进货系统采购单号与证据一致
                     </label>
                     <button
                       type="button"
@@ -516,7 +526,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                       disabled={mappingBusy !== '' || !ready}
                       className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-50"
                     >
-                      {mappingBusy === poId ? '保存中…' : '登记映射'}
+                      {mappingBusy === poId ? '保存中…' : '登记单号'}
                     </button>
                   </div>
                 </div>

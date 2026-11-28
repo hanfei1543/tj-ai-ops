@@ -47,8 +47,8 @@ export default function ReceiptListPage({ identity, caps }: { identity: GrIdenti
         <div>
           <h1 className="text-2xl font-bold text-slate-900">收货记录</h1>
           <p className="text-sm text-slate-500">
-            收货事件（Receipt Event）。{caps.canApprove ? '你可以审批放行；' : ''}
-            员工日常只需填写数量、Invoice/DO、收货日期与差异备注。
+            这里列出每一次收货。{caps.canApprove ? '审批人可以批准并发任务；' : ''}
+            日常只需填写数量、发票号/送货单号、收货日期和差异备注。
           </p>
         </div>
         <button
@@ -107,14 +107,17 @@ export default function ReceiptListPage({ identity, caps }: { identity: GrIdenti
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">v{ev.revision ?? 0}</span>
                     </div>
                     <div className="mt-1 truncate text-sm text-slate-700">
-                      {(ev.po_ids ?? []).join(' + ') || '（无采购单编号）'}
+                      {(ev.po_numbers && ev.po_numbers.length > 0
+                        ? ev.po_numbers
+                        : (ev.po_ids ?? []).map(shortId)
+                      ).join(' + ') || '（无采购单编号）'}
                       {ev.supplier_name ? ` · ${ev.supplier_name}` : ''}
                     </div>
                     <div className="mt-0.5 text-xs text-slate-400">
                       收 {ev.receive_date ?? '—'}
-                      {ev.delivery_order_no ? ` · DO ${ev.delivery_order_no}` : ''}
-                      {ev.invoice_no ? ` · INV ${ev.invoice_no}` : ''}
-                      {ev.checked_by ? ` · 核对 ${ev.checked_by}` : ''}
+                      {ev.delivery_order_no ? ` · 送货单 ${ev.delivery_order_no}` : ''}
+                      {ev.invoice_no ? ` · 发票 ${ev.invoice_no}` : ''}
+                      {ev.checked_by ? ` · 登记 ${ev.checked_by}` : ''}
                       {ev.updated_at ? ` · ${fmt(ev.updated_at)}` : ''}
                       {` · 操作人 ${identity.displayName || identity.email}`}
                     </div>

@@ -18,6 +18,8 @@ export interface GrSourceAllocation {
   po_header_id: string
   po_line_id: string
   accepted_qty: string
+  /** 服务端返回的 PO 编号（po_id，如 PO-000044），仅展示用 */
+  po_number?: string | null
 }
 
 export interface GrFormLine {
