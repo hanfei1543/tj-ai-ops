@@ -839,3 +839,35 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/7661517c266ddbc44bea.json`
 - 原会话：`20261128_075233_e59cab`；数据库消息数：330；末条消息：117877。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 10:15 — CLI自动交接前归档
+
+- 缺口1/2 body 已部署到 V2 Designer：4 个 body（PO_COMMIT/PO_ENTRY/GRN_COMMIT/GRN_ENTRY）加关打印预览(alt+f4)+复位(Escape+Vendor Tab)，粘贴动作数核对 129/492/191/581、Save 落盘、重开 Errors 0。缺口3 worker deploy 被 .env 保护机制阻断：mf.json .env sha256 记录 cebb86d1 vs Windows 现状 45e4cd31，deploy aborted（防覆盖凭据）；未部署缺口3、未真机验证。
+- [机器铁证] git commit: e64c7a7 docs(sot): 缺口1/2 body 部署完成(129/492/191/581) + 缺口3 worker deploy 被 .env 保护机制阻断
+- [机器铁证] git commit: c75459e feat(pad): 缺口1/2 关打印预览(alt+f4)+复位(Escape+Vendor) body 改动
+- [机器铁证] git commit: 711a40d feat(worker): 缺口3 skip_safe——entry明确失败(EVIDENCE_MISSING/NOT_SUBMITTED)可跳过不锁死，结果不明仍halt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] git 未提交: ?? scratch/diag3.ps1
+- [机器铁证] 另有 158 个改动文件折叠
+- [待核实] **下一步**：① 处理 .env 不一致（更新 mf.json 的 .env sha256 → worker_ctl deploy 部署缺口3 skip_safe 代码）→ ② 关残留 GOODS RECEIVED NOTE 预览窗 → ③ 真机连续 3 张模拟订单验证一次过。 <!-- work-event:focus-20261128_090343_d0e4f0-0 -->
+- [待核实] **对外简报**：你要的「点一次跑到底」三块代码都改好了——失败自动跳过、关打印窗口、每张复位，改好的东西也贴进电脑了。剩最后一步：电脑上 worker 的部署被一个凭据文件的保护机制拦住（防误覆盖），处理掉就能真机连跑 3 张验证。 <!-- work-event:focus-20261128_090343_d0e4f0-1 -->
+
+## 2026-11-28 10:15 — CLI 自动交接留证
+
+<!-- cli-handover:116c3881f264f91d9a7d -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/116c3881f264f91d9a7d.json`
+- 原会话：`20261128_090343_d0e4f0`；数据库消息数：150；末条消息：118395。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

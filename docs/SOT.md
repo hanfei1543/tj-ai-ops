@@ -1,14 +1,16 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 09:03 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
+> 最后归档: 2026-11-28 10:15 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：worker deploy 处理 .env 不一致——mf.json（scratch/mf.json）的 .env sha256 记录为 cebb86d1，Windows 现状为 45e4cd31，deploy 被保护机制 abort（防覆盖凭据）。确认 Windows .env 为权威后更新 mf.json 再 worker_ctl deploy。
-- **当前焦点**：护栏改造进行中。缺口1/2 body 已部署到 V2 Designer（动作数 129/492/191/581 核对通过、Save 落盘、重开无 Errors）；缺口3 worker deploy 被 .env 保护机制阻断（.env hash 不一致，deploy aborted）。
-- **下一步**：① 处理 .env 不一致（更新 mf.json 的 .env sha256 → worker_ctl deploy 部署缺口3 skip_safe 代码）→ ② 关残留 GOODS RECEIVED NOTE 预览窗 → ③ 真机连续 3 张模拟订单验证一次过。
+- **接续锚点**：真机验证前先关桌面残留 GOODS RECEIVED NOTE 预览窗（w-6099300，PreviewForm）→ 再连续 3 张模拟订单验证一次过。
+- **当前焦点**：护栏三缺口全部改代码+部署完毕——缺口1/2 body 已部署 V2 Designer（129/492/191/581 核对通过）；缺口3 worker skip_safe 代码已 deploy（manifest v12、verify 18/18、worker 重启 pid 14600 running）。
+- **下一步**：① 关残留 GOODS RECEIVED NOTE 预览窗 → ② 真机连续 3 张模拟订单验证一次过（entry 明确失败自动跳过 + 关打印预览 + 每张复位）。
+- [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、worker pid 14600 running、deploy_ok=true、backup 20261128T183207。
+- [待核实] 缺口3 skip_safe 真机生效（entry 明确失败自动跳过）待连续 3 张验证确认。
 - [机器铁证] 全部 5 张闭环：PO 34→799/35→800/36→802/37→801/38→803；GRN 34→GN26007131/35→142/36→141/37→140/38→143。
-- **已排除/勿重试**：勿重跑账本重置脚本（38 已 verified）；5 张已收勿重收；agent-desktop 对 IRS 字段 click/type POLICY_DENIED；勿 double-click V3 row；PO-000033/34 历史终态勿动；勿碰 V3 Designer（w-11471606）；残留 GOODS RECEIVED NOTE 预览窗（w-6099300）真机验证前先关；worker deploy 的 .env 不一致是保护机制，勿强行覆盖 .env 文件。
-- **对外简报**：你要的「点一次跑到底」三块代码都改好了——失败自动跳过、关打印窗口、每张复位，改好的东西也贴进电脑了。剩最后一步：电脑上 worker 的部署被一个凭据文件的保护机制拦住（防误覆盖），处理掉就能真机连跑 3 张验证。
+- **已排除/勿重试**：勿重跑账本重置脚本（38 已 verified）；5 张已收勿重收；agent-desktop 对 IRS 字段 click/type POLICY_DENIED；勿 double-click V3 row；PO-000033/34 历史终态勿动；勿碰 V3 Designer（w-11471606）；残留 GOODS RECEIVED NOTE 预览窗（w-6099300）真机验证前先关。
+- **对外简报**：你要的「点一次跑到底」三块代码都改好并全部部署进电脑了。下一步真机连跑 3 张验证，跑之前先把桌面上那个没关的预览窗口关掉。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +29,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 缺口1/2 body 已部署到 V2 Designer：4 个 body（PO_COMMIT/PO_ENTRY/GRN_COMMIT/GRN_ENTRY）加关打印预览(alt+f4)+复位(Escape+Vendor Tab)，粘贴动作数核对 129/492/191/581、Save 落盘、重开 Errors 0。缺口3 worker deploy 被 .env 保护机制阻断：mf.json .env sha256 记录 cebb86d1 vs Windows 现状 45e4cd31，deploy aborted（防覆盖凭据）；未部署缺口3、未真机验证。
+- [PROGRESS] 缺口3 worker deploy 完成：推 3 文件（po-worker-core/worker-core/worker-runtime）→ manifest 换哈希（.env 基线 45e4cd31、version 11→12）→ verify 18/18 → deploy_ok → restart pid 14600 running。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -38,12 +40,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:7661517c266ddbc44bea -->
+<!-- cli-handover:116c3881f264f91d9a7d -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T09:03:43+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/7661517c266ddbc44bea.json`
-- 原会话：`20261128_075233_e59cab`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T10:15:27+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/116c3881f264f91d9a7d.json`
+- 原会话：`20261128_090343_d0e4f0`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
