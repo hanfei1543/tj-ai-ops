@@ -240,7 +240,9 @@ export function createUnifiedRuntime({
         const result = await grWorker.processTask(envelope)
         renameSync(path.join(grDirs.processing, f), path.join(grDirs[routeGr(result)], f))
         summary.processed.push({ task_id: taskId, ...result })
-        if (GR_UNSAFE_STATUSES.has(result?.status)) {
+        // GR 侧 needs_review 均为结果不明（skip_safe 不设 true），此处仅在
+        // 未来 GR 也出现「明确失败可跳过」时给 needs_review 留 skip_safe 逃生口。
+        if (GR_UNSAFE_STATUSES.has(result?.status) && !(result?.status === 'needs_review' && result.skip_safe === true)) {
           summary.stopped = true
           summary.stop_reason = result.reason ?? result.status
           break
@@ -276,9 +278,9 @@ export function createUnifiedRuntime({
         const result = await poWorker.processItem(item)
         renameSync(path.join(poDirs.processing, f), path.join(poDirs[routePo(result)], f))
         summary.processed.push({ po_id: item.po_id, ...result })
-        // 任何 needs_review 都可能意味着 IRS 界面留下草稿或保存结果不明：
-        // 本轮立即停止，后续文件保持 Pending，交给人工核对后重新开一轮。
-        if (result?.status === 'needs_review') {
+        // needs_review 分两类：明确失败（skip_safe=true，entry 阶段 draft 空、未留草稿）
+        // 本轮可安全跳过继续下一张；其余结果不明（可能已留草稿/已保存）→ 本轮立即停止。
+        if (result?.status === 'needs_review' && result.skip_safe !== true) {
           summary.stopped = true
           summary.stop_reason = result.reason ?? result.status
           break

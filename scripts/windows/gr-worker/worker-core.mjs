@@ -377,7 +377,11 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     }
   }
 
-  /** best-effort 回报 needs_review（网络可能已断，忽略失败；DB 终态由 claim 时 GR_TASK_STALE_REVIEW 兜底） */
+  /**
+   * best-effort 回报 needs_review（网络可能已断，忽略失败；DB 终态由 claim 时 GR_TASK_STALE_REVIEW 兜底）。
+   * 注意：GR 侧 needs_review 均为「结果不明」（已越过 save_intent/commit 不可返回点，可能已过账），
+   * 故一律不设 skip_safe（默认 false → runtime 照旧 halt），与 PO 侧「entry draft 空可跳过」不同。
+   */
   async function reportNeedsReview(item, error) {
     try {
       await rpc.result(resultPayload(item, 'needs_review', `cb-review-${item.task_id}`, { bridge_ok: false }, error || 'worker 转入人工核对'))

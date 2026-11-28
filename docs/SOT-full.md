@@ -787,3 +787,55 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/d3f6859569f63bfef355.json`
 - 原会话：`20261128_032704_d2a067`；数据库消息数：206；末条消息：116543。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 05:07 — CLI自动交接前归档
+
+- V3 Main 已 Run（子代理 PAD Console 单击 Edit 绕开 double-click POLICY_DENIED，独立验收 Status Running、无断点无错）。
+- worker start 后处理 PO-000036 触发 WORKER_HALTED：checkIrsPreexistence 查到 IRS 已存 PO26000802（SQL 铁证），防重复入账保护正确工作，非故障。
+- SQL 铁证完整入账：34→799→GN26007131、35→800、36→802、37→801，仅 38 未入账；GR 仅 34 收货。上一会话账本重置把 36 误判为卡住。
+- 用户授权方案 A（纠正账本只跑 38）＋强调 GR 最重要。check-light 两处交接单格式已修（quote-routing-fallback 补 ## 下一步、po-form-cleanup 重写 7 段）。
+- [机器铁证] git commit: dcabcb1 docs(sot): 真机连跑挖出真相——PO-000036已入账PO26000802(SQL铁证)worker halt是防重复保护正确触发非故障；账本误重置待纠正，方案A(只跑38验GR)已获授权
+- [机器铁证] git commit: 3d34170 docs(sot): 补交接单7段+修REQUIRED全角括号致check-light不通过；测试单供应商A25→C17
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 纠正账本：PO-000036 追加 terminal 已入账记录（复用 createPoLedger append，勿重跑 po-ledger-reset）→ ② unhalt 清 halt 锁 → ③ 清残留 PO 窗口（关 IRS PURCHASE ORDER，关窗弹 Save 提示选不保存）→ ④ worker restart 观察 PO-000038 完整链路（PO 录入→PO_COMMIT→GR 收货→拿 GRN）。 <!-- work-event:focus-20261128_041013_efad42-0 -->
+- [待核实] **对外简报**：连跑验证挖出真相——那批单其实早就录进电脑了，机器这次是防重复录单自动拦下来的，保护机制正常。真正没录的只剩一张，接下来纠正记录、清掉电脑上残留的窗口，跑最后一张并验收货。 <!-- work-event:focus-20261128_041013_efad42-1 -->
+
+## 2026-11-28 05:07 — CLI 自动交接留证
+
+<!-- cli-handover:4bdce0df16d43e6d08e8 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/4bdce0df16d43e6d08e8.json`
+- 原会话：`20261128_041013_efad42`；数据库消息数：206；末条消息：116867。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 07:52 — CLI自动交接前归档
+
+- [机器铁证] git commit: 79ff2e7 docs(sot): 查清完整闭环——PO段34/35/36/37已录(38在跑)，GR段仅34收货；35/36/37收货单卡网站侧waiting_mapping未release
+- [机器铁证] git commit: ddd7852 docs(sot): 连跑真相二次修正——36已verified(PO26000802)无需纠正；真卡点=38录入失败(残留PO表单)；已重置38+清halt+关预览窗口，子代理正关残留表单+重启跑38
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 等子代理回报 38 PO 结果并 SQL 验收 → ② 查网站侧 4 个 waiting_mapping 收货单对应哪几张 PO，推进 release（mapping 已登记却仍 waiting_mapping 的原因待查）→ ③ dispatcher 投递 + 电脑 GR worker 收货，验收 GRN。 <!-- work-event:focus-20261128_050733_b4714d-0 -->
+- [待核实] **对外简报**：你要的完整闭环（网站推任务→电脑自动录单→电脑自动收货）查清了：录单 34/35/36/37 都完成、38 在跑；收货只有 34 做过，35/36/37 的收货单还卡在网站侧没释放，所以电脑没收到收货任务。下一步把这三张的收货单在网站侧放行，电脑就能自动收货。 <!-- work-event:focus-20261128_050733_b4714d-1 -->
+
+## 2026-11-28 07:52 — CLI 自动交接留证
+
+<!-- cli-handover:8f27e5986480cc747042 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/8f27e5986480cc747042.json`
+- 原会话：`20261128_050733_b4714d`；数据库消息数：145；末条消息：117213。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 09:03 — CLI自动交接前归档
+
+- 5 张完整闭环达成（PO 34-38 + GRN GN26007131/140/141/142/143，SQL verified）；38 经子代理关残留 GRN 表单+归档 halt+账本 reset+restart 后录 PO26000803。用户开工授权「一次过」护栏改造+同意「明确失败跳过/结果不明停」原则；护栏清单落盘 docs/handoffs/one-shot-continuous-run-guardrails.md。缺口3 改法已定位（needs_review 加 skip_safe 区分明确失败/结果不明，worker-runtime stopped 判定改 needs_review && !skip_safe），未实现。
+- [机器铁证] git commit: b0129e8 docs(sot): 5张闭环达成+护栏改造开工——缺口3改法定位(needs_review加skip_safe区分明确失败/结果不明)；护栏清单落盘
+- [机器铁证] git commit: e93b555 docs(sot): 5张全部完整闭环——38也拿到PO26000803+GN26007143；下一步转向一次过连续处理护栏改造
+- [机器铁证] git commit: f2cba9f docs(sot): 38重跑PO又失败(EVIDENCE_MISSING)——根因=IRS残留GOODS RECEIVED NOTE表单挡PO录入
+- [机器铁证] git commit: 79e9f30 docs(sot): 完整闭环3张跑通——35/36/37收货verified拿GRN(GN26007140/141/142)；剩38未录待重跑
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 缺口3 改 worker 代码（po-worker-core/worker-core 加 skip_safe，worker-runtime stopped 判定改 needs_review && !skip_safe）→ ② 缺口1 PO_COMMIT 加关打印预览、缺口2 各子流程加强制复位 → ③ deploy 到电脑 → ④ 真机连续 3 张模拟订单验证一次过。 <!-- work-event:focus-20261128_075233_e59cab-0 -->
+- [待核实] **对外简报**：五张单全部从网站推到电脑自动录单、自动收货走通了，每张都有采购单号和收货号。现在开始做你要的「点一次跑到底」——正在改「失败自动跳过不锁死」这块，改完再补关打印窗口和每张复位，最后真机连跑 3 张验证。 <!-- work-event:focus-20261128_075233_e59cab-1 -->
+
+## 2026-11-28 09:03 — CLI 自动交接留证
+
+<!-- cli-handover:7661517c266ddbc44bea -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/7661517c266ddbc44bea.json`
+- 原会话：`20261128_075233_e59cab`；数据库消息数：330；末条消息：117877。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

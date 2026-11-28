@@ -1083,3 +1083,26 @@ test('授权证据：IRS 已有同 po_ref → 不录入、不盖章', async () =
   assert.equal(r.reason, 'irs_po_exists')
   assert.equal(calls.enter, 0)
 })
+
+test('缺口3：entry draft 空（EVIDENCE_MISSING / NOT_SUBMITTED）→ needs_review 且 skip_safe=true（明确失败可跳过）', async () => {
+  for (const failClosed of ['PO_ENTER_EVIDENCE_MISSING_FAILCLOSED', 'PO_ENTER_NOT_SUBMITTED_FAILCLOSED']) {
+    const { worker, item } = makePoHarness({
+      pad: { enterPo: async () => { throw new Error(`PAD_IPC_po_enter_FAILED: TJIPC_${failClosed}`) } },
+    })
+    const r = await worker.processItem(item)
+    assert.equal(r.status, 'needs_review')
+    assert.equal(r.reason, 'entry_uncertain')
+    assert.equal(r.skip_safe, true, `${failClosed} 应为明确失败、可跳过`)
+  }
+})
+
+test('缺口3：entry 超时/坏响应 → needs_review 且 skip_safe 非 true（结果不明，仍 halt）', async () => {
+  for (const msg of ['PAD_IPC_TIMEOUT: po_enter (po_id=PO-123456)', 'PAD_IPC_BAD_RESPONSE: malformed json']) {
+    const { worker, item } = makePoHarness({
+      pad: { enterPo: async () => { throw new Error(msg) } },
+    })
+    const r = await worker.processItem(item)
+    assert.equal(r.status, 'needs_review')
+    assert.equal(r.skip_safe, false, `${msg} 应为结果不明、不可跳过`)
+  }
+})

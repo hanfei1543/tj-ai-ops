@@ -516,6 +516,18 @@ function isObject(v) {
 }
 
 /**
+ * entry 阶段「明确失败」判定（skip_safe=true，本轮可安全跳过、继续下一张）：
+ * PAD 回报 draft 空（NOT_SUBMITTED / EVIDENCE_MISSING），说明 IRS 界面未留下草稿、未发生任何保存。
+ * 其余 entry 失败（IPC 超时、回执身份不符、坏响应）均为「结果不明」，可能已留草稿 → 默认 halt。
+ * 识别依据：po-pad-adapter 抛出的错误消息透传了 PAD 的 fail-closed 状态码，
+ * 形如 `PAD_IPC_po_enter_FAILED: TJIPC_PO_ENTER_NOT_SUBMITTED_FAILCLOSED`。
+ */
+function isEntrySkipSafe(message) {
+  const msg = String(message ?? '')
+  return msg.includes('NOT_SUBMITTED') || msg.includes('EVIDENCE_MISSING')
+}
+
+/**
  * 创建 PO 队列 worker（纯编排，依赖全部注入）。
  *
  * 与 GR 的差异（已在契约上核实，不是假设）：
@@ -845,8 +857,9 @@ export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight =
     try {
       draft = await padPo.enterPo(authorizedItem)
     } catch (e) {
-      await record(item, PO_PHASE.ENTRY, 'needs_review', true, { error: e?.message, reason: 'entry_uncertain' })
-      return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.ENTRY, status: 'needs_review', terminal: true, ok: false, error: e?.message, reason: 'entry_uncertain' }
+      const skipSafe = isEntrySkipSafe(e?.message)
+      await record(item, PO_PHASE.ENTRY, 'needs_review', true, { error: e?.message, reason: 'entry_uncertain', skip_safe: skipSafe })
+      return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.ENTRY, status: 'needs_review', terminal: true, ok: false, error: e?.message, reason: 'entry_uncertain', skip_safe: skipSafe }
     }
     if (draft?.ok === false) {
       await record(item, PO_PHASE.ENTRY, 'needs_review', true, {
