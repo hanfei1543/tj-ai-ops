@@ -904,3 +904,41 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/ac511cf839f235063f02.json`
 - 原会话：`20261128_101527_997f98`；数据库消息数：163；末条消息：118612。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 11:46 — CLI 自动交接留证
+
+<!-- cli-handover:1d737738fa1d96836f1a -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/1d737738fa1d96836f1a.json`
+- 原会话：`20261128_105844_64680c`；数据库消息数：247；末条消息：119103。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 11:49 — 真机三层根因定位：V2/V3混淆+缺口1关预览+FORM_CLEAN不清grid行，PO-000040重复待删重录
+
+- 真机诊断：worker 实为 WORKER_HALTED(entry_uncertain)，非 waiting_capability。已 unhalt；关预览窗、确认 IRS 无草稿。
+- 深层根因：PO-000041 EVIDENCE_MISSING = 用了 V2 旧 PO_ENTRY(20261123 无 `SET G_PDraftId TO G_PPoId`)；正确版 FORM_CLEAN(20261128)在 V3，PO-000039 用它成功。上会话误改 V2，本会话误点 V2 Run。切 V3 子代理(deleg_58b9eec6)派出。
+- 缺口1 修复经验已入项目 memory pad-preview-window-close.md：SendKeys 软件模拟 alt+f4 关不掉 DevExpress 预览窗，需硬件按键或 agent-desktop focus+alt+f4 --force。
+- 已备未执行：scratch/ledger-cut.ps1(截账到 seq931+移回 PO-000040/41)、scripts/rerel-case-receipts.mjs(3 收货单重新 release)。
+- V3 切换完成(deleg_58b9eec6：V2 停 V3 Running)。已执行 ledger-cut(截到 seq931)+重启 worker+移回，PO-000040 用 V3 FORM_CLEAN 录入成功(DRAFT_ID=PO-000040)但 readback 发现 IRS PO26000806 有 2 行相同明细(期望1行)——第一次 V2 超时残留 1 行 grid 草稿未清 + 这次录入 1 行叠加。worker 防重复 halt(readback_failed)。预览窗 w-14881206 又残留。PO-000041 在 Pending。
+- 待做：删 PO26000806(PODtl 2行+POHdr 1行，PowerShell 直连 .\IRS iReliance)→关预览窗+清 grid→截 ledger+移回+重启 worker→V3 重录 2 张→re-release 3 收货单→录 3 GRN。
+- [机器铁证] git commit: 884336f docs(sot): 三层根因定位——正确PO_ENTRY在V3(上会话误改V2)+V3缺缺口1关预览+FORM_CLEAN不清grid行；PO-000040=PO26000806重复2行readback失败halt，待删重录
+- [机器铁证] git commit: d445e03 docs(sot): 真根因修正——V2/V3 版本混淆，正确 PO_ENTRY(FORM_CLEAN+DRAFT_ID 读回)在 V3，上会话误改 V2 旧版致 PO-000040/41 失败；切 V3 重跑
+- [机器铁证] git commit: 758c14a docs(sot): 真机诊断修正——worker 实为 WORKER_HALTED(entry_uncertain) 非 waiting_capability，根因 PO-000039 预览窗残留(缺口1 alt+f4 软件模拟关不掉)挡 PO-000040 录入
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] git 未提交: ?? scratch/diag3.ps1
+- [机器铁证] 另有 176 个改动文件折叠
+- [待核实] **下一步**：① 删 IRS 的 PO26000806（PODtl 2行+POHdr 1行，PowerShell 直连 .\IRS iReliance）→ ② 关预览窗 w-14881206+清 grid → ③ 截 ledger+移回 PO-000040/41 到 Pending+重启 worker → ④ V3 重新录入 2 张 → ⑤ 跑 scripts/rerel-case-receipts.mjs 重新 release 3 收货单 → ⑥ 录 3 GRN。 <!-- work-event:focus-20261128_105844_64680c-0 -->
+- [待核实] PO-000040 重复真因=第一次 V2 超时残留 1 行 grid 草稿，FORM_CLEAN 未清 grid，第二次 V3 录入叠加成 2 行；待删除重录验证。 <!-- work-event:focus-20261128_105844_64680c-1 -->
+- [待核实] **对外简报**：找到根因了——正确录入流程在 V3，之前改错了 V2 旧版。现在 PO-000039 已成功，PO-000040 因第一次卡住留了半截、第二次录入变成重复两行，正删掉重录，然后跑完 3 张拿单号。 <!-- work-event:focus-20261128_105844_64680c-2 -->

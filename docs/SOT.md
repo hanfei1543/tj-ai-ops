@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 10:58 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
+> 最后归档: 2026-11-28 11:49 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：PO-000040 在 IRS 重复（PO26000806 有 2 行相同明细，期望1行）——第一次 V2 超时残留1行 grid 草稿 + 这次 V3 录入1行叠加。删 PO26000806→清 grid+关预览窗→清 ledger+移回→重新录入 PO-000040/41。
@@ -29,12 +29,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 真机诊断：worker 实为 WORKER_HALTED(entry_uncertain)，非 waiting_capability。已 unhalt；关预览窗、确认 IRS 无草稿。
-- [PROGRESS] 深层根因：PO-000041 EVIDENCE_MISSING = 用了 V2 旧 PO_ENTRY(20261123 无 `SET G_PDraftId TO G_PPoId`)；正确版 FORM_CLEAN(20261128)在 V3，PO-000039 用它成功。上会话误改 V2，本会话误点 V2 Run。切 V3 子代理(deleg_58b9eec6)派出。
-- [MEM-CANDIDATE] 缺口1 修复经验：PAD body 的 SendKeys(SendTextAsHardwareKeys:False) 软件模拟关不掉 DevExpress 预览窗，需硬件按键或 agent-desktop focus+alt+f4 --force。
-- [PROGRESS] 已备未执行：scratch/ledger-cut.ps1(截账到 seq931+移回 PO-000040/41)、scripts/rerel-case-receipts.mjs(3 收货单重新 release)。
-- [PROGRESS] V3 切换完成(deleg_58b9eec6：V2 停 V3 Running)。已执行 ledger-cut(截到 seq931)+重启 worker+移回，PO-000040 用 V3 FORM_CLEAN 录入成功(DRAFT_ID=PO-000040)但 readback 发现 IRS PO26000806 有 2 行相同明细(期望1行)——第一次 V2 超时残留 1 行 grid 草稿未清 + 这次录入 1 行叠加。worker 防重复 halt(readback_failed)。预览窗 w-14881206 又残留。PO-000041 在 Pending。
-- [PROGRESS] 待做：删 PO26000806(PODtl 2行+POHdr 1行，PowerShell 直连 .\IRS iReliance)→关预览窗+清 grid→截 ledger+移回+重启 worker→V3 重录 2 张→re-release 3 收货单→录 3 GRN。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -45,12 +40,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:ac511cf839f235063f02 -->
+<!-- cli-handover:1d737738fa1d96836f1a -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T10:58:44+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/ac511cf839f235063f02.json`
-- 原会话：`20261128_101527_997f98`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T11:46:58+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/1d737738fa1d96836f1a.json`
+- 原会话：`20261128_105844_64680c`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
