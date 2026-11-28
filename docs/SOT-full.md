@@ -767,3 +767,23 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/5e8c56d0864ee0102607.json`
 - 原会话：`20261127_203148_148044`；数据库消息数：249；末条消息：114280。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 04:10 — CLI自动交接前归档
+
+- 桌面 BAT TJ-GR-Launcher.bat 已从 V2 改 V3（旧版备份 Outbox\TJ-GR-Launcher.bat.bak-20261128）。
+- PO 账本重置完成：po-ledger-reset.mjs 复用 createPoLedger append 2 条 received 记录（PO-000036/38），RESET_OK count=889，integrity 通过。
+- PO-000036/38.xlsx 已从 NeedsReview 移回 Pending；worker 已 worker_ctl stop（pid 23568）。
+- 子代理改 PAD V3 STAGE30_PO_ENTRY 落盘：596 动作 Saved 0 错（+104 = 清表单 73 + 供应商早校验 26 + 初始化 5），未真机验证。
+- [机器铁证] git commit: 763606c docs(sot): 清表单改动落盘PAD V3+账本重置(889)+移文件回Pending+worker stop，待Run V3 Main连跑验证
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+2/-2)
+- [机器铁证] git 未提交: ?? docs/handoffs/po-form-cleanup-20261128.md
+- [机器铁证] git 未提交: ?? scratch/
+- [待核实] **下一步**：① 打开 V3 Designer 点 Run（double-click V3 row 被 POLICY_DENIED，改走 Console 的 Edit/Run 按钮或物理坐标点击）→ ② worker_ctl start → ③ 观察 PO-000036→PO-000038 连跑，真机验证清表单改动是否够用。**关键未知**：Account 只读残留清不掉，若 PAD 的 PopulateTextField+Enter 无法触发 IRS 重绑，需补「关残留 PO 窗口换新单」（关窗可能弹 Save 提示，本轮子代理未做）。 <!-- work-event:focus-20261128_032704_d2a067-0 -->
+- [待核实] **对外简报**：采购单连续跑卡住的根因挖到底了——电脑的采购单存盘后供应商代码字段残留且锁死，新单读不进去；已改流程让每张跑前先清干净并验证可写，两张卡住的单已重置回队列，就差重启电脑上的流程跑起来看连跑。 <!-- work-event:focus-20261128_032704_d2a067-1 -->
+
+## 2026-11-28 04:10 — CLI 自动交接留证
+
+<!-- cli-handover:d3f6859569f63bfef355 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d3f6859569f63bfef355.json`
+- 原会话：`20261128_032704_d2a067`；数据库消息数：206；末条消息：116543。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

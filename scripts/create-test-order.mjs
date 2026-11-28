@@ -9,7 +9,7 @@ const URL = 'https://isbazmkdoxmmavhhubzy.supabase.co'
 const anon = readFileSync('web/.env.local', 'utf8').match(/VITE_SUPABASE_ANON_KEY=(.+)/)?.[1]?.trim()
 if (!anon) throw new Error('缺 anon key')
 
-const SUPPLIER = '4000/A25'
+const SUPPLIER = '4000/C17'
 const ITEM = '1050006000757'
 const QTY = '10'
 const PRICE = '16.40'
@@ -46,7 +46,7 @@ console.log('tohgl 登录 OK')
 const po = await rpc(tok, 'po_save', {
   request_id: 'po-' + Date.now(),
   supplier_code: SUPPLIER,
-  supplier_name: 'A25 Test Supplier',
+  supplier_name: 'C17',
   website_po_date: RECEIVE_DATE,
   notes: null,
   created_by: 'tohgl',

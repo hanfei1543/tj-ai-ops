@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-27 21:54 21:5X UTC（本会话：V3 GR 移植完成+保存持久化；切 V3 运行；推 PO-000035 测试单；卡在 PAD PO_ENTRY 导航 bug 切错表单）
+> 最后归档: 2026-11-28 04:10 21:5X UTC（本会话：V3 GR 移植完成+保存持久化；切 V3 运行；推 PO-000035 测试单；卡在 PAD PO_ENTRY 导航 bug 切错表单）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：账本已重置(889条)＋PO-000036/38 已移回 Pending＋worker 已 stop；下一步＝打开 PAD V3 点 Run Main → worker_ctl start → 观察 PO-000036→PO-000038 连跑。
@@ -10,7 +10,8 @@
 - **对外简报**：采购单连续跑卡住的根因挖到底了——电脑的采购单存盘后供应商代码字段残留且锁死，新单读不进去；已改流程让每张跑前先清干净并验证可写，两张卡住的单已重置回队列，就差重启电脑上的流程跑起来看连跑。
 
 ## 2 交接上下文
-- REQUIRED: docs/handoffs/po-form-cleanup-20261128.md（本会话子代理清表单改动全记录：诊断机制＋73 行清表单段＋26 行供应商早校验段＋未验证卡点）
+- REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
+- （说明：本会话子代理清表单改动全记录——诊断机制＋73 行清表单段＋26 行供应商早校验段＋未验证卡点）
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
 - 参考: docs/handoffs/stage30-v3-import-fix-and-batch-run.md（PAD V3 的 4 错误修法，若 PAD 侧仍卡）
 - 参考: docs/handoffs/stage30-unified-po-grn-dispatcher.md（统一 Dispatcher 构建全史）
@@ -25,10 +26,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 桌面 BAT TJ-GR-Launcher.bat 已从 V2 改 V3（旧版备份 Outbox\TJ-GR-Launcher.bat.bak-20261128）。
-- [PROGRESS] PO 账本重置完成：po-ledger-reset.mjs 复用 createPoLedger append 2 条 received 记录（PO-000036/38），RESET_OK count=889，integrity 通过。
-- [PROGRESS] PO-000036/38.xlsx 已从 NeedsReview 移回 Pending；worker 已 worker_ctl stop（pid 23568）。
-- [PROGRESS] 子代理改 PAD V3 STAGE30_PO_ENTRY 落盘：596 动作 Saved 0 错（+104 = 清表单 73 + 供应商早校验 26 + 初始化 5），未真机验证。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -39,12 +37,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:5e8c56d0864ee0102607 -->
+<!-- cli-handover:d3f6859569f63bfef355 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-27T21:54:35+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/5e8c56d0864ee0102607.json`
-- 原会话：`20261127_203148_148044`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T04:10:13+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d3f6859569f63bfef355.json`
+- 原会话：`20261128_032704_d2a067`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
