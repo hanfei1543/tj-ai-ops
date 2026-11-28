@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 15:06 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-28 15:55 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：看门狗代码已部署Windows——worker.mjs心跳+watchdog.ps1已上线，worker重启(pid19800)心跳持续刷新；剩建计划任务+清理残留+答网站。
@@ -11,6 +11,7 @@
 - [机器铁证] 零救火已确认：用户未开IRS窗口、未手动干预，PO+GRN全自动闭环，缺口1修复(硬件Alt+F4)验证通过。
 - [机器铁证] 看门狗代码已部署Windows：worker.mjs心跳版manifest v13 verify 18/18，worker重启pid19800，心跳文件持续刷新(ts每轮更新)；watchdog-worker.ps1已部署C:\TJ_STAGE29\worker\。
 - [待核实] 卡点根因=worker假死(pid24072不动重启24708恢复)，代码无死循环无超时缺失，疑长时间空转偶发，待看门狗兜底观察。
+- [待核实] 看门狗代码已部署Windows并重启验证通过(心跳持续刷新pid19800)，剩建计划任务每2分钟触发+清理残留+答网站。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复。
 - **对外简报**：3PO+3GRN零救火闭环；worker假死看门狗代码已部署并重启验证，剩建计划任务和收尾。
 
@@ -31,10 +32,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 看门狗代码已部署Windows：worker.mjs心跳版部署+manifest v13+verify 18/18，worker重启(pid24708→19800)心跳文件持续刷新；watchdog-worker.ps1已部署C:\TJ_STAGE29\worker\。均经bridge write+worker_ctl通道实机验证。
-- [PROGRESS] 建计划任务未做(卡点)：现有bridge worker_ctl action白名单(verify/deploy/start/stop/restart/status/logs/autostart/rollback)无「建schtasks计划任务」通道，需扩展受控通道才能建「每2分钟跑watchdog-worker.ps1」的计划任务。
-- [PROGRESS] 清理残留未做：tj_gr_tasks PO26000797两条非终态(ready+needs_review,irs_grn_no=null)、tj_gr_receipt_events PO-000033 waiting_mapping、GR_Queue NeedsReview/Failed旧task文件；用户已授权「还没save gr的都可以清掉」。
-- [PROGRESS] 答用户网站问题未做：网址https://491aaf2e.tj-ai-ops.pages.dev、登录tohgl@tj-preview.internal/thiongjoo888、生产main仍旧版未合并(preview分支feature/stage28-employee-auth)。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -45,12 +43,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:5acd9e8b0e32bc37d4d3 -->
+<!-- cli-handover:e76bacda85808c6d0cc7 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T15:06:53+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/5acd9e8b0e32bc37d4d3.json`
-- 原会话：`20261128_134656_834402`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T15:55:41+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e76bacda85808c6d0cc7.json`
+- 原会话：`20261128_150653_a6d2ae`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

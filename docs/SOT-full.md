@@ -1047,3 +1047,37 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/5acd9e8b0e32bc37d4d3.json`
 - 原会话：`20261128_134656_834402`；数据库消息数：164；末条消息：120461。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 15:55 — CLI自动交接前归档
+
+- 看门狗代码已部署Windows：worker.mjs心跳版部署+manifest v13+verify 18/18，worker重启(pid24708→19800)心跳文件持续刷新；watchdog-worker.ps1已部署C:\TJ_STAGE29\worker\。均经bridge write+worker_ctl通道实机验证。
+- 建计划任务未做(卡点)：现有bridge worker_ctl action白名单(verify/deploy/start/stop/restart/status/logs/autostart/rollback)无「建schtasks计划任务」通道，需扩展受控通道才能建「每2分钟跑watchdog-worker.ps1」的计划任务。
+- 清理残留未做：tj_gr_tasks PO26000797两条非终态(ready+needs_review,irs_grn_no=null)、tj_gr_receipt_events PO-000033 waiting_mapping、GR_Queue NeedsReview/Failed旧task文件；用户已授权「还没save gr的都可以清掉」。
+- 答用户网站问题未做：网址https://491aaf2e.tj-ai-ops.pages.dev、登录tohgl@tj-preview.internal/thiongjoo888、生产main仍旧版未合并(preview分支feature/stage28-employee-auth)。
+- [机器铁证] git commit: 2966983 docs(sot): 看门狗代码已部署Windows(worker.mjs心跳v13+watchdog.ps1)+worker重启验证；剩建计划任务/清理残留/答网站
+- [机器铁证] git commit: c96424b docs(sot): 归档flush——缓冲池入SOT-full+header15:06+交接索引5acd9e8b
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] 另有 187 个改动文件折叠
+- [待核实] **下一步**：①建计划任务(每2分钟跑watchdog-worker.ps1，需扩展受控通道) ②清理残留(PO26000797 ready/needs_review、PO-000033 receipt waiting_mapping、GR_Queue旧task) ③答用户网站流程+合并问题。 <!-- work-event:focus-20261128_150653_a6d2ae-0 -->
+- [待核实] **对外简报**：3PO+3GRN零救火闭环；worker假死看门狗代码已部署并重启验证，剩建计划任务和收尾。 <!-- work-event:focus-20261128_150653_a6d2ae-1 -->
+
+## 2026-11-28 15:55 — CLI 自动交接留证
+
+<!-- cli-handover:e76bacda85808c6d0cc7 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e76bacda85808c6d0cc7.json`
+- 原会话：`20261128_150653_a6d2ae`；数据库消息数：137；末条消息：120598。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
