@@ -1,17 +1,16 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 10:15 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
+> 最后归档: 2026-11-28 10:58 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：worker 卡 waiting_capability 未领 3 张 PO——先定位缺哪个能力闸（优先查 po_readback SQL 回查通道，br.sql post_readback_po 返回 inner=null 可疑），修好再跑 3 张。
-- **当前焦点**：护栏三缺口改代码+部署完毕；3 张测试单已建（PO-000039/40/41）+已派单到 Windows PO_Worker_Queue\Pending，但 worker 静默未领（processItem 能力闸 waiting_capability，PO 心跳 po_enter/po_commit/po_ipc_expiry 均 true、push_intent delivered、outbox dispatched）。
-- **下一步**：① 定位缺的能力（读 PO ledger 或逐个测 padPo/po_ack/po_mapping_ack/po_readback isReady）→ ② 修好 → ③ 跑 3 张拿 3 GRN。
-- [机器铁证] 3 张已建+派单：PO-000039/40/41 → 收货单 GR-20261128-393fb6bc/46def8a3/473c2aa5（均 waiting_mapping）；push_intent delivered、outbox dispatched、预览窗已关。
-- [待核实] 缺口3 skip_safe 真机生效待 3 张跑通验证。
+- **接续锚点**：worker 已 WORKER_HALTED（entry_uncertain，PO-000040 po_enter 超时）——根因是 PO-000039 处理后的「PURCHASE ORDER」预览窗残留挡住录入，非 waiting_capability。等子代理关预览窗/查草稿返回后，清理草稿→移回 PO-000040→重启 worker→跑 3 张。
+- **当前焦点**：护栏三缺口已部署但真机暴露缺口1 bug——PO_COMMIT 的 alt+f4（SendTextAsHardwareKeys:False 软件模拟）关不掉 DevExpress 预览窗，残留挡下一张录入。PO-000039 已录(PO26000805)+mapping verified；PO-000040 超时在 NeedsReview；PO-000041 在 Pending；3 收货单 waiting_mapping。
+- **下一步**：① 关预览窗+查 IRS 草稿(子代理中) → ② 清理草稿+移回 PO-000040 → ③ 重启 worker 跑 PO-000040/41 → ④ 3 PO 映射后重新 receipt_release 3 收货单 → ⑤ worker 录 3 GRN。
+- [待核实] worker halt 真因=预览窗残留(缺口1 alt+f4 软件模拟无效)，非上会话 waiting_capability 诊断；待关窗重启跑通验证。
+- **已排除/勿重试**：勿重跑账本重置脚本、5张已收勿重收、勿重跑建单脚本（3 张已建）、agent-desktop 对IRS字段 click/type POLICY_DENIED、勿double-click V3 row、PO-000033/34 终态勿动、勿碰 V3 Designer、halt 已 unhalt 勿再 unhalt。
+- **对外简报**：三块代码部署后真机跑，发现关打印预览那步没生效——预览窗没关掉，挡住第二张单录入，worker 停下来等人工核对。已定位根因，正在清理界面并重启，接着把 3 张单跑完拿单号。
 - [机器铁证] 缺口3 已部署：manifest v12、verify 18/18、worker pid 14600 running、backup 20261128T183207。
 - [机器铁证] 全部 5 张闭环：PO 34→799/35→800/36→802/37→801/38→803；GRN 34→GN26007131/35→142/36→141/37→140/38→143。
-- **已排除/勿重试**：勿重跑账本重置脚本（38 已 verified）；5 张已收勿重收；勿重跑建单脚本（3 张已建）；agent-desktop 对 IRS 字段 click/type POLICY_DENIED；勿 double-click V3 row；PO-000033/34 历史终态勿动；勿碰 V3 Designer（w-11471606）；worker deploy 的 .env 保护机制勿强行覆盖 .env。
-- **对外简报**：三块代码都改好并部署进电脑了，3 张测试单也建好投进电脑。但 worker 一直没领取去录入，卡在一个能力自检闸上，我正在定位是哪个闸没开。定位修好就能连跑 3 张拿单号。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -30,8 +29,8 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 缺口3 worker deploy 完成：推 3 文件（po-worker-core/worker-core/worker-runtime）→ manifest 换哈希（.env 基线 45e4cd31、version 11→12）→ verify 18/18 → deploy_ok → restart pid 14600 running。
-- [PROGRESS] 3 张测试单已建+派单（create-test-order.mjs ×3 + tj-po-dispatch.mjs --once）：PO-000039/40/41 + 收货单 waiting_mapping；预览窗已关（子代理 focus-window+alt+f4）。但 worker 未领 PO——processItem 能力闸 waiting_capability，疑 po_readback（br.sql post_readback_po 返回 inner=null）或 po_ack/po_mapping_ack/po_pad 未就绪，诊断中。
+- [PROGRESS] 真机诊断：worker 实为 WORKER_HALTED(entry_uncertain)，非 waiting_capability。根因=PO-000039 处理后的「PURCHASE ORDER」预览窗残留(缺口1 alt+f4 软件模拟关不掉 DevExpress 预览窗)，挡 PO-000040 po_enter 致 IPC 超时(claimed_possibly=true)。已 unhalt；子代理关预览窗+查草稿中。
+- [MEM-CANDIDATE] 缺口1 修复经验：PAD body 的 SendKeys(SendTextAsHardwareKeys:False) 软件模拟关不掉 DevExpress 预览窗，需硬件按键或 agent-desktop focus+alt+f4 --force。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -42,12 +41,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:116c3881f264f91d9a7d -->
+<!-- cli-handover:ac511cf839f235063f02 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T10:15:27+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/116c3881f264f91d9a7d.json`
-- 原会话：`20261128_090343_d0e4f0`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T10:58:44+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/ac511cf839f235063f02.json`
+- 原会话：`20261128_101527_997f98`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

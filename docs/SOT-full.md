@@ -871,3 +871,36 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/116c3881f264f91d9a7d.json`
 - 原会话：`20261128_090343_d0e4f0`；数据库消息数：150；末条消息：118395。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-28 10:58 — CLI自动交接前归档
+
+- 缺口3 worker deploy 完成：推 3 文件（po-worker-core/worker-core/worker-runtime）→ manifest 换哈希（.env 基线 45e4cd31、version 11→12）→ verify 18/18 → deploy_ok → restart pid 14600 running。
+- 3 张测试单已建+派单（create-test-order.mjs ×3 + tj-po-dispatch.mjs --once）：PO-000039/40/41 + 收货单 waiting_mapping；预览窗已关（子代理 focus-window+alt+f4）。但 worker 未领 PO——processItem 能力闸 waiting_capability，疑 po_readback（br.sql post_readback_po 返回 inner=null）或 po_ack/po_mapping_ack/po_pad 未就绪，诊断中。
+- [机器铁证] git commit: 4a3b819 docs(sot): 3张测试单已建+派单(PO-000039/40/41)但worker卡waiting_capability未领——疑po_readback通道，诊断中
+- [机器铁证] git commit: d53ab36 docs(sot): 缺口3 worker deploy 完成——推3文件(po-worker-core/worker-core/worker-runtime)+manifest v12(.env基线45e4cd31)+verify 18/18+restart pid14600 running
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] git 未提交: ?? scratch/diag2.ps1
+- [机器铁证] git 未提交: ?? scratch/diag3.ps1
+- [机器铁证] 另有 160 个改动文件折叠
+- [待核实] **下一步**：① 定位缺的能力（读 PO ledger 或逐个测 padPo/po_ack/po_mapping_ack/po_readback isReady）→ ② 修好 → ③ 跑 3 张拿 3 GRN。 <!-- work-event:focus-20261128_101527_997f98-0 -->
+- [待核实] 缺口3 skip_safe 真机生效待 3 张跑通验证。 <!-- work-event:focus-20261128_101527_997f98-1 -->
+- [待核实] **对外简报**：三块代码都改好并部署进电脑了，3 张测试单也建好投进电脑。但 worker 一直没领取去录入，卡在一个能力自检闸上，我正在定位是哪个闸没开。定位修好就能连跑 3 张拿单号。 <!-- work-event:focus-20261128_101527_997f98-2 -->
+
+## 2026-11-28 10:58 — CLI 自动交接留证
+
+<!-- cli-handover:ac511cf839f235063f02 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/ac511cf839f235063f02.json`
+- 原会话：`20261128_101527_997f98`；数据库消息数：163；末条消息：118612。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
