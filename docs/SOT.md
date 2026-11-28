@@ -1,13 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 05:07 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
+> 最后归档: 2026-11-28 07:52 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：子代理正跑 PO-000038 录入；下一步＝等 38 结果→查网站侧 4 个 waiting_mapping 收货单→推进 release→dispatcher 投递→电脑 GR worker 收货验 GRN。
-- **当前焦点**：用户要完整闭环＝网站推送→auto PO→auto GR 三张一起。真相已查清：PO 段 34/35/36/37 已录（mapping 已登记 irs_po_no），38 在跑；GR 段仅 34 收过货(GN26007131)，35/36/37 收货单在网站侧卡 waiting_mapping 未 release→outbox 无 GR 任务→电脑没收货任务。36 已 verified 无需纠正；38 已重置 received+halt 清+预览关+子代理跑 38 中。
-- **下一步**：① 等子代理回报 38 PO 结果并 SQL 验收 → ② 查网站侧 4 个 waiting_mapping 收货单对应哪几张 PO，推进 release（mapping 已登记却仍 waiting_mapping 的原因待查）→ ③ dispatcher 投递 + 电脑 GR worker 收货，验收 GRN。
-- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑；PO-000033/34 历史终态勿动；GN26007131 已收勿重收。
-- **对外简报**：你要的完整闭环（网站推任务→电脑自动录单→电脑自动收货）查清了：录单 34/35/36/37 都完成、38 在跑；收货只有 34 做过，35/36/37 的收货单还卡在网站侧没释放，所以电脑没收到收货任务。下一步把这三张的收货单在网站侧放行，电脑就能自动收货。
+- **接续锚点**：35/36/37 收货已 verified 拿 GRN（SQL 铁证：37→GN26007140、36→GN26007141、35→GN26007142）；剩 38 未录(irs_po_no=null)待重跑。
+- **当前焦点**：完整闭环 3 张已跑通——重新 receipt_release→dispatcher 投递→电脑 worker→PAD 录 GRN→SQL 回查 verified。剩 38 一张（PO 未录 + 收货单 waiting_mapping）。
+- **下一步**：① 38.xlsx 移回 PO_Worker_Queue\Pending 重跑（worker 录 PO → po_mapping_ack 拿 38 irs_po_no）→ ② release 38 收货单（GR-20261128-34c444c1）→ ③ dispatcher 投递 + 电脑 GR 收货验 GRN。
+- [机器铁证] 35/36/37 GRN 已拿：37→GN26007140、36→GN26007141、35→GN26007142（tj_gr_tasks verified + tj_gr_receipt_events irs_grn_no 已写）。
+- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑；PO-000033/34 历史终态勿动；GN26007131/140/141/142 已收勿重收。
+- **对外简报**：你要的完整闭环跑通了——35、36、37 三张已经从网站推任务、电脑自动录单、自动收货，拿到了收货号（GN26007140/141/142）。剩最后一张 38 还没录进去，下一步把它补上就全齐了。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -37,12 +38,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:4bdce0df16d43e6d08e8 -->
+<!-- cli-handover:8f27e5986480cc747042 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T05:07:33+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/4bdce0df16d43e6d08e8.json`
-- 原会话：`20261128_041013_efad42`；安全回合结束，历史已持久化。
+- 时间：2026-11-28T07:52:33+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/8f27e5986480cc747042.json`
+- 原会话：`20261128_050733_b4714d`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
