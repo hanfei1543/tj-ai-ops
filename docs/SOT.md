@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-28 07:52 UTC（本会话：V3 Main 已 Run；worker 处理 PO-000036 触发 WORKER_HALTED——SQL 铁证 36 已入账 PO26000802，防重复保护正确触发非故障；账本误重置待纠正）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：全部 5 张完整闭环达成（34→PO26000799/GN26007131、35→800/GN26007142、36→802/GN26007141、37→801/GN26007140、38→803/GN26007143，均 SQL 铁证 verified）。下一步=整理「一次过连续处理护栏」改造清单。
-- **当前焦点**：完整闭环目标全部达成。38 经子代理 stop worker→重置账本→移 xlsx 回 Pending→restart 后重跑成功（PO26000803），再 release→投递→收货 verified(GN26007143)。用户明确要「一次过」：点一次 Run 连续处理所有 pending PO+GR，中间自动关打印窗口、页面复位。
-- **下一步**：① 整理「连续处理护栏」改造清单（缺口已定位：PO 存盘后关打印预览窗口 + 每张处理完强制复位到固定起始页）→ ② 用户拍板后补 PAD 动作 + 真机连跑验证（塞 5-10 张看是否中途卡）。
-- [机器铁证] 全部 GRN：34→GN26007131、35→GN26007142、36→GN26007141、37→GN26007140、38→GN26007143；全部 PO：34→799、35→800、36→802、37→801、38→803。
-- **已排除/勿重试**：agent-desktop 对 IRS 字段 click/type 一律 POLICY_DENIED；勿 double-click V3 row；账本重置脚本 scratch/po-ledger-reset.mjs 勿重跑；PO-000033/34 历史终态勿动；GN26007131/140/141/142/143 已收勿重收。
-- **对外简报**：五张单（34 到 38）全部从网站推任务、电脑自动录单、自动收货走通了，每张都拿到了采购单号和收货号。接下来做你要的「点一次跑到底」——把连续处理时关打印窗口、每张收完自动复位这两处补上。
+- **接续锚点**：5 张完整闭环已达成，转向「一次过连续处理护栏」改造（用户已开工授权+同意「明确失败自动跳过、结果不明仍停」原则）。缺口3(worker halt策略)改法已定位，下一步=改代码。
+- **当前焦点**：护栏改造进行中。缺口3 改法已定位：worker-runtime.mjs 里 needs_review→stopped 硬编码，需给 needs_review 返回加 skip_safe 字段（entry 阶段 draft 空=EVIDENCE_MISSING/NOT_SUBMITTED→明确失败可跳过；save_intent_interrupted/commit 超时/ack_interrupted/IRS 预存在异常→结果不明 halt）。
+- **下一步**：① 缺口3 改 worker 代码（po-worker-core/worker-core 加 skip_safe，worker-runtime stopped 判定改 needs_review && !skip_safe）→ ② 缺口1 PO_COMMIT 加关打印预览、缺口2 各子流程加强制复位 → ③ deploy 到电脑 → ④ 真机连续 3 张模拟订单验证一次过。
+- [机器铁证] 全部 5 张闭环：PO 34→799/35→800/36→802/37→801/38→803；GRN 34→GN26007131/35→142/36→141/37→140/38→143。
+- **已排除/勿重试**：勿重跑账本重置脚本（38 已 verified）；5 张已收勿重收；agent-desktop 对 IRS 字段 click/type POLICY_DENIED；勿 double-click V3 row；PO-000033/34 历史终态勿动。
+- **对外简报**：五张单全部从网站推到电脑自动录单、自动收货走通了，每张都有采购单号和收货号。现在开始做你要的「点一次跑到底」——正在改「失败自动跳过不锁死」这块，改完再补关打印窗口和每张复位，最后真机连跑 3 张验证。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 5 张完整闭环达成（PO 34-38 + GRN GN26007131/140/141/142/143，SQL verified）；38 经子代理关残留 GRN 表单+归档 halt+账本 reset+restart 后录 PO26000803。用户开工授权「一次过」护栏改造+同意「明确失败跳过/结果不明停」原则；护栏清单落盘 docs/handoffs/one-shot-continuous-run-guardrails.md。缺口3 改法已定位（needs_review 加 skip_safe 区分明确失败/结果不明，worker-runtime stopped 判定改 needs_review && !skip_safe），未实现。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
