@@ -3,10 +3,10 @@
 > 最后归档: 2026-11-29 23:38 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：网站文案改动已本地提交 fbce018、`npm run build` 通过，**未 push、未部署**；迁移 `supabase/migrations/20261130_gr_summary_irs_grn_no.sql`（给收货列表带出 IRS 收货单号）**未应用**。下一步＝应用该迁移 → 授权后 `git push` → 浏览器验收三处文案。
+- **接续锚点**：迁移已应用、文案改动已 push 并部署生效——预览 https://abfaba51.tj-ai-ops.pages.dev/tj-po-system/（commit 6ba37b8）。下一步＝用户点开预览确认三处文案与 IRS 收货单号显示，无问题再考虑合到生产。
 - **当前焦点**：用户端到端验收通过——新建单收货事件 GR-20261129-356bdcfd → 任务 0433830e verified → IRS 收货单 **GN26007152**（供应商 4000/A09，发票 inv888546）；加上 GN26007151/50，自动收货链已连续 3 单成功。按用户反馈清理网站术语：去掉「权限由服务器强制…任务发布不等于 IRS 成功」「未推送 IRS」「本机」「UUID」「版本 v」等，状态徽章改成人话（收货完成/正在录入/需要人工核对），审批人显示姓名（approved_by_name），事件号不再当标题（列表主标题改为 供应商·发票，第二行 采购单号·IRS 收货单号）。
-- **下一步**：①`schema=tj_preview` 应用 20261130_gr_summary_irs_grn_no.sql ②请求用户授权 push（push=自动部署）③浏览器验收三处页面文案与收货单号显示 ④稳定后再跑 1-2 单确认。
-- [待核实] 换会话后核对：fbce018 已提交文案改动，迁移与 push/部署仍未做，线上仍旧文案。
+- **下一步**：①用户点开预览验收（收货列表第二行应显示 GN 号、主标题「供应商·发票」、徽章人话）②验收通过后再决定是否合并到生产 ③稳定后再跑 1-2 单确认异常路径。
+- [待核实] 迁移与部署只做了接口/产物级验证（函数返回 GN 号、前端 chunk 含新字段），未在真浏览器点击登录后页面。
 - [待核实] 成功证据是 DB verified + ledger verified；IRS 端只做过 readback 与单号回填，未再手工翻单据页复核。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
@@ -31,7 +31,9 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [机器铁证] 2026-11-30 23:42 迁移 20261130_gr_summary_irs_grn_no.sql 经 Management API 应用成功；验证查询返回最近 3 条事件均带 irs_grn_no＝GN26007152 / GN26007151 / GN26007150，approved_by_name＝TohGL。
+- [机器铁证] 2026-11-30 23:43 push feature/stage28-gr-dispatch 至 6ba37b8，CF Pages preview 部署 abfaba51 build→deploy success；产物 index-DSaS0FAG.js 含 收货完成/正在录入/需要人工核对，ReceiptListPage 含 irs_grn_no，ReceiptDetailPage 含 IRS 收货单号/approved_by_name/处理记录，主包 tj_preview 内联；未推送/服务器强制 等旧术语已消失。
+- [待核实] 页面实际渲染（登录后点开收货列表看 GN 号）未做，待用户目视验收。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
