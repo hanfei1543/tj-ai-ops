@@ -3,10 +3,15 @@
 > 最后归档: 2026-11-29 00:42 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：用户要完整SOP流程说明(PO建单→收货→放行→派单→电脑录单)，写markdown发Telegram；PO建单本身不自动派单。
-- **当前焦点**：写完整SOP流程并发送——PO建单不派单，收货放行才触发派单器投电脑，电脑pending目录是瞬时中转看不到属正常。
-- **下一步**：①写完整SOP markdown ②发Telegram ③解释PO/GR派单与pending为何看不到。
+- **接续锚点**：PO-000046卡在vendor not found未进IRS，用户确认代号4000/109没错；worker已停(HALTED+running=false)未在录单，需查worker停因+IRS为何找不到该代号。
+- **当前焦点**：查PO-000046为何IRS报vendor not found——用户确认4000/109是真代号，故不是代号存错，疑用户开着IRS干扰PAD或worker停未录。
+- **下一步**：①查worker为什么停(halt文件内容+进程为何没了) ②确认vendor not found是PAD自动化报还是用户手操报 ③线上bridge read/list全not allowed需查实际版本。
 - [待核实] 完整SOP已梳理：PO建单不派单，收货放行才触发；电脑pending瞬时中转，看不到属正常。
+- [机器铁证] 派单器cron坏根因=裸node命令找不到(装/home/hermes/.hermes/tools/node-26.7.0-linux-x64/bin)，每分钟报node:not found从没成功跑过；已改完整路径。
+- [机器铁证] PO-000046已手动推出：po_push→PO-000046.xlsx投PO_Worker_Queue\Pending(delivered,xlsx_sha256匹配)；PO-000045收货单gr_task投GR_Queue被claim。irs_po_no仍null。
+- [机器铁证] worker状态：WORKER_HALTED(.tj-worker.lock.halt.json存在,fail-closed)+现running=false进程已停；GR task 614b71ef claimed未完成。
+- [机器铁证] 线上bridge read/list通道全not allowed(连v3.5白名单的C:\TJ_STAGE29/irs\bridge.js都拒)，但worker_ctl通；疑部署v3.10/v3.11未生效或realpath解析失败，待查线上实际版本。
+- [待核实] PO-000046供应商代号4000/109(ISAF SAFETY)，成功单全是4000/A16/C17字母格式；用户确认4000/109是真代号非存错，故vendor not found根因不是代号格式，待查。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
 - [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟)schtasks Ready；bridge升级v3.8(加watchdog action)；worker_ctl autostart确认 TJ-Worker-Autostart Ready(start-worker-hidden.vbs 隐藏启动)。
