@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 00:42 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 06:43 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：PO-000046卡在vendor not found未进IRS，用户确认代号4000/109没错；worker已停(HALTED+running=false)未在录单，需查worker停因+IRS为何找不到该代号。
@@ -28,7 +28,7 @@
 - [机器铁证] 网站新预览已部署：push feature/stage28-gr-dispatch(commit 30577f3→746f9dd)，Cloudflare preview deploy success，url=https://9a05e473.tj-ai-ops.pages.dev(去UUID/术语+website_po_date修复已上)。
 - [机器铁证] operation目录已清23项：bridge v3.10(白名单加operation根)+v3.11(worker_ctl cleanup-desk)，删3xlsx+html+8temp文件+4TEST目录+16账本备份，kept最新2备份，读回验证只剩SOP/3队列/启动器/PAD url。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)。
-- **对外简报**：三件事完成——采购单保存已修、收货页已改中文、Windows残留已清；网站新预览已上线(新地址)，派单器已自动，operation目录已清理；请在新预览站试保存采购单和看收货页。
+- **对外简报**：PO-000046采购单卡住没进进货系统，供应商代号已确认没错；电脑录单程序已停，正查停因和vendor not found真因，等你看截图确认是自动录单还是手动时报的。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -58,12 +58,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:d277adae432335df07e9 -->
+<!-- cli-handover:e4b336c3c581949f495c -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T00:42:45+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/d277adae432335df07e9.json`
-- 原会话：`20261128_205956_fb20c1`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T06:43:59+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e4b336c3c581949f495c.json`
+- 原会话：`20261129_004246_186882`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
