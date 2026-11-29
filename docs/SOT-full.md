@@ -1744,3 +1744,46 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/f628e725d375e56fed9a.json`
 - 原会话：`20261129_213641_1da218`；数据库消息数：547；末条消息：128983。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 23:38 — CLI自动交接前归档
+
+- 2026-11-30 真机直连验证 GRN 选 PO 全序列成功（agent-desktop 物理点击）：空表单无 PO Information → 物理点 View PO(107,946) 出面板 → F6 弹窗(2 行) → 搜索框(930,272) 输入 PO26000816 过滤成 1 行 → OK(568,822) → PO# 自动填、gridcPO 出明细 → >>(sbAddAll) 带进 Item Information(Qty=1)。未保存，避免与 PAD 重跑重复入账。
+- 结论：PAD 现有 6 个坐标全对；疑因是 F6 后 WAIT 1 太短（弹窗 2-3s 才加载完）+ 无选单校验。已把配方/坐标表/避坑写进 docs/handoffs/grn-f6-po-select-recipe.md。
+- 清掉残余：关闭遗留空 GRN 表单与 Purchase Order List 弹窗（先 focus-window 再 F4 即可，说明「F4 关不掉」的真因是 IRS 不在前台）。
+- [待核实] 上述失败疑因尚未由 PAD 实跑验证；重贴 body 后需以一次真实 task_result 证明。
+- [机器铁证] 2026-11-30 23:10-23:12 重投结果：worker claim → save_attempted 23:11:51 → submitted_unverified 23:12:31 → saved_unverified 23:12:32 → verified 23:12:32（gr-ledger.jsonl）；DB tj_gr_tasks bcad14db status=verified attempt=3 irs_grn_no=GN26007151；event GR-20261129-8165795b status=verified irs_grn_no=GN26007151 invoice K888999。
+- 重投过程：文件在 Done 时 worker 因 ledger 已有 terminal 记录而 duplicate_skipped；需先 append 一条非终态 received + 重启 worker（ledger 是启动时载入内存，不重载）再把 task 文件移回 Pending。
+- [机器铁证] 用户端到端验收：event GR-20261129-356bdcfd status=verified irs_grn_no=GN26007152（供应商 4000/A09，invoice inv888546），task 0433830e attempt1 verified。
+- 网站文案清理（用户投诉「未推送 IRS / 权限由服务器强制 / UUID / 事件号太长 / 审批人是乱码」）：改 gr-form.js 状态徽章、ReceiptListPage（主标题改 供应商·发票，第二行 采购单号·IRS 收货单号，删 vN 与操作人）、ReceiptDetailPage（审批人取 approved_by_name、删「本机任务/任务发布不等于 IRS 成功/服务端异常码」、发票缺失提示改人话）、ReceiptFormPage（删「收货单 UUID/版本 v」、提示改人话）、GrAuthGate（删页顶技术声明）；新增 supabase/migrations/20261130_gr_summary_irs_grn_no.sql 让列表带出 GN 号。`npm run build` 通过。
+- [待核实] 以上前端改动未部署、SQL 未应用，线上仍是旧文案。
+- [机器铁证] git commit: fbce018 feat(web): 收货页面文案改人话——去未推送IRS/服务器强制/UUID/版本号,状态徽章改人话,审批人显示姓名,列表主标题改供应商·发票+IRS收货单号;新增 summary 带出 irs_grn_no 的迁移(未应用)
+- [机器铁证] git commit: 533a882 docs(sot): fix2 已重贴 V3 STAGE30_GRN_ENTRY 并保存(593动作,未运行);下一步重投 bcad14db + Main Run
+- [机器铁证] git commit: 26fd83c feat(pad/grn): fix2 body 备好(未上机) — F6后WAIT4/点搜索框后WAIT2/改点第一行594,316/OK后WAIT3; sha a55043c4
+- [机器铁证] git commit: 8b9c242 docs(grn): 真机验证选PO全序列并落交接单——物理点View PO开面板/F6等2-3s/搜索过滤1行/OK回填/>>带明细;PAD六坐标全对,疑因时序+无选单校验;修F4关表单真因(前台)
+- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 260 个改动文件折叠
+- [待核实] **下一步**：①`schema=tj_preview` 应用 20261130_gr_summary_irs_grn_no.sql ②请求用户授权 push（push=自动部署）③浏览器验收三处页面文案与收货单号显示 ④稳定后再跑 1-2 单确认。 <!-- work-event:focus-20261129_223934_a9827c-0 -->
+- [待核实] 前端文案改动只过了 tsc/vite 构建，未在真浏览器点过；migration 未应用，列表暂不会显示 IRS 收货单号。 <!-- work-event:focus-20261129_223934_a9827c-1 -->
+- [待核实] 成功证据是 DB verified + ledger verified；IRS 端只做过 readback 与单号回填，未再手工翻单据页复核。 <!-- work-event:focus-20261129_223934_a9827c-2 -->
+- [待核实] **对外简报**：收货自动化修好了。今天卡住的那张单（PO-000062）刚才全自动跑完：程序自己在 IRS 里选对采购单、录好收货单（GN26007151）、查回核对、网站也已确认，中间没有人手动干预。请你再新建一张采购单走一遍，确认整条链都能自动完成。 <!-- work-event:focus-20261129_223934_a9827c-3 -->
+
+## 2026-11-29 23:38 — CLI 自动交接留证
+
+<!-- cli-handover:48d9f23b8c64cf4101a1 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/48d9f23b8c64cf4101a1.json`
+- 原会话：`20261129_223934_a9827c`；数据库消息数：492；末条消息：129627。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
