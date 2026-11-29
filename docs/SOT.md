@@ -1,12 +1,12 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 18:44 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 19:18 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：验收子代理deleg_d633194c(Stop解锁编辑器→粘body7到STAGE30_PO_ENTRY→Save→重Run Main)。V3 Designer被Main循环运行锁死(Status Running 2412s)需先Stop才能编辑。完成后重置PO-000057重跑。
 - **当前焦点**：已定位PO-000057 entry真因=REFERENCE_READBACK_NOT_EXACT(读回Reference聚焦毛躁：FILL那步有Click+WAIT3+Click但READBACK只单Click→抄不到值)。修复body7已改好(626动作/IF=8 END=8)写Outbox(sha256 b6d92fa6...)，部署派子代理粘进V3(未验收、可能被换会话打断)。F4已关掉残留PO(实测F4=IRS退出关单)。
 - **下一步**：①验收body7粘贴(动作数626+Save落盘) ②重置PO-000057(账本reset+移xlsx回Pending+unhalt+PAD Run+worker restart) ③重跑验证拿IRS单号 ④缺口1(关打印预览Alt+F4硬件键)+缺口2(F4关单)写进commit流程(连续跑必需)。
-- [待核实] PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回缺第二Click聚焦)，修复body7已改待部署验证。
+- [待核实] deleg_d633194c正执行Stop解锁→粘body7→Save→重Run Main，PO-000057尚未重置重跑。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复(打印预览要硬件键)；F4(不是Ctrl+F4)=IRS退出关单；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
 - **对外简报**：PO-000057卡在"读回单号"这步——程序聚焦没做足、抄不到单号值，安全机制就停了。修复已做好、正在部署，部署完就能重跑这单。
 
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 定位PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回Reference聚焦毛躁：FILL有Click+WAIT3+Click但READBACK只单Click)。修复body7=给读回补WAIT3+第二Click(626动作,IF=8 END=8)，写Outbox sha256 b6d92fa6...，派子代理deleg_e7ab4c9f粘进V3未验收。F4关残留PO实测有效(F4=IRS退出关单)。缺口1(关打印预览)+缺口2(F4关单)待写commit流程。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -38,12 +38,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:e5e28e6bb2783f607265 -->
+<!-- cli-handover:4f26ab987d32cf6893cc -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T18:44:02+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/e5e28e6bb2783f607265.json`
-- 原会话：`20261129_163426_e3bb58`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T19:18:36+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/4f26ab987d32cf6893cc.json`
+- 原会话：`20261129_184402_6fa140`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

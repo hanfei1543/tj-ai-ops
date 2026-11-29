@@ -1563,3 +1563,34 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/e5e28e6bb2783f607265.json`
 - 原会话：`20261129_163426_e3bb58`；数据库消息数：258；末条消息：126643。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 19:18 — CLI自动交接前归档
+
+- 定位PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回Reference聚焦毛躁：FILL有Click+WAIT3+Click但READBACK只单Click)。修复body7=给读回补WAIT3+第二Click(626动作,IF=8 END=8)，写Outbox sha256 b6d92fa6...，派子代理deleg_e7ab4c9f粘进V3未验收。F4关残留PO实测有效(F4=IRS退出关单)。缺口1(关打印预览)+缺口2(F4关单)待写commit流程。
+- [机器铁证] git commit: 748a5f6 docs(sot): PO-000057真因=readback缺双点击聚焦,修复body7待部署验收
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+1/-1)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 242 个改动文件折叠
+- [待核实] **下一步**：①验收body7粘贴(动作数626+Save落盘) ②重置PO-000057(账本reset+移xlsx回Pending+unhalt+PAD Run+worker restart) ③重跑验证拿IRS单号 ④缺口1(关打印预览Alt+F4硬件键)+缺口2(F4关单)写进commit流程(连续跑必需)。 <!-- work-event:focus-20261129_184402_6fa140-0 -->
+- [待核实] PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回缺第二Click聚焦)，修复body7已改待部署验证。 <!-- work-event:focus-20261129_184402_6fa140-1 -->
+- [待核实] **对外简报**：PO-000057卡在"读回单号"这步——程序聚焦没做足、抄不到单号值，安全机制就停了。修复已做好、正在部署，部署完就能重跑这单。 <!-- work-event:focus-20261129_184402_6fa140-2 -->
+
+## 2026-11-29 19:18 — CLI 自动交接留证
+
+<!-- cli-handover:4f26ab987d32cf6893cc -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/4f26ab987d32cf6893cc.json`
+- 原会话：`20261129_184402_6fa140`；数据库消息数：159；末条消息：126874。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
