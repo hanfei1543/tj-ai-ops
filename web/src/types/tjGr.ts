@@ -80,7 +80,10 @@ export interface GrReceiptEvent {
   allow_exceptions?: boolean
   review_note?: string | null
   approved_by?: string | null
+  approved_by_name?: string | null
   approved_at?: string | null
+  /** IRS 收货单号（来自处理记录，列表摘要也带出） */
+  irs_grn_no?: string | null
   released_at?: string | null
   payload_sha256?: string | null
   warnings?: GrWarningOrException[] | string[]

@@ -19,7 +19,7 @@ function fmt(iso?: string | null): string {
 }
 
 /** 收货事件列表：刷新/重开一律从 DB 读取（不依赖本地缓存） */
-export default function ReceiptListPage({ identity, caps }: { identity: GrIdentity; caps: GrCapabilities }) {
+export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: GrCapabilities }) {
   const navigate = useNavigate()
   const [events, setEvents] = useState<GrReceiptEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -89,8 +89,9 @@ export default function ReceiptListPage({ identity, caps }: { identity: GrIdenti
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-slate-900" title={ev.id}>
-                        {ev.event_no || shortId(ev.id)}
+                      <span className="text-sm font-semibold text-slate-900">
+                        {ev.supplier_name || '供应商未知'}
+                        {ev.invoice_no ? ` · 发票 ${ev.invoice_no}` : ''}
                       </span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.cls}`}>{badge.label}</span>
                       {/* receipt_list 摘要只返回 warnings/exception_count；review_required 只在详情返回 */}
@@ -104,14 +105,13 @@ export default function ReceiptListPage({ identity, caps }: { identity: GrIdenti
                           异常 {ev.exception_count}
                         </span>
                       )}
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">v{ev.revision ?? 0}</span>
                     </div>
                     <div className="mt-1 truncate text-sm text-slate-700">
-                      {(ev.po_numbers && ev.po_numbers.length > 0
+                      {((ev.po_numbers && ev.po_numbers.length > 0
                         ? ev.po_numbers
                         : (ev.po_ids ?? []).map(shortId)
-                      ).join(' + ') || '（无采购单编号）'}
-                      {ev.supplier_name ? ` · ${ev.supplier_name}` : ''}
+                      ).join(' + ') || '（无采购单号）')}
+                      {ev.irs_grn_no ? ` · IRS 收货单 ${ev.irs_grn_no}` : ' · IRS 收货单待生成'}
                     </div>
                     <div className="mt-0.5 text-xs text-slate-400">
                       收 {ev.receive_date ?? '—'}
@@ -119,7 +119,6 @@ export default function ReceiptListPage({ identity, caps }: { identity: GrIdenti
                       {ev.invoice_no ? ` · 发票 ${ev.invoice_no}` : ''}
                       {ev.checked_by ? ` · 登记 ${ev.checked_by}` : ''}
                       {ev.updated_at ? ` · ${fmt(ev.updated_at)}` : ''}
-                      {` · 操作人 ${identity.displayName || identity.email}`}
                     </div>
                   </div>
                   <span className="text-xs font-semibold text-emerald-700">查看详情 →</span>

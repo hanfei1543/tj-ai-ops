@@ -119,7 +119,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState<'' | 'save' | 'submit'>('')
   const [event, setEvent] = useState<GrReceiptEvent | null>(null)
-  const [revision, setRevision] = useState(0)
+  const [, setRevision] = useState(0)
   const [allowExceptions, setAllowExceptions] = useState(false)
   const [reviewNote, setReviewNote] = useState('')
   // 非首批（该 PO 已有历史收货）：不预填满额，提示按本次实收确认
@@ -357,11 +357,11 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
       session.saveResult(ev)
       setRevision(session.revision)
       setEvent(ev)
-      const prefix = restored ? '已恢复服务端草稿并保存。' : ''
+      const prefix = restored ? '已恢复之前保存的草稿。' : ''
       setNotice(
         ev.review_required
-          ? `${prefix}草稿已保存（版本 ${session.revision}），但服务端标记需复核（review_required）：请审批人核对后再提交/放行。`
-          : `${prefix}草稿已保存（版本 ${session.revision}）。余量以服务端为准，刷新后可从数据库恢复。`,
+          ? `${prefix}草稿已保存，但有几处需要人工核对：请核对后再提交。`
+          : `${prefix}草稿已保存。`,
       )
       return ev
     } catch (e) {
@@ -418,19 +418,18 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
       setEvent(submitted)
 
       if (submitted.status === 'waiting_mapping') {
-        const badge = receiptStatusBadge(submitted.status)
-        throw new Error(`服务端状态 ${badge.label}，不能自动放行：请先登记映射后重试`)
+        throw new Error('还缺 IRS 采购单号，填上后才能提交')
       }
 
       if (release) {
         if (submitted.review_required && !allowExceptions) {
-          throw new Error('服务端标记需复核（review_required）：请勾选「确认例外」并填写复核说明后再放行')
+          throw new Error('有几处需要核对：请勾选「确认例外」并填写复核说明后再提交')
         }
         if (submitted.review_required && !reviewNote.trim()) {
-          throw new Error('存在异常：放行必须填写复核说明（review_note）')
+          throw new Error('有异常：提交前请填写复核说明')
         }
         if (!documentNumbersPresent(header)) {
-          throw new Error('放行前必须至少填写 Invoice No. 或 Delivery Order No.（合同要求，不能都空）')
+          throw new Error('提交前必须至少填写发票号或送货单号')
         }
         const approved = await approveReceipt({
           id: submitted.id,
@@ -441,22 +440,22 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
         setEvent(approved)
         setRevision(approved.revision)
 
-        // 一键放行：批准后立即 release；缺映射时服务端返回 waiting_mapping（不是错误）
+        // 提交后自动放行：缺 IRS 单号时服务端返回 waiting_mapping（不是错误）
         const released = await releaseReceipt({ id: approved.id })
         setEvent(released.event)
         setRevision(released.event.revision)
         if (released.missing_mappings.length > 0) {
           setNotice(
-            `已批准，但等待映射（waiting_mapping）：${released.missing_mappings.length} 个来源 PO 缺少已验证的 IRS PO 编号。登记映射后才能生成本机任务。`,
+            `已提交，但还有 ${released.missing_mappings.length} 张采购单缺 IRS 采购单号，填上后会自动继续。`,
           )
         } else {
-          setNotice('已提交并放行：本机任务已准备（未推送 IRS）。执行结果以本机回报为准。')
+          setNotice('已提交，系统正在 IRS 录入；完成后这里会显示收货单号。')
         }
       } else {
-        setNotice(`已提交（状态：${receiptStatusBadge(submitted.status).label}）。等待审批，不会自动推送 IRS。`)
+        setNotice('已提交，等审批。')
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '提交失败（请刷新核对服务端状态，不要重复提交）')
+      setError(e instanceof Error ? e.message : '提交失败，请刷新后再试（不要重复提交）')
     } finally {
       session.end()
       setBusy('')
@@ -498,13 +497,8 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
           <h1 className="text-2xl font-bold text-slate-900">登记本次收货</h1>
           <p className="text-sm text-slate-500">
             {targets.length > 0 ? targets.map((p) => p.po_id).join(' + ') : '收货事件'}
-            {targets[0]?.po_type === 'combined' ? '（合并单，来源行按原始 PO 行 UUID 分配）' : ''}
+            {targets[0]?.po_type === 'combined' ? '（合并单）' : ''}
           </p>
-        </div>
-        <div className="text-right text-xs text-slate-500">
-          <div>收货单 UUID</div>
-          <div className="font-mono text-[11px] text-slate-700">{sessionRef.current?.receiptId ?? '…'}</div>
-          <div className="mt-0.5">版本 v{revision}</div>
         </div>
       </header>
 
@@ -757,7 +751,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
             />
           </label>
-          <p className="mt-1 text-[11px] text-slate-400">审批仅代表内部放行；任务发布不等于 IRS 成功。</p>
+          <p className="mt-1 text-[11px] text-slate-400">审批只代表这张单可以提交，实际录入结果以 IRS 为准。</p>
         </section>
       )}
 

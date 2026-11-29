@@ -160,9 +160,6 @@ export default function GrAuthGate({ children }: { children: (identity: GrIdenti
         </div>
       </div>
       <div className="mx-auto max-w-5xl px-4 py-6 md:px-8">
-        <p className="mb-4 text-[11px] text-slate-400">
-          权限由服务器强制（此处只决定按钮显示）；任务发布不等于 IRS 成功。
-        </p>
         {children(identity, caps)}
       </div>
     </div>

@@ -175,52 +175,52 @@ export function receiptStatusBadge(status) {
   const map = {
     draft: ['草稿', 'bg-slate-100 text-slate-600'],
     saved: ['草稿已保存', 'bg-slate-100 text-slate-600'],
-    submitted: ['已提交（待审批）', 'bg-amber-100 text-amber-700'],
-    pending_approval: ['待审批', 'bg-amber-100 text-amber-700'],
-    approved: ['已批准（待放行）', 'bg-emerald-100 text-emerald-700'],
-    waiting_mapping: ['等待映射（waiting_mapping）', 'bg-amber-100 text-amber-700'],
-    released: ['已放行（未推送 IRS）', 'bg-emerald-100 text-emerald-700'],
-    in_progress: ['本机处理中（未验证）', 'bg-blue-100 text-blue-700'],
-    saved_unverified: ['本机已保存（未核对）', 'bg-blue-100 text-blue-700'],
-    verified: ['证据核对通过（未推送 IRS）', 'bg-emerald-100 text-emerald-700'],
-    needs_review: ['需复核（needs_review）', 'bg-red-100 text-red-700'],
-    failed_unsaved: ['保存失败（未写入）', 'bg-red-100 text-red-700'],
+    submitted: ['已提交，等审批', 'bg-amber-100 text-amber-700'],
+    pending_approval: ['等审批', 'bg-amber-100 text-amber-700'],
+    approved: ['已批准，等待录入', 'bg-emerald-100 text-emerald-700'],
+    waiting_mapping: ['等待登记 IRS 采购单号', 'bg-amber-100 text-amber-700'],
+    released: ['已提交，等待录入', 'bg-emerald-100 text-emerald-700'],
+    in_progress: ['IRS 录入中', 'bg-blue-100 text-blue-700'],
+    saved_unverified: ['已录入，待核对', 'bg-blue-100 text-blue-700'],
+    verified: ['收货完成', 'bg-emerald-100 text-emerald-700'],
+    needs_review: ['需要人工核对', 'bg-red-100 text-red-700'],
+    failed_unsaved: ['处理失败（未写入）', 'bg-red-100 text-red-700'],
     rejected: ['已拒绝', 'bg-slate-200 text-slate-600'],
     cancelled: ['已取消', 'bg-slate-200 text-slate-600'],
   }
   const hit = map[raw]
   if (hit) return { label: hit[0], cls: hit[1], raw, known: true }
   return {
-    label: raw ? `未知状态（${raw}），请核对服务端` : '未知状态（空）',
+    label: raw ? `状态：${raw}` : '状态未知',
     cls: 'bg-slate-200 text-slate-600',
     raw,
     known: false,
   }
 }
 
-/** 任务状态徽章：任务发布永远不等于 IRS 成功 */
+/** 任务状态徽章：只描述"处理到哪一步"，成功与否看收货状态 */
 export function taskStatusBadge(status) {
   const raw = String(status ?? '').trim()
   const map = {
-    ready: '任务已准备（未推送 IRS）',
-    planned: '任务已准备（未推送 IRS）',
-    queued: '任务已准备（未推送 IRS）',
-    pending: '任务已准备（未推送 IRS）',
-    claimed: '已领取，等待本机保存（未推送 IRS）',
-    save_attempted: '本机已开始保存（结果未经确认）',
-    sent: '已交本机处理（执行结果未经确认）',
-    dispatched: '已交本机处理（执行结果未经确认）',
-    saved_unverified: '本机回报已保存（未逐行核对）',
-    verified: '本机证据核对通过（未推送 IRS）',
-    done: '本机回报完成（不是 IRS 过账）',
-    completed: '本机回报完成（不是 IRS 过账）',
-    failed_unsaved: '保存失败（从未开始写入，需人工处理）',
-    failed: '执行失败（需人工核对）',
-    needs_review: '需复核（人工处理，不自动重试）',
+    ready: '排队中',
+    planned: '排队中',
+    queued: '排队中',
+    pending: '排队中',
+    claimed: '正在录入',
+    save_attempted: '正在保存',
+    sent: '正在录入',
+    dispatched: '正在录入',
+    saved_unverified: '已录入，待核对',
+    verified: '收货完成',
+    done: '收货完成',
+    completed: '收货完成',
+    failed_unsaved: '处理失败，需人工处理',
+    failed: '处理失败，需人工核对',
+    needs_review: '需要人工核对',
     cancelled: '已取消',
   }
   return {
-    label: map[raw] ?? `未知任务状态（${raw || '空'}），按未推送处理`,
+    label: map[raw] ?? `状态：${raw || '未知'}`,
     raw,
     // 前端永远不认定 IRS 已成功/已过账
     irs_confirmed: false,
@@ -354,8 +354,8 @@ export function validateReceiptForm({ header, lines, identity = null } = {}) {
         code: 'EXTRA_LINE',
         line_no: l?.line_no ?? i + 1,
         message:
-          `${label} 没有可核实的原 PO 来源分配（额外/替代行）：可保存/提交，` +
-          '但放行会被服务端阻止（GR_EXTRA_ASSIGNMENT_REQUIRED），需人工指定来源',
+          `${label} 没有对应的采购单来源（多出的行）：可以保存/提交，` +
+          '但这类行不会自动入账，需要人工处理',
       })
     } else {
       const allocValues = []
