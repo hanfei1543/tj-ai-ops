@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 23:38 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
+> 最后归档: 2026-11-29 23:56 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：已上生产——https://tj-ai-ops.pages.dev/tj-po-system/ （commit 3bac5b4，生产部署 821fe76f 成功）；生产环境已加 VITE_SUPABASE_SCHEMA=tj_preview 与预览同源。下一步＝用户用生产网址点一遍，确认列表显示 GN 号。
@@ -31,11 +31,7 @@
 
 ## 3 未归档缓冲池
 
-- [机器铁证] 2026-11-30 23:42 迁移 20261130_gr_summary_irs_grn_no.sql 经 Management API 应用成功；验证查询返回最近 3 条事件均带 irs_grn_no＝GN26007152 / GN26007151 / GN26007150，approved_by_name＝TohGL。
-- [机器铁证] 2026-11-30 23:43 push feature/stage28-gr-dispatch 至 6ba37b8，CF Pages preview 部署 abfaba51 build→deploy success；产物 index-DSaS0FAG.js 含 收货完成/正在录入/需要人工核对，ReceiptListPage 含 irs_grn_no，ReceiptDetailPage 含 IRS 收货单号/approved_by_name/处理记录，主包 tj_preview 内联；未推送/服务器强制 等旧术语已消失。
-- [待核实] 页面实际渲染（登录后点开收货列表看 GN 号）未做，待用户目视验收。
-- [机器铁证] 2026-11-30 23:49 生产环境 env 加 VITE_SUPABASE_SCHEMA=tj_preview（PATCH 成功，preview 不受影响）；main 由 5dab554 快进到 3bac5b4（309 提交，无冲突）；生产部署 821fe76f build→deploy success，产物 index-DSaS0FAG.js 内联 tj_preview，三个收货页 chunk 与预览一致。
-- [待核实] 生产默认读 public 会缺 tj_gr_* 表（public 只有 6 张 tj_ 表、7 张采购单；业务数据全在 tj_preview：32 事件/16 任务/33 采购单），故生产必须保留该 env 变量，勿删。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00

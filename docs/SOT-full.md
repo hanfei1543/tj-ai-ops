@@ -1787,3 +1787,11 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/48d9f23b8c64cf4101a1.json`
 - 原会话：`20261129_223934_a9827c`；数据库消息数：492；末条消息：129627。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 23:56 — TJ 收货页文案人话化+IRS单号上列表，迁移应用并部署生产(3bac5b4/821fe76f)
+
+- [机器铁证] 2026-11-30 23:42 迁移 20261130_gr_summary_irs_grn_no.sql 经 Management API 应用成功；验证查询返回最近 3 条事件均带 irs_grn_no＝GN26007152 / GN26007151 / GN26007150，approved_by_name＝TohGL。
+- [机器铁证] 2026-11-30 23:43 push feature/stage28-gr-dispatch 至 6ba37b8，CF Pages preview 部署 abfaba51 build→deploy success；产物 index-DSaS0FAG.js 含 收货完成/正在录入/需要人工核对，ReceiptListPage 含 irs_grn_no，ReceiptDetailPage 含 IRS 收货单号/approved_by_name/处理记录，主包 tj_preview 内联；未推送/服务器强制 等旧术语已消失。
+- [待核实] 页面实际渲染（登录后点开收货列表看 GN 号）未做，待用户目视验收。
+- [机器铁证] 2026-11-30 23:49 生产环境 env 加 VITE_SUPABASE_SCHEMA=tj_preview（PATCH 成功，preview 不受影响）；main 由 5dab554 快进到 3bac5b4（309 提交，无冲突）；生产部署 821fe76f build→deploy success，产物 index-DSaS0FAG.js 内联 tj_preview，三个收货页 chunk 与预览一致。
+- [待核实] 生产默认读 public 会缺 tj_gr_* 表（public 只有 6 张 tj_ 表、7 张采购单；业务数据全在 tj_preview：32 事件/16 任务/33 采购单），故生产必须保留该 env 变量，勿删。
