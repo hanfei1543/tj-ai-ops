@@ -1259,3 +1259,35 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/388e53c4c5c940058e45.json`
 - 原会话：`20261129_064359_a98c57`；数据库消息数：188；末条消息：122442。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 09:15 — CLI自动交接前归档
+
+- 供应商录入塞值→敲键盘已改new_body4第385/403行并部署V3；PO-000047自动推但失败根因=IRS PO+GRN双窗口残留(Click Edit40找不到元素→Runtime error→IPC超时)，已Ctrl+F4关双窗口清界面，下一步重新Run V3+重推PO-000047验证。
+- [机器铁证] git commit: bb28c2d docs(sot): 档二——供应商塞值→敲键盘已改new_body4并部署V3；PO-000047失败根因=IRS双窗口残留已清界面
+- [机器铁证] git commit: 337b774 docs(sot): 档二对齐+纠正——PO-000046线上实跑FORM_CLEAN新版(new_body4)，改第385/403行塞值→敲键盘，撤销live_body误改
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 207 个改动文件折叠
+- [待核实] **下一步**：①重新Run V3(现Status=Runtime error已停) ②重推PO-000047到Pending ③观察录单结果(验证敲键盘修复+界面已清) ④窗口污染遗留：流程目前不自动关窗，录单失败会留脏窗口污染后续单，需后续加自动清理。 <!-- work-event:focus-20261129_082143_92ea7e-0 -->
+- [待核实] PO-000046 vendor真因=塞值进Edit40不触发IRS识别；须改new_body4第385/403行塞值→真实敲键盘(点框+Ctrl+A+SendKeys敲G_PSupplierCode+回车)，已改好待部署PAD重跑验证。 <!-- work-event:focus-20261129_082143_92ea7e-1 -->
+- [待核实] **对外简报**：供应商录入的bug已修好并部署到录单脚本；你新建的PO-000047系统自动推过来了，又被IRS里两个旧窗口挡了一下(界面乱点不到输入框)；旧窗口已关干净，下一步重新跑一遍验证。 <!-- work-event:focus-20261129_082143_92ea7e-2 -->
+
+## 2026-11-29 09:15 — CLI 自动交接留证
+
+<!-- cli-handover:21f8844e64a4ab0d95bf -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/21f8844e64a4ab0d95bf.json`
+- 原会话：`20261129_082143_92ea7e`；数据库消息数：276；末条消息：123135。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
