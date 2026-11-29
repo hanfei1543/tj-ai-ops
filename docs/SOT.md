@@ -3,7 +3,7 @@
 > 最后归档: 2026-11-29 22:39 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：GRN「选 PO」真机序列已摸通并落成 docs/handoffs/grn-f6-po-select-recipe.md（View PO 物理点击开面板 → F6 等 2-3s → 搜索框(930,272)输入 PO 号 → 列表 1 行 → OK(568,822) → PO# 自动填 → >> 带明细）。下一步＝按 recipe 第三节改 GRN_ENTRY body：F6 后 WAIT 3、点第一行(594,316)、坐标(210,397)读回、失败重试一次后 fail-closed PO_SELECT_FAILED，然后重贴 PAD、重跑 bcad14db。
+- **接续锚点**：fix2 body 已备好未上机——`scratch/v3_grn_entry_fix2.txt`（594 行，sha a55043c4；相对 fix1 只改 4 处：F6 后 WAIT 1→4、点搜索框后 1→2、去掉 {Down} 改为点第一行(594,316)、OK 后 WAIT 2→3）。下一步＝用 pad_paste.py 同法（把 WID 换成当前 Designer w-10424066、目标子流程 STAGE30_GRN_ENTRY）重贴保存并核对动作数 → PAD Main Run → 重投 bcad14db。
 - **当前焦点**：本会话只做真机验证、没改 PAD（PAD Main 仍 Stop，worker 空转，IRS 无遗留表单）。已确认 PAD 现有 6 个坐标全对，坏在时序（F6 后只等 1 秒，弹窗数据未加载完就过滤 → 网格空 → OK 返回空）＋无「选单成功」校验（无条件置 G_F6Verified=True）。空表单上根本没有 PO Information 面板，必须先物理点 View PO 才有；UIA 语义点 View PO 无效。
 - **下一步**：①按 recipe 改 body 出 fix2（含读回校验与一次重试）②剪贴板重贴进 V3 的 STAGE30_GRN_ENTRY 并保存、核对动作数与 sha ③PAD Main Run + 重投 bcad14db（先 SQL 回查仍 0 收货单）④跑通后请用户新开一张单验证「建单→自动采购→点收货→自动收货」整链。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
