@@ -1,11 +1,12 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 10:52 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 11:43 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：UI picker已弹出(w-7737588)，鼠标hover到Barcode框中心(308,457)→ctrl+click抓取→Done→拿selector改IRS_Add_Item Click。
-- **当前焦点**：已请用户开新PO窗口(frmPurchaseOrder已开)；Barcode框已定位(210,447,197×20)、Account(183,189)、Reference(209,257)；agent-desktop读不到AutomationId/Class，须UI picker抓取。
-- **下一步**：①UI picker hover(308,457) ctrl+click抓Barcode框 ②Done拿真实selector ③改IRS_Add_Item Click(原Edit...4点Account)+IRS_Select_UOM ④清空重贴两子流程+Save+Run ⑤用户录新单验证。
+- **接续锚点**：让用户录新单验证完整流程（供应商→Reference→商品编码→UOM→保存）。
+- **当前焦点**：Barcode框(Edit19)+UOM(sbUOM Button3+txtSearch Edit20)两子流程已抓真实selector并改好Save，0错误；IRS里残留一张测试PO(已录1050013000060)待用户关。
+- **下一步**：①用户录新单 ②worker自动录单验证商品编码进Barcode、UOM正确 ③关测试PO窗口 ④验收通过后整理项目skill。
+- [待核实] 商品编码框真实selector=Edit19、UOM下拉按钮=Button3、UOM搜索框=Edit20（UI picker抓取，class+index序号会漂移，须顺风车核对）。
 - [机器铁证] 上一会话"Edit...4→Edit'1'"方案已实测证伪：Edit'1'(AutomationId短名)不在ControlRepository，启用态Click引用它粘贴被PAD整体拒绝(动作数0)；DISABLE动作不校验所以原DISABLE的PopulateTextField能粘。ControlRepository(frmPurchaseOrder)仅有Edit'40'(Account/txtCode)、Edit'...8'(Reference/txtReference)、Edit'...2'(Qty)、Edit'...3'(U/Price)，无Barcode框、无UOM框条目。
 - [机器铁证] Reference已用Click→WAIT3→Click→Ctrl+A→SendKeys修复，624动作已部署V3 Save+Run 0错误；worker曾卡死已restart。
 - [机器铁证] 供应商录入已改new_body4第385/403行(两处PopulateTextField→Click点Edit40+Ctrl+A+SendKeys敲G_PSupplierCode)，IF/END平衡(IF96+LOOP3=END99)，600动作，已部署V3并Save+重开核对落盘。
@@ -62,7 +63,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 证伪上会话"Edit...4→Edit'1'"方案(短名selector粘贴被PAD拒)；Barcode框AX定位(210,447,中心308,457)，用户已开新PO窗口，UI picker已弹出(w-7737588)待hover抓取。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -73,12 +74,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:b2a99de100759a3b9be9 -->
+<!-- cli-handover:d5aa834daf01d1ac3db1 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T10:52:32+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/b2a99de100759a3b9be9.json`
-- 原会话：`20261129_100008_3a58d6`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T11:43:17+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d5aa834daf01d1ac3db1.json`
+- 原会话：`20261129_105232_981363`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
