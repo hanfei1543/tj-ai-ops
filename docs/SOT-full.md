@@ -1532,3 +1532,34 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/970967d42b57da8183a7.json`
 - 原会话：`20261129_155421_2fef8f`；数据库消息数：212；末条消息：126217。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 18:44 — CLI自动交接前归档
+
+- PO-000056跑通后收尾：打印预览窗(缺口1残留)已手动关(focus-window+alt+f4 --force)；worker恢复5步(reset账本+移xlsx+unhalt+先PAD Run再restart)已沉淀进pad-designer-body-repaste技能；动作数核对改用screenshot+vision(find --role option虚拟化不可靠)。缺口1自动关窗修复body仍待部署V3。
+- 用户网站已批准新PO但状态waiting_mapping、未进PO队列Pending；待查po_push outbox是否dispatch→PO队列Pending有无新xlsx→worker是否claim→gr_po_mappings是否缺失。waiting_mapping=release后缺mapping的正常中间态(worker处理+mapping_ack回写IRS单号才解除)。
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+1/-1)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 241 个改动文件折叠
+- [待核实] **下一步**：①查waiting_mapping根因(po_push outbox是否dispatch/PO队列Pending有无新xlsx/worker是否claim/gr_po_mappings是否缺失) ②推进该PO跑通 ③部署缺口1修复(自动关打印页,Alt+F4→SendTextAsHardwareKeys:True) ④连续多单验收+auto GR。 <!-- work-event:focus-20261129_163426_e3bb58-0 -->
+- [待核实] waiting_mapping=release后缺mapping的正常中间态(worker处理+mapping_ack回写IRS单号才解除)；用户新PO卡这里需定位po_push dispatch链断点。 <!-- work-event:focus-20261129_163426_e3bb58-1 -->
+- [待核实] **对外简报**：测试单PO-000056整单跑通拿到IRS单号；你刚批准的新单现在停在「等待映射」，我在查它为什么没自动推进。 <!-- work-event:focus-20261129_163426_e3bb58-2 -->
+
+## 2026-11-29 18:44 — CLI 自动交接留证
+
+<!-- cli-handover:e5e28e6bb2783f607265 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e5e28e6bb2783f607265.json`
+- 原会话：`20261129_163426_e3bb58`；数据库消息数：258；末条消息：126643。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
