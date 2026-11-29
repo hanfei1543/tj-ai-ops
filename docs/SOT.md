@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 16:34 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：继续重贴STAGE30_PO_COMMIT修复body到V3 Designer——先解决切tab卡点。
-- **当前焦点**：修复body已生成写到Outbox(148行加聚焦)，但重贴卡在切STAGE30_PO_COMMIT tab(语义click/focus/物理mouse-click都切不到，Main始终selected)。
-- **下一步**：①解决切tab(试SubFlowDropDown下拉点选或重核tab坐标物理点击) ②focus Actions listbox(ProgramItemsListBoxActions)后ctrl+a→ctrl+x→clip_set→ctrl+v重贴 ③核对148动作+Save+重开 ④unhalt worker+重跑PO-000056 ⑤通过后继续GR。
-- [待核实] 保存失败根因=STAGE30_PO_COMMIT读回Reference(Edit'...r8_ad1'8)在录入明细后焦点丢失读错框；修复=读回前加Click+WAIT3+Click聚焦(仿body6成功模式)，body已生成未部署。
+- **接续锚点**：修复body已重贴进V3 Designer并Save(148动作无错误)，下一步=谨慎unhalt+重跑PO-000056验证commit保存。
+- **当前焦点**：切tab卡点已破(根因=孤儿Run会话锁死编辑器Status Running 3752s，点Stop解锁后语义click切tab即成功)；修复body(读回Reference前加WAIT3+Click聚焦)已重贴148动作、Errors清零、已Save(Console Modified<1min)。
+- **下一步**：①读worker halt机制(勿盲目unhalt) ②unhalt+重跑PO-000056验证commit保存readback核对通过 ③通过后继续GR。
+- [待核实] 切tab失败根因=Designer被孤儿Run会话锁死(worker已halt但PAD Main循环仍Running)，点Stop后才解锁可切tab；修复body已部署但尚未真机重跑验证。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)。
-- **对外简报**：测试单PO-000056录入全对，卡在最后「保存」时程序核对编号读错框、为防重复入账主动停住没存（IRS确认没存进去）。根因已定位、修复方案已备好，只差把修复贴回PAD那一步（卡在切标签页），下次继续。
+- **对外简报**：PO-000056卡在「保存前核对编号」的问题，修复方案已贴回PAD并保存好了；现在要重启自动录单程序让它把这单重跑一遍，验证保存能通过，通过后你就能录单。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 修复body已重贴进V3 Designer并Save：切tab卡点根因=孤儿Run会话锁死编辑器(Status Running 3752s)，点Stop解锁后语义click切STAGE30_PO_COMMIT成功；ctrl+a→ctrl+x→clip_set(sha38116f93核对)→ctrl+v重贴148动作、Errors清零(变量CCommitXxx由SET自动重建)、已Save(Console Modified<1min)。下一步=谨慎unhalt+重跑PO-000056。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
