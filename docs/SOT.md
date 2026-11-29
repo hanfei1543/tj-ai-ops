@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 20:37 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000060 commit 根因已定位到门禁 Reference 读回（REFERENCE_READBACK_MISMATCH_NO_SAVE，F8 未按），F4 关单无关可保留；等用户批准做一次 commit 重试复现以验证 selector 漂移假设。
-- **当前焦点**：PO-000060 测试单 commit 失败已查清：PAD result（po\processed\result-7f34580e….json）= commit_failclosed / save_invoked=false / reason=REFERENCE_READBACK_MISMATCH_NO_SAVE；SQL post_readback_po(PO-000060,4000/N06) row_count=0 → 未入库；IRS 屏上仍是未保存草稿（txtReference=PO-000060、Account=4000/N06、1 行 1040010000097 数量1 价9.8）。fix2→fix3 diff 仅 2 行（F4+WAIT，在保存成功后 THEN 分支内），门禁段字节相同。
-- **下一步**：①（需用户批准）只重试一次 po_commit 复现——单据未保存、单次保存无重复风险，通过即属预期入库 ②若再报同一 reason，改门禁 Reference/供应商读取方式（appmask 位置序号 Edit …ad1 8 随控件数量漂移；改用稳定定位或读前先 Esc/聚焦）③PO 段稳定后转 GR。
-- [待核实] 失败机制初判：appmask 位置序号命中的输入框随窗口控件数量漂移（或点击未落焦），Ctrl+A/C 取到空/旧剪贴板 → Reference 读回不匹配；PO-000058 19:36 commit_submitted 说明同一 selector 曾经可用，属状态相关而非代码改动。
-- **已排除/勿重试**：勿重跑 PO-000058 entry（已入库 PO26000814）；勿重跑建单脚本；勿碰 V2 Designer；勿把软件模拟 Alt+F4 当修复；F4=IRS 退出关单（保留，本次未执行过）。
-- **对外简报**：查清了——上一张单根本没有保存（系统里查不到），所以没有重复入账风险；失败卡在「保存前先核对单号」，不是新加的关单步骤，单据还开在屏幕上等你决定下一步。
+- **接续锚点**：fix4 已粘进 PO_COMMIT 并保存落盘（178 动作，sha256 e9338e83），Main 已重跑；下一步需要一张**新测试单**（PO-000060 账本已终态 needs_review，重投会被 duplicate_skipped 跳过）。
+- **当前焦点**：commit 门禁读取已加固：Reference/Supplier 读回改为「双击同元素 + WAIT 2 + Ctrl+A/C + WAIT 1 读剪贴板」，失配再试一次（REFERENCE/SUPPLIER_READBACK_EXACT_ON_RETRY），对齐 entry 流程已验证的双击模式；F4 关单保留不动。PO-000060 核实未入库（SQL row_count=0）、无重复风险；PAD result 明确 reason=REFERENCE_READBACK_MISMATCH_NO_SAVE、save_invoked=false。
+- **下一步**：①用户新设一张测试 PO（或授权我经网站 API 建单）丢 Pending ②跑通 entry→commit(新门禁)→F4 关单→读回→mapping/ACK ③PO 段稳定后转 GR。
+- [待核实] 失败机制初判：commit 门禁单次点击无等待，点击未落焦导致 Ctrl+A/C 取到空/旧剪贴板 → Reference 读回不匹配；entry 用双击+WAIT 3 从未失败，故按该模式加固（未在真机复现验证）。
+- **已排除/勿重试**：勿重投 PO-000060（worker ledger seq3513 已 terminal，会 duplicate_skipped）；勿重跑 PO-000058 entry（已入库 PO26000814）；勿碰 V2 Designer；F4=IRS 退出关单（保留）。
+- **对外简报**：保存前核对单号那一步已经改稳（多点一次、多等两秒、不对再试一次），界面刷新结果已存好、自动流程也重新跑起来了；上一张单确认没存进系统，接下来需要你再设一张测试单跑一遍。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -30,7 +30,9 @@
 
 - [机器铁证] PO-000060 未入库：SQL post_readback_po(PO-000060,4000/N06,1) row_count=0,document_found=false；PAD result-7f34580e….json(UTF-16)=commit_failclosed/save_invoked:false/reason:REFERENCE_READBACK_MISMATCH_NO_SAVE；worker ledger seq3513 needs_review/save_ambiguous；worker_ctl status running=false。
 - [机器铁证] fix2→fix3 仅多 2 行（{F4}+WAIT，位于 THEN 保存成功分支内），门禁段与 fix2 字节相同；IRS 当前 MDI 草稿：txtReference=PO-000060, txtCode=4000/N06, 行 1040010000097 qty1 price9.8, Date=27/Nov/2026。
-- [待核实] 门禁 selector 漂移假设未证实：需一次 commit 重试复现（待用户批准）。
+- [机器铁证] fix4 已落盘 V3 PO_COMMIT：本地 scratch/v3_po_commit_fix4.txt sha256 e9338e83…（9763B），Outbox 同名文件 sha 一致，bridge CLIP_SET 记录 sha 一致；粘贴后状态栏 178 Actions，Ctrl+S 保存（Stop 后切页确认 178），Main 已重跑 Running。改动=Reference/Supplier 读回各改为双击+WAIT 2+CtrlA/C，失配再试一次；F4 关单段未动。
+- [机器铁证] PO-000060 push_intent 仍 state=delivered（tj_preview.tj_po_push_intents id 6956e7d5），但 worker ledger seq3513 已 terminal needs_review → 重投会被 duplicate_skipped。
+- [待核实] 门禁加固是否解决 REFERENCE_READBACK_MISMATCH 未在真机验证：需新测试单跑一遍。
 - (空)
 ## CLI 自动交接状态
 

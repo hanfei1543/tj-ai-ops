@@ -1,0 +1,178 @@
+SET CCommitVersion TO $'''PO_COMMITSAVE_STAGE30_V1'''
+SET CCommitSaved TO False
+SET CCommitConfirmClicked TO False
+SET CCommitSaveAttempted TO False
+SET CCommitRespAllowed TO False
+SET CCommitReason TO $'''NOT_ATTEMPTED'''
+SET CCommitGateOpen TO False
+SET CCommitIdentityExact TO False
+SET CCommitProtectedBlocked TO False
+SET CCommitUnexpectedYes TO False
+SET CCommitReferenceBlank TO False
+SET CCommitCloseAllowed TO False
+SET CCommitReadbackReference TO $''''''
+IF CCommitAllowed = $'''ALLOW_ONE_SAVE''' THEN
+    IF CCommitIntentId <> $'''''' THEN
+        IF CCommitRequestId <> $'''''' THEN
+            IF CCommitTaskId <> $'''''' THEN
+                IF CCommitExpectedPOId <> $'''''' THEN
+                    IF CCommitExpectedSupplierCode <> $'''''' THEN
+                        SET CCommitGateOpen TO True
+                        SET CCommitReason TO $'''GATE_PRECHECK_PASS_IDENTITY_NOT_CHECKED'''
+                    END
+                END
+            END
+        END
+    END
+END
+IF CCommitGateOpen = False THEN
+    SET CCommitReason TO $'''SAVE_NOT_ALLOWED_GATE_CLOSED'''
+    SET CCommitRespAllowed TO True
+END
+IF CCommitGateOpen = True THEN
+    IF CCommitExpectedPOId = $'''PO-000011''' THEN
+        SET CCommitGateOpen TO False
+        SET CCommitProtectedBlocked TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF CCommitExpectedPOId = $'''PO-000028''' THEN
+        SET CCommitGateOpen TO False
+        SET CCommitProtectedBlocked TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF CCommitExpectedPOId = $'''PO-900003''' THEN
+        SET CCommitGateOpen TO False
+        SET CCommitProtectedBlocked TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF CCommitExpectedPOId = $'''PO26000778''' THEN
+        SET CCommitGateOpen TO False
+        SET CCommitProtectedBlocked TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF CCommitExpectedPOId = $'''PO26000785''' THEN
+        SET CCommitGateOpen TO False
+        SET CCommitProtectedBlocked TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF CCommitExpectedPOId = $'''PO26000784''' THEN
+        SET CCommitGateOpen TO False
+        SET CCommitProtectedBlocked TO True
+    END
+END
+IF CCommitProtectedBlocked = True THEN
+    SET CCommitReason TO $'''PROTECTED_HISTORICAL_DOCUMENT_BLOCKED'''
+    SET CCommitRespAllowed TO True
+END
+IF CCommitGateOpen = True THEN
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+        SET CCommitUnexpectedYes TO True
+        SET CCommitGateOpen TO False
+        SET CCommitReason TO $'''STOP_UNEXPECTED_YES_POPUP_NO_SAVE'''
+        SET CCommitRespAllowed TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] InstantCheck: False) THEN
+        SET CCommitReason TO $'''IDENTITY_READBACK_PENDING'''
+    ELSE
+        SET CCommitGateOpen TO False
+        SET CCommitReason TO $'''STOP_PO_FORM_REFERENCE_NOT_FOUND_NO_SAVE'''
+        SET CCommitRespAllowed TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+    WAIT 2
+    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+    Clipboard.Clear _
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 1
+    Clipboard.GetText Text=> CCommitReadbackReference
+    IF CCommitReadbackReference = CCommitExpectedPOId THEN
+        SET CCommitIdentityExact TO True
+    ELSE
+        IF CCommitReadbackReference = $'''''' THEN
+            SET CCommitReferenceBlank TO True
+        END
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        WAIT 2
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        Clipboard.Clear _
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 1
+        Clipboard.GetText Text=> CCommitReadbackReference
+        IF CCommitReadbackReference = CCommitExpectedPOId THEN
+            SET CCommitIdentityExact TO True
+            SET CCommitReferenceBlank TO False
+            SET CCommitReason TO $'''REFERENCE_READBACK_EXACT_ON_RETRY'''
+        ELSE
+            SET CCommitGateOpen TO False
+            SET CCommitReason TO $'''REFERENCE_READBACK_MISMATCH_NO_SAVE'''
+            SET CCommitRespAllowed TO True
+        END
+    END
+END
+IF CCommitGateOpen = True THEN
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] InstantCheck: False) THEN
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        WAIT 2
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        Clipboard.Clear _
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 1
+        Clipboard.GetText Text=> CCommitReadbackSupplier
+        IF CCommitReadbackSupplier = CCommitExpectedSupplierCode THEN
+            SET CCommitIdentityExact TO True
+        ELSE
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            WAIT 2
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> CCommitReadbackSupplier
+            IF CCommitReadbackSupplier = CCommitExpectedSupplierCode THEN
+                SET CCommitIdentityExact TO True
+                SET CCommitReason TO $'''SUPPLIER_READBACK_EXACT_ON_RETRY'''
+            ELSE
+                SET CCommitGateOpen TO False
+                SET CCommitReason TO $'''SUPPLIER_READBACK_MISMATCH_NO_SAVE'''
+                SET CCommitRespAllowed TO True
+            END
+        END
+    ELSE
+        SET CCommitGateOpen TO False
+        SET CCommitReason TO $'''STOP_PO_FORM_SUPPLIER_NOT_FOUND_NO_SAVE'''
+        SET CCommitRespAllowed TO True
+    END
+END
+IF CCommitGateOpen = True THEN
+    SET CCommitSaveAttempted TO True
+    SET CCommitReason TO $'''SAVE_PRESSED_SINGLE_SHOT'''
+    MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{F8}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+    WAIT 2
+    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\' 3'] InstantCheck: False) THEN
+        SET CCommitConfirmClicked TO True
+        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\' 3'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+        SET CCommitReason TO $'''SAVE_CONFIRM_CLICKED_UNVERIFIED_READBACK_REQUIRED'''
+        SET CCommitRespAllowed TO True
+        WAIT 2
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Alt}({F4})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: True
+        WAIT 2
+        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{F4}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+        WAIT 2
+    ELSE
+        SET CCommitConfirmClicked TO False
+        SET CCommitReason TO $'''SAVE_RESULT_UNKNOWN_CONFIRM_NOT_SEEN'''
+        SET CCommitRespAllowed TO False
+    END
+END
+IF CCommitCloseAllowed = True THEN
+    UIAutomation.CloseWindow.Close Window: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Close\' 2']
+END
