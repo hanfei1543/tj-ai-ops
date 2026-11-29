@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-29 22:39 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：fix2 body 已备好未上机——`scratch/v3_grn_entry_fix2.txt`（594 行，sha a55043c4；相对 fix1 只改 4 处：F6 后 WAIT 1→4、点搜索框后 1→2、去掉 {Down} 改为点第一行(594,316)、OK 后 WAIT 2→3）。下一步＝用 pad_paste.py 同法（把 WID 换成当前 Designer w-10424066、目标子流程 STAGE30_GRN_ENTRY）重贴保存并核对动作数 → PAD Main Run → 重投 bcad14db。
-- **当前焦点**：本会话只做真机验证、没改 PAD（PAD Main 仍 Stop，worker 空转，IRS 无遗留表单）。已确认 PAD 现有 6 个坐标全对，坏在时序（F6 后只等 1 秒，弹窗数据未加载完就过滤 → 网格空 → OK 返回空）＋无「选单成功」校验（无条件置 G_F6Verified=True）。空表单上根本没有 PO Information 面板，必须先物理点 View PO 才有；UIA 语义点 View PO 无效。
-- **下一步**：①按 recipe 改 body 出 fix2（含读回校验与一次重试）②剪贴板重贴进 V3 的 STAGE30_GRN_ENTRY 并保存、核对动作数与 sha ③PAD Main Run + 重投 bcad14db（先 SQL 回查仍 0 收货单）④跑通后请用户新开一张单验证「建单→自动采购→点收货→自动收货」整链。
+- **接续锚点**：fix2 已上机——`scratch/v3_grn_entry_fix2.txt`（sha a55043c4）已用 pad_paste_v3.py 重贴进 V3 的 STAGE30_GRN_ENTRY 并 Ctrl+S 保存，Designer 状态栏 593 Actions 与预期一致（只验了动作数，**未运行**）。下一步＝把 bcad14db 重新入队 + PAD Main Run，跑一次真机验证选 PO 是否成功（失败会 fail-closed，不会写出脏单）。
+- **当前焦点**：真机验证＋fix2 上机已完成，**还没跑过**。PAD Main 仍 Stop、worker 空转、IRS 无遗留表单，bcad14db 仍是 claimed/attempt2、无 IRS 收货单。根因结论：空表单无 PO Information 面板（须先物理点 View PO）、F6 弹窗要 2-3s 加载、PAD 只等 1 秒就过滤导致网格空、OK 返回空，且代码无条件置 G_F6Verified=True 掩盖真因。
+- **下一步**：①把 bcad14db 重新入队（task→ready、outbox→pending、清 claimed、GR_Queue 文件回 Pending；协议以 worker-core 为准，别手改状态机）②PAD Main Run（V3 实例）③跑通则确认 IRS 收货单号＋网站回填；仍 fail-closed 就看 reason 继续改 ④之后请用户新开一张单验证整链。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
 - [待核实] GRN 两次失败根因＝F6 后 PO#/明细仍空，IRS 无收货单（SQL 回查 0 行）。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
