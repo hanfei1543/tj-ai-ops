@@ -33,6 +33,13 @@
 - [机器铁证] 真因修复：tj_gr_verify_evidence 发票号比较改大小写不敏感（migration 20261130_gr_verify_invoice_case_insensitive.sql 已应用到线上）；worker 原始 verified 证据（tj_gr_task_callbacks id=91）复跑 verify 由 ok:false(mismatch irs_invoice_no T555684 vs t555684)→ok:true。
 - [PROGRESS] 任务收尾为人工修复：needs_review→saved_unverified（tj_gr_audit task_status_manual_repair 已记），再经 tj_gr_api task_result 以 executor 身份重放 verified（callback cb-verified-repair-50088ae2-20261130-v2）；脚本 scratch/gr_verify_repair.py，证据快照 scratch/gr_grn_evidence_50088ae2.json。
 - [机器铁证] GR 自动放行已上线（用户批准）：migration 20261130_gr_auto_release.sql 已应用——core+人工入口+auto_release+两触发器；实测 verified 事件调用=STATE verified（不重复放行）、缺映射事件=MAPPING_MISSING（不建任务）。
+- [机器铁证] 自动放行真机生效：PO-000062 映射 verified_at=22:16:16 → 事件 GR-20261129-8165795b 自动 released（同秒）+ 任务 bcad14db 建立 + outbox dispatched + worker 领取；无需人工点放行。
+- [机器铁证] PO-000062 采购段自动跑通：IRS PO26000816（4000/A03，1010001000002 qty1 19.76，SQL post_readback_po row_count=1）；`tj_gr_po_mapping_ack` 映射 + `tj_po_ack_ingest` ACK accepted（receipt 98b4a974）；worker ledger seq3522-3525，其中 3525=needs_review save_intent_interrupted。
+- [机器铁证] watchdog v1 误杀真因：watchdog.log 22:10:02「heartbeat stale 1059s, restarting worker」，正在保存 PO-000062 的进程被杀 → 账本停在 save_attempted。已部署 watchdog v2（C:\TJ_STAGE29\worker\watchdog-worker.ps1，2052B sha b3d266f1…）：先读 worker.loop.lock 的 pid，进程活着只记日志不重启，僵死>30 分钟才强杀；单次试跑确认不误杀（worker pid 未变）。
+- [机器铁证] GRN_ENTRY PO 号读回加固已落盘 V3：双击点 Edit 15 + WAIT 2 + CtrlA/C + 失配再重试一次；593 动作（原 576），重开复核 593/Errors 0；本地 scratch/v3_grn_entry_fix1.txt sha b28e6ce0…、Outbox grn_entry_fix1.txt 同 sha。
+- [机器铁证] 但 GR 仍两次 fail-closed(PO_FIELD_MISMATCH)：PAD result 5873799a（attempt1）与 be8da7cb（attempt2）均为 entry_failclosed，evidence actual/header/full_grid 全 false；截图为证：GRN 窗口有 PO26000816+供应商，但 PO Information 明细空、PO# 输入框空；手动 focus IRS 后按 F6 也不弹选单 → 流程把「点 Account(242,199)+F6+盲坐标 OK(568,822)/选行(210,397)」当成功、实际没选中。IRS SQL post_readback(GRN, PO26000816) row_count=0 → 全程没有生成收货单，无重复风险。
+- [机器铁证] 任务 bcad14db 现为 claimed/attempt2，账本已补 received 记录、任务文件已回 GR_Queue\Pending；DB 曾按人工修复置 ready 并写 tj_gr_audit(task_status_manual_repair)；worker pid 18068 在跑但 PAD Main 已 Stop（22:47 手动 Stop 便于排查）。
+- [待核实] IRS 里遗留一张空的 Goods Received Note #PO26000816 表单，F4/ESC（软件与 --force）均未关掉；下次开跑前需先清掉，或确认流程能在残留表单上正确选单。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
