@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 16:34 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：修复body已重贴进V3 Designer并Save(148动作无错误)，下一步=谨慎unhalt+重跑PO-000056验证commit保存。
-- **当前焦点**：切tab卡点已破(根因=孤儿Run会话锁死编辑器Status Running 3752s，点Stop解锁后语义click切tab即成功)；修复body(读回Reference前加WAIT3+Click聚焦)已重贴148动作、Errors清零、已Save(Console Modified<1min)。
-- **下一步**：①读worker halt机制(勿盲目unhalt) ②unhalt+重跑PO-000056验证commit保存readback核对通过 ③通过后继续GR。
-- [待核实] 切tab失败根因=Designer被孤儿Run会话锁死(worker已halt但PAD Main循环仍Running)，点Stop后才解锁可切tab；修复body已部署但尚未真机重跑验证。
-- **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)。
-- **对外简报**：PO-000056卡在「保存前核对编号」的问题，修复方案已贴回PAD并保存好了；现在要重启自动录单程序让它把这单重跑一遍，验证保存能通过，通过后你就能录单。
+- **接续锚点**：PO_COMMIT修复已部署并重跑，但重跑卡在IRS_Select_UOM(selector r8_ad1'20失效)——根因=IRS表单残留旧草稿(上轮失败留1行+本轮重录追加第2行qty1@18.00)，需先清表单再重跑。
+- **当前焦点**：PO_COMMIT修复已重贴并Save验证通过；unhalt+PAD Run+worker restart已做，worker领PO-000056跑entry但IRS表单脏(2行=164+18=182，应为1行164)，PAD在IRS_Select_UOM第3行报Click Edit'...r8_ad1'20 failed(Runtime error)。
+- **下一步**：①清IRS残留表单(删多余第2行，先只读核对再动) ②重跑PO-000056(先清表再entry) ③commit保存验证PO_COMMIT修复readback核对 ④通过后继续GR。
+- [待核实] 重跑失败根因=IRS表单残留上轮未存草稿(entry追加而非清空)，致第2行多余(qty1@18.00)+IRS_Select_UOM的r8_ad1'20 selector失效；PO_COMMIT修复本身尚未被验证(卡在entry前)。
+- **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
+- **对外简报**：PO-000056卡「保存前核对编号」的修复已贴回PAD并保存好了；但重跑这单时发现系统界面还留着上一轮没存掉的草稿，导致多了一行、跑到「选单位」那步报错。要先清掉这残留草稿再重跑，就能验证保存修复了。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 修复body已重贴进V3 Designer并Save：切tab卡点根因=孤儿Run会话锁死编辑器(Status Running 3752s)，点Stop解锁后语义click切STAGE30_PO_COMMIT成功；ctrl+a→ctrl+x→clip_set(sha38116f93核对)→ctrl+v重贴148动作、Errors清零(变量CCommitXxx由SET自动重建)、已Save(Console Modified<1min)。下一步=谨慎unhalt+重跑PO-000056。
+- [PROGRESS] PO_COMMIT修复已部署并重跑尝试：unhalt(归档save_ambiguous halt锁)+PAD Run+worker restart完成，worker领PO-000056跑entry；但IRS表单残留上轮草稿(2行=164+18=182应为1行164)，PAD在IRS_Select_UOM第3行报Click Edit'...r8_ad1'20 failed(Runtime error)，worker循环重查delivery。已stop worker。教训=重跑PO必须先清IRS表单(entry会追加重复行)。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
