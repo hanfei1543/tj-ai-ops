@@ -1,13 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 10:00 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 10:52 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：修IRS_Add_Item/IRS_Select_UOM的Click选择器(Edit...4→Edit'1'、Edit...6→Edit'K')→重部署两个子流程→Save+Run→用户录新单验证。
-- **当前焦点**：Reference修复已生效(点→等3秒→再点→输入，PO-000051正确录入)；新bug=商品编码1050013000060打进Account(变13000060)，IRS_Add_Item的Click点错字段(Edit...4指向Account)。
-- **下一步**：①改IRS_Add_Item Click Edit...4→Edit'1'(商品编码框AutomationId=1) ②改IRS_Select_UOM Click Edit...6→Edit'K' ③重部署两子流程+Save+Run ④用户录新单验证。
-- [机器铁证] Reference已用Click→WAIT3→Click→Ctrl+A→SendKeys修复，624动作已部署V3 Save+Run 0错误；worker曾卡死(PO在Pending不领取)已restart(pid22084)。
-- [待核实] 商品编码打进Account根因=IRS_Add_Item Click用class+index4指向Account；正确selector=Edit'1'(原PopulateTextField的AutomationId)，UOM同理Edit...6→Edit'K'。
+- **接续锚点**：UI picker已弹出(w-7737588)，鼠标hover到Barcode框中心(308,457)→ctrl+click抓取→Done→拿selector改IRS_Add_Item Click。
+- **当前焦点**：已请用户开新PO窗口(frmPurchaseOrder已开)；Barcode框已定位(210,447,197×20)、Account(183,189)、Reference(209,257)；agent-desktop读不到AutomationId/Class，须UI picker抓取。
+- **下一步**：①UI picker hover(308,457) ctrl+click抓Barcode框 ②Done拿真实selector ③改IRS_Add_Item Click(原Edit...4点Account)+IRS_Select_UOM ④清空重贴两子流程+Save+Run ⑤用户录新单验证。
+- [机器铁证] 上一会话"Edit...4→Edit'1'"方案已实测证伪：Edit'1'(AutomationId短名)不在ControlRepository，启用态Click引用它粘贴被PAD整体拒绝(动作数0)；DISABLE动作不校验所以原DISABLE的PopulateTextField能粘。ControlRepository(frmPurchaseOrder)仅有Edit'40'(Account/txtCode)、Edit'...8'(Reference/txtReference)、Edit'...2'(Qty)、Edit'...3'(U/Price)，无Barcode框、无UOM框条目。
+- [机器铁证] Reference已用Click→WAIT3→Click→Ctrl+A→SendKeys修复，624动作已部署V3 Save+Run 0错误；worker曾卡死已restart。
 - [机器铁证] 供应商录入已改new_body4第385/403行(两处PopulateTextField→Click点Edit40+Ctrl+A+SendKeys敲G_PSupplierCode)，IF/END平衡(IF96+LOOP3=END99)，600动作，已部署V3并Save+重开核对落盘。
 - [机器铁证] PO-000047(4000/109,standard,用户09:04建单)已自动经tj_preview.tj_gr_outbox→tj-po-dispatch派单器→PO_Worker_Queue，账本seq2005 entry needs_review(error=PAD_IPC_TIMEOUT,audit=req_maybe_claimed)。
 - [机器铁证] PO-000047失败根因=IRS界面脏：irsPOS有frmPurchaseOrder+frmGoodsReceive双MDI子窗口残留，V3报"Click failed (failed to get UI element)"(STAGE30_PO_ENTRY有error)，Status=Runtime error found。
@@ -62,7 +62,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 证伪上会话"Edit...4→Edit'1'"方案(短名selector粘贴被PAD拒)；Barcode框AX定位(210,447,中心308,457)，用户已开新PO窗口，UI picker已弹出(w-7737588)待hover抓取。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -73,12 +73,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:aa709c0c2c62d5a0ec82 -->
+<!-- cli-handover:b2a99de100759a3b9be9 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T10:00:07+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/aa709c0c2c62d5a0ec82.json`
-- 原会话：`20261129_091541_cc136c`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T10:52:32+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/b2a99de100759a3b9be9.json`
+- 原会话：`20261129_100008_3a58d6`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
