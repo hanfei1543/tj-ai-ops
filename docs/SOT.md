@@ -1,12 +1,13 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 09:15 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 10:00 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：用户建新普通单→点推送→自动推→worker接单调V3录单，验证敲键盘修复+界面已清。
-- **当前焦点**：链路已就绪——V3已重新Run(STAGE30_PO_ENTRY报错已清)、halt锁已unhalt、worker已restart(running=true,pid=17700)、IRS界面干净(只剩frmMain)。
-- **下一步**：①用户建新普通单(单供应商不合并)→点「推送到电脑」 ②观察自动录单(验证敲键盘修复+界面已清) ③窗口污染遗留：需后续加自动关窗清理。
-- [待核实] 本轮已重新Run V3(报错已清)+unhalt+restart worker(pid17700 running)，IRS界面干净，待用户建新单实测验证敲键盘修复。
+- **接续锚点**：用户建新普通单(单供应商不合并)→点「推送到电脑」→worker接单调V3自动录单，验证Vendor页签物理点击修复。
+- **当前焦点**：V3已修正3处物理点击参数名(ClickAt+RelativeTo+MovementStyle)并重部署620动作，Save+Run成功Status Running、Errors(0)；IRS已清(只剩frmMain)。
+- **下一步**：①用户建新普通单→点推送 ②观察自动录单(看Vendor页签点开→Purchase Order按钮出现) ③录制时IRS窗口须保持最大化(坐标391,44依赖1920×1040)。
+- [机器铁证] 3处SendMouseClick.Click→ClickAt(加RelativeTo+MovementStyle)已修正重部署V3，620动作Save+Run，Status Running，Errors(0)，IRS残留PO窗口已关。
+- [待核实] Vendor页签UIA bounds空点不到致点不到，改用物理坐标(391,44)点击；已修参数名并Running，待用户录真单实测验证。
 - [机器铁证] 供应商录入已改new_body4第385/403行(两处PopulateTextField→Click点Edit40+Ctrl+A+SendKeys敲G_PSupplierCode)，IF/END平衡(IF96+LOOP3=END99)，600动作，已部署V3并Save+重开核对落盘。
 - [机器铁证] PO-000047(4000/109,standard,用户09:04建单)已自动经tj_preview.tj_gr_outbox→tj-po-dispatch派单器→PO_Worker_Queue，账本seq2005 entry needs_review(error=PAD_IPC_TIMEOUT,audit=req_maybe_claimed)。
 - [机器铁证] PO-000047失败根因=IRS界面脏：irsPOS有frmPurchaseOrder+frmGoodsReceive双MDI子窗口残留，V3报"Click failed (failed to get UI element)"(STAGE30_PO_ENTRY有error)，Status=Runtime error found。
@@ -61,7 +62,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 重新Run V3(STAGE30_PO_ENTRY报错已清)+unhalt+restart worker(running pid17700)，IRS界面干净(只剩frmMain)，链路就绪待用户建新单实测验证敲键盘修复。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -72,12 +73,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:21f8844e64a4ab0d95bf -->
+<!-- cli-handover:aa709c0c2c62d5a0ec82 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T09:15:41+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/21f8844e64a4ab0d95bf.json`
-- 原会话：`20261129_082143_92ea7e`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T10:00:07+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/aa709c0c2c62d5a0ec82.json`
+- 原会话：`20261129_091541_cc136c`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
