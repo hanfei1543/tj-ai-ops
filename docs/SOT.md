@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 20:37 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 21:36 UTC（PO-000061→PO26000815 已入库+网站ACK(3b37730f)；worker 进程级单实例锁已部署真机验证；fix4 PO_COMMIT 门禁已生效；GRN fix5(204动作 sha c0a23a8c)待粘，Designer 动作列表聚焦卡住、Main 已 Stop）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：⚠️ PAD Main 目前是 **Stopped**（为粘 GRN fix5 停下，未重跑）；先把 Main 重新 Run，再继续粘 fix5。worker 单实例在跑（pid 17548，loop 锁已验证）。
@@ -28,18 +28,7 @@
 
 ## 3 未归档缓冲池
 
-- [机器铁证] PO-000060 未入库：SQL post_readback_po(PO-000060,4000/N06,1) row_count=0,document_found=false；PAD result-7f34580e….json(UTF-16)=commit_failclosed/save_invoked:false/reason:REFERENCE_READBACK_MISMATCH_NO_SAVE；worker ledger seq3513 needs_review/save_ambiguous；worker_ctl status running=false。
-- [机器铁证] fix2→fix3 仅多 2 行（{F4}+WAIT，位于 THEN 保存成功分支内），门禁段与 fix2 字节相同；IRS 当前 MDI 草稿：txtReference=PO-000060, txtCode=4000/N06, 行 1040010000097 qty1 price9.8, Date=27/Nov/2026。
-- [机器铁证] fix4 已落盘 V3 PO_COMMIT：本地 scratch/v3_po_commit_fix4.txt sha256 e9338e83…（9763B），Outbox 同名文件 sha 一致，bridge CLIP_SET 记录 sha 一致；粘贴后状态栏 178 Actions，Ctrl+S 保存（Stop 后切页确认 178），Main 已重跑 Running。改动=Reference/Supplier 读回各改为双击+WAIT 2+CtrlA/C，失配再试一次；F4 关单段未动。
-- [机器铁证] PO-000060 push_intent 仍 state=delivered（tj_preview.tj_po_push_intents id 6956e7d5），但 worker ledger seq3513 已 terminal needs_review → 重投会被 duplicate_skipped。
-- [机器铁证] PO-000061 已入库：SQL post_readback_po(PO-000061,4000/A04,1) row_count=1 doc=PO26000815（item 1010001000006 qty1 price13.8）；tj_po_headers.irs_po_no=PO26000815；tj_gr_po_mappings 有行（verified_at 2026-11-29T21:21:15Z）；tj_po_ack_receipts receipt 3b37730f state=accepted actor=20c19705（ACK worker）。
-- [机器铁证] 双实例事故：ledger seq3517 po_entered / 3518 save_attempted / 3519 needs_review save_intent_interrupted(ledger_status=save_attempted)；halt 文件 reason=save_intent_interrupted。根因=手动 worker_ctl start 与 watchdog 2 分钟定时 restart 同时拉起两个 --loop 实例，轮锁只按轮持有 → 互相当成「崩溃恢复」。
-- [机器铁证] 单实例修复已部署：worker.mjs 加 --loop 进程级 worker.loop.lock（O_EXCL + PID 存活判定，退出释放）；部署版 sha256 026802fb…（15909B，备份 worker.mjs.bak-20261129T212337），manifest.json 同步；本地等价代码测过 stale 接管/占用拒绝/退出释放。
-- [机器铁证] 单实例锁真机验证：直接起第二个 node worker.mjs --loop → stderr {"ok":false,"error":"WORKER_LOCKED: ... pid=17548 持有 ...worker.loop.lock"}，exit_code=1；worker_ctl status running=true pids=[17548]；worker.loop.lock 内容 {"pid":17548,...}。
-- [机器铁证] halt 已清（save_intent_interrupted 版 unhalt 脚本，归档到 Outbox\halt-archive-*）；GRN fix5 文件已落 Outbox\grn_commit_fix5.txt sha c0a23a8c（204 动作，结构平衡），未粘 V3。
-- [待核实] Designer 动作列表当前点不动（option/listbox click 全 False、ctrl+a 不产生 Selected actions），Main 已停；fix5 粘贴被卡在此处。
-- [PROGRESS] 技能库已按本会话更新：reliable-task-worker 加 #29 常驻进程级单实例锁/#30 start=pid 非存活证据+halt 清理通道/#31 终态但已入账用系统 RPC 补收尾（各 RPC 角色不同）；pad-designer-body-repaste 加 body 必须无 BOM；windows-tunnel-bridge 加「改行为优先选不被 SHA 钉死的层」。
-- (空)
+- [待核实] PO-000061 全链已闭环；仅 GRN fix5 未落盘，GR 段未验证。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -50,12 +39,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:e3c0ad51842ecc883143 -->
+<!-- cli-handover:9fe7a1c35ed9dba52524 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T20:37:08+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/e3c0ad51842ecc883143.json`
-- 原会话：`20261129_195516_b8aae4`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T21:36:41+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/9fe7a1c35ed9dba52524.json`
+- 原会话：`20261129_203708_91cac8`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

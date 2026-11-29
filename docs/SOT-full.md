@@ -1625,3 +1625,77 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/2367650890793c1eebb0.json`
 - 原会话：`20261129_191836_a35ffb`；数据库消息数：314；末条消息：127276。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 20:37 — CLI自动交接前归档
+
+- 缺口1（关打印预览 Alt+F4 硬件键）已粘进 V3 落盘：PO_COMMIT 148 动作 + GRN_COMMIT 191 动作，clip_set sha256 与本地 fix2 一致（9b5dbaec/b36de863），Main 已重跑 Running。
+- 缺口2（F4 关单）已补进 commit 流程落盘：PO_COMMIT 150 动作 + GRN_COMMIT 193 动作，fix3 sha256 fe0594f5/a61fbe9f，Main 已重跑。
+- PO-000060 测试：entry 成功（用户手动关 IRS 残留单据后过 entry，验证关残留是 entry 必要条件），commit 失败 NOT_SUBMITTED_FAILCLOSED（save_ambiguous）。初判=PO_COMMIT 门禁未过（读回核对 Reference/供应商 4000/N06 失败）→ F8 未执行，与 F4 关单可能无关；worker 已 halt。待查 PAD resp CCommitReason + SQL 回查是否真保存。
+- [机器铁证] git commit: eec22dc docs(sot): 归档收尾flush缓冲池+交接块19:55;create-test-order收货日期改11-29备跑新PO
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 243 个改动文件折叠
+- [待核实] **下一步**：①查 PO-000060 NOT_SUBMITTED 根因（读 PAD resp 拿 CCommitReason；对比 PO-000058=4000/109 成功 vs PO-000060=4000/N06 失败）②确认 F4 关单是否有害（无关则保留，有关则调 F4 时机到 readback 后）③SQL post_readback_po 回查 PO-000060 是否真保存（防重复入账）④PO 段稳定后转 GR。 <!-- work-event:focus-20261129_195516_b8aae4-0 -->
+
+## 2026-11-29 20:37 — CLI 自动交接留证
+
+<!-- cli-handover:e3c0ad51842ecc883143 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e3c0ad51842ecc883143.json`
+- 原会话：`20261129_195516_b8aae4`；数据库消息数：325；末条消息：127653。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 21:36 — CLI自动交接前归档
+
+- [机器铁证] PO-000060 未入库：SQL post_readback_po(PO-000060,4000/N06,1) row_count=0,document_found=false；PAD result-7f34580e….json(UTF-16)=commit_failclosed/save_invoked:false/reason:REFERENCE_READBACK_MISMATCH_NO_SAVE；worker ledger seq3513 needs_review/save_ambiguous；worker_ctl status running=false。
+- [机器铁证] fix2→fix3 仅多 2 行（{F4}+WAIT，位于 THEN 保存成功分支内），门禁段与 fix2 字节相同；IRS 当前 MDI 草稿：txtReference=PO-000060, txtCode=4000/N06, 行 1040010000097 qty1 price9.8, Date=27/Nov/2026。
+- [机器铁证] fix4 已落盘 V3 PO_COMMIT：本地 scratch/v3_po_commit_fix4.txt sha256 e9338e83…（9763B），Outbox 同名文件 sha 一致，bridge CLIP_SET 记录 sha 一致；粘贴后状态栏 178 Actions，Ctrl+S 保存（Stop 后切页确认 178），Main 已重跑 Running。改动=Reference/Supplier 读回各改为双击+WAIT 2+CtrlA/C，失配再试一次；F4 关单段未动。
+- [机器铁证] PO-000060 push_intent 仍 state=delivered（tj_preview.tj_po_push_intents id 6956e7d5），但 worker ledger seq3513 已 terminal needs_review → 重投会被 duplicate_skipped。
+- [机器铁证] PO-000061 已入库：SQL post_readback_po(PO-000061,4000/A04,1) row_count=1 doc=PO26000815（item 1010001000006 qty1 price13.8）；tj_po_headers.irs_po_no=PO26000815；tj_gr_po_mappings 有行（verified_at 2026-11-29T21:21:15Z）；tj_po_ack_receipts receipt 3b37730f state=accepted actor=20c19705（ACK worker）。
+- [机器铁证] 双实例事故：ledger seq3517 po_entered / 3518 save_attempted / 3519 needs_review save_intent_interrupted(ledger_status=save_attempted)；halt 文件 reason=save_intent_interrupted。根因=手动 worker_ctl start 与 watchdog 2 分钟定时 restart 同时拉起两个 --loop 实例，轮锁只按轮持有 → 互相当成「崩溃恢复」。
+- [机器铁证] 单实例修复已部署：worker.mjs 加 --loop 进程级 worker.loop.lock（O_EXCL + PID 存活判定，退出释放）；部署版 sha256 026802fb…（15909B，备份 worker.mjs.bak-20261129T212337），manifest.json 同步；本地等价代码测过 stale 接管/占用拒绝/退出释放。
+- [机器铁证] 单实例锁真机验证：直接起第二个 node worker.mjs --loop → stderr {"ok":false,"error":"WORKER_LOCKED: ... pid=17548 持有 ...worker.loop.lock"}，exit_code=1；worker_ctl status running=true pids=[17548]；worker.loop.lock 内容 {"pid":17548,...}。
+- [机器铁证] halt 已清（save_intent_interrupted 版 unhalt 脚本，归档到 Outbox\halt-archive-*）；GRN fix5 文件已落 Outbox\grn_commit_fix5.txt sha c0a23a8c（204 动作，结构平衡），未粘 V3。
+- [待核实] Designer 动作列表当前点不动（option/listbox click 全 False、ctrl+a 不产生 Selected actions），Main 已停；fix5 粘贴被卡在此处。
+- 技能库已按本会话更新：reliable-task-worker 加 #29 常驻进程级单实例锁/#30 start=pid 非存活证据+halt 清理通道/#31 终态但已入账用系统 RPC 补收尾（各 RPC 角色不同）；pad-designer-body-repaste 加 body 必须无 BOM；windows-tunnel-bridge 加「改行为优先选不被 SHA 钉死的层」。
+- [机器铁证] git commit: 4e56e50 docs(sot): 单实例锁真机验证通过;halt已清;GRN fix5(204动作,c0a23a8c)待粘(Designer列表聚焦卡住,Main已Stop)
+- [机器铁证] git commit: dc1fa3b fix(worker): --loop进程级单实例锁(worker.loop.lock,PID存活判定)防watchdog与手动start双开; docs(sot): PO-000061已入库PO26000815并补mapping+ACK
+- [机器铁证] git commit: d33450e fix(pad): PO_COMMIT门禁读回改为双击+等待+失配重试(fix4,178动作,sha e9338e83);F4关单保留
+- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 247 个改动文件折叠
+- [待核实] **下一步**：①重跑 Main 让 worker 能投递 ②解决 Designer 动作列表聚焦（可试：先点窗口内非列表处→Tab 轮转、或用 dz.py 的 click_list + ctrl+a 组合、或 PAD 关闭重开 Designer）后粘 grn_commit_fix5 并 Ctrl+S、确认 204 ③用户到网站对 PO-000061 做「收货/收货放行」产生 GR 任务，dispatcher 每分钟投 GR_Queue\Pending，worker 跑 GRN 段 ④观察 GRN entry/commit。 <!-- work-event:focus-20261129_203708_91cac8-0 -->
+- [待核实] fix5 只加固了 GRN commit 的 PO 号读回（双击+WAIT 2+空白重试一次），未真机验证；GRN 段其它卡点未知。 <!-- work-event:focus-20261129_203708_91cac8-1 -->
+- [待核实] **对外简报**：新单已真进系统并被网站确认；自动程序双开隐患已修好并当场验证；现在卡在界面操作上——设计器的动作列表点不进去，没法把 GR 的补丁粘上去，正在换法子。 <!-- work-event:focus-20261129_203708_91cac8-2 -->
+
+## 2026-11-29 21:36 — CLI 自动交接留证
+
+<!-- cli-handover:9fe7a1c35ed9dba52524 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/9fe7a1c35ed9dba52524.json`
+- 原会话：`20261129_203708_91cac8`；数据库消息数：534；末条消息：128235。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
