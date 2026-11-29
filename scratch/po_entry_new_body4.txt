@@ -441,7 +441,11 @@ IF G_PIdentityOk = True AND G_PBusinessGate = $'''OPEN''' THEN
             END
         END
         IF G_PStop = False THEN
-            UIAutomation.PopulateTextField.PopulateTextField TextField: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] Text: G_PPoId Mode: UIAutomation.PopulateTextMode.Replace ClickType: UIAutomation.PopulateMouseClickType.SingleClick
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            WAIT 3
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PPoId DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
             IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
                 SET G_PYesSeen TO True
                 SET G_PStop TO True
