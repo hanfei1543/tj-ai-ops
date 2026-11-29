@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-29 21:58 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：GR 段对 PO-000061 已真机跑通并 verified（IRS GN26007150，SQL 回查 qty1 price13.8 ref T555684）。下一步＝用户决定「收货放行是否自动化」，再做新单连跑验证。
-- **当前焦点**：PO+GR 双段首次全链走通。GR 卡点真因＝tj_gr_verify_evidence 对发票号大小写敏感（IRS 'T555684' vs 网站映射 't555684'）→ 证据比对失败 → 任务被置 needs_review；已改函数为大小写不敏感（migration 20261130_gr_verify_invoice_case_insensitive.sql）并用 worker 当时真实回查证据复跑 verify=ok:true，再按「人工修复」把任务从 needs_review 复位到 saved_unverified、以 executor 身份经 tj_gr_api task_result 重放 verified（callback cb-verified-repair-…-v2），任务与事件均 verified、irs_grn_no=GN26007150 落库。
-- **下一步**：①与用户确认 auto-GRN 目标：是否让收货单（receipt event）在映射验证后自动 release，去掉人工「放行」这一步（策略变更，需授权）②新开一张 PO 连跑 PO+GR 验证连续性与幂等 ③选择器/回执待观察：GRN entry 回执 reason=QTY_ROW0_TYPED_FROM_REQUEST_AFTER_NOT_RECONCILED…（非阻塞）可留待后续收紧。
+- **接续锚点**：GR 自动放行已上线（用户批准方案 1：点「收货」后只要 IRS 单号映射已验证就自动 release，不再人工点「放行」）。下一步＝用户新建一张 PO → 点收货 → 观察 GRN 是否全自动跑通。
+- **当前焦点**：PO+GR 双段已对 PO-000061 全链走通（采购 PO26000815、收货 GN26007150 均 verified）。自动放行实现：migration 20261130_gr_auto_release.sql——release 逻辑抽成 tj_gr_receipt_release_core(event,actor)，原 tj_gr_receipt_release 保留 approver 人工入口；新增 tj_gr_auto_release(event,reason) + 两个触发器（事件 status→approved 时、映射 verified_at 落库时），actor 取事件的 approved_by/submitted_by，异常一律吞掉不阻塞主流程并写 tj_gr_audit(auto_release)。已测：verified 事件调用返回 STATE verified 不重复放行；缺映射的 waiting_mapping 事件返回 MAPPING_MISSING 不建任务。
+- **下一步**：①用户新开一张 PO（网站建单→推送）→ IRS 自动录采购单 ②用户在网站点「收货」→ 现在会自动放行并跑 GRN（不再点放行）③核对 GRN 单号 + 网站收货状态 ④通过后再连跑第二张验证连续性与幂等 ⑤留观察项：GRN entry 回执 reason=QTY_ROW0_TYPED_FROM_REQUEST_AFTER_NOT_RECONCILED…（非阻塞）。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
 - **对外简报**：这张单的采购和收货今天都真进了 IRS 并核对上（采购单 PO26000815、收货单 GN26007150）。中间程序把「发票大小写不同」当成不一致挡住了，已经修好并补记，以后同一张单不会再被卡。
@@ -32,6 +32,7 @@
 - [机器铁证] PO-000061 收货已 verified：IRS GN26007150（SQL post_readback row_count=1 item 1010001000006 qty1 price13.8 GRH_Reference=T555684）；tj_gr_tasks 50088ae2 status=verified verified_at=2026-11-29T21:57:32Z；tj_gr_receipt_events GR-20261129-1926ccc1 status=verified irs_grn_no=GN26007150。
 - [机器铁证] 真因修复：tj_gr_verify_evidence 发票号比较改大小写不敏感（migration 20261130_gr_verify_invoice_case_insensitive.sql 已应用到线上）；worker 原始 verified 证据（tj_gr_task_callbacks id=91）复跑 verify 由 ok:false(mismatch irs_invoice_no T555684 vs t555684)→ok:true。
 - [PROGRESS] 任务收尾为人工修复：needs_review→saved_unverified（tj_gr_audit task_status_manual_repair 已记），再经 tj_gr_api task_result 以 executor 身份重放 verified（callback cb-verified-repair-50088ae2-20261130-v2）；脚本 scratch/gr_verify_repair.py，证据快照 scratch/gr_grn_evidence_50088ae2.json。
+- [机器铁证] GR 自动放行已上线（用户批准）：migration 20261130_gr_auto_release.sql 已应用——core+人工入口+auto_release+两触发器；实测 verified 事件调用=STATE verified（不重复放行）、缺映射事件=MAPPING_MISSING（不建任务）。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
