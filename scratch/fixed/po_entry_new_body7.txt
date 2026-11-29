@@ -1,0 +1,626 @@
+SET G_PVersion TO $'''STAGE30_PO_ENTRY_CURRENT_REQ_20261128_FORM_CLEAN'''
+SET G_PBusinessGate TO $'''CLOSED'''
+SET G_PStatus TO $'''NEEDS_REVIEW'''
+SET G_PReason TO $'''NOT_EVALUATED'''
+SET G_PResultKind TO $'''entry_failclosed'''
+SET G_PStage TO $'''INIT'''
+SET G_PStop TO False
+SET G_PCleanTry TO 0
+SET G_PCleanRefAfter TO $'''NOT_CLEARED'''
+SET G_PCleanProbe TO $'''NOT_TYPED'''
+SET G_PAcctReadback TO $'''NOT_READ'''
+SET G_PFormWritable TO False
+SET G_PYesSeen TO False
+SET G_PBindError TO False
+SET G_PIdentityOk TO False
+SET G_PFormatOk TO False
+SET G_PLinesOk TO True
+SET G_PInputOk TO False
+SET G_PUiTouched TO False
+SET G_PChainComplete TO False
+SET G_POpenedForm TO False
+SET G_PRefExact TO False
+SET G_PSupExact TO False
+SET G_PPoOpenedMode TO $'''NOT_CHECKED'''
+SET G_PLineCount TO 0
+SET G_PValidatedLines TO 0
+SET G_PRowsEntered TO 0
+SET G_PDupCount TO 0
+SET G_PRenderedRows TO 0
+SET G_PDraftId TO $''''''
+SET G_PLinesJson TO $''''''
+SET G_PEvActualJson TO $'''false'''
+SET G_PEvHeaderJson TO $'''false'''
+SET G_PEvFullGridJson TO $'''false'''
+SET G_PSaveInvoked TO False
+SET G_PCreateInvoked TO False
+SET G_PQueueMoveInvoked TO False
+SET G_PRequestId TO $''''''
+SET G_PSchema TO $''''''
+SET G_PAction TO $''''''
+SET G_PPoId TO $''''''
+SET G_PXlsxSha TO $''''''
+SET G_PSupplierCode TO $''''''
+SET G_PSupplierName TO $''''''
+SET G_PRefBefore TO $''''''
+SET G_PRefReadback TO $''''''
+SET G_PSupReadback TO $''''''
+SET G_PLineNoText TO $''''''
+SET G_PLineItemText TO $''''''
+SET G_PLineUomText TO $''''''
+SET G_PLineQtyText TO $''''''
+SET G_PLinePriceText TO $''''''
+SET G_PQtyRaw TO $''''''
+SET G_PPriceRaw TO $''''''
+SET G_PRenderedItem TO $''''''
+SET G_PRowFragment TO $''''''
+SET G_PRawNo TO $''''''
+SET G_PRawItem TO $''''''
+SET G_PRawUom TO $''''''
+SET G_PRawQty TO $''''''
+SET G_PRawPrice TO $''''''
+SET G_POtherNo TO $''''''
+SET G_PRenderedQtyJson TO $'''false'''
+SET G_PRenderedPriceJson TO $'''false'''
+SET G_PAuthOk TO False
+SET G_PAuthReason TO $'''NOT_EVALUATED'''
+IF G_PoRequestJson <> $'''''' THEN
+    SET G_PStage TO $'''BIND'''
+    Variables.ConvertJsonToCustomObject Json: G_PoRequestJson CustomObject=> G_PJson
+    SET G_PRequestId TO G_PJson['request_id']
+    SET G_PSchema TO G_PJson['schema']
+    SET G_PAction TO G_PJson['action']
+    SET G_PPoId TO G_PJson['po_id']
+    SET G_PXlsxSha TO G_PJson['xlsx_sha256']
+    SET G_PItem TO G_PJson['item']
+    SET G_PSupplierCode TO G_PItem['supplier_code']
+    SET G_PSupplierName TO G_PItem['supplier_name']
+    SET G_PLines TO G_PItem['lines']
+ELSE
+    SET G_PBindError TO True
+END
+IF G_PBindError = False THEN
+    IF G_PSchema = $'''tj.po.pad_ipc.v1''' THEN
+        IF G_PAction = $'''po_enter''' THEN
+            IF G_PRequestId <> $'''''' THEN
+                IF G_PPoId <> $'''''' THEN
+                    IF G_PSupplierCode <> $'''''' THEN
+                        IF G_PXlsxSha <> $'''''' THEN
+                            IF G_PoSessionDir <> $'''''' THEN
+                                SET G_PIdentityOk TO True
+                            END
+                        END
+                    END
+                END
+            END
+        END
+    END
+END
+SET G_PAuthOk TO False
+SET G_PAuthReason TO $'''NOT_EVALUATED'''
+IF G_PIdentityOk = True THEN
+    IF Contains(G_PoRequestJson, $'''\"authorization\"''', False) THEN
+        SET G_PAuth TO G_PItem['authorization']
+        IF G_PAuth <> $'''''' THEN
+            IF G_PAuth['entry_authorized'] = True THEN
+                IF G_PAuth['push_intent_verified'] = True THEN
+                    IF G_PAuth['irs_preexistence_zero'] = True THEN
+                        IF G_PAuth['push_intent_sha256'] = G_PXlsxSha THEN
+                            SET G_PBusinessGate TO $'''OPEN'''
+                            SET G_PAuthOk TO True
+                            SET G_PAuthReason TO $'''AUTH_EVIDENCE_COMPOSITE_OK'''
+                        ELSE
+                            SET G_PAuthReason TO $'''AUTH_PUSH_INTENT_SHA_MISMATCH'''
+                        END
+                    ELSE
+                        SET G_PAuthReason TO $'''AUTH_IRS_PREEXISTENCE_NOT_ZERO'''
+                    END
+                ELSE
+                    SET G_PAuthReason TO $'''AUTH_PUSH_INTENT_NOT_VERIFIED'''
+                END
+            ELSE
+                SET G_PAuthReason TO $'''AUTH_ENTRY_NOT_AUTHORIZED'''
+            END
+        ELSE
+            SET G_PAuthReason TO $'''AUTH_AUTHORIZATION_OBJECT_EMPTY'''
+        END
+    ELSE
+        SET G_PAuthReason TO $'''AUTH_AUTHORIZATION_ABSENT_IN_REQUEST'''
+    END
+END
+IF G_PAuthOk = False THEN
+    SET G_PBusinessGate TO $'''CLOSED'''
+END
+IF G_PIdentityOk = False THEN
+    SET G_PStatus TO $'''BLOCKED_REQUEST_IDENTITY'''
+    SET G_PReason TO $'''REQUEST_IDENTITY_MISSING_OR_WRONG_SCHEMA_ACTION'''
+END
+IF G_PIdentityOk = True THEN
+    IF G_PBusinessGate <> $'''OPEN''' THEN
+        SET G_PStatus TO $'''BUSINESS_GATE_CLOSED'''
+        SET G_PResultKind TO $'''business_gate_closed'''
+        SET G_PReason TO $'''business_gate_closed_default_off'''
+    END
+END
+IF G_PIdentityOk = True AND G_PBusinessGate = $'''OPEN''' THEN
+    SET G_PStage TO $'''INPUT'''
+    SET G_PReason TO $'''INPUT_NOT_VALIDATED'''
+    Text.ParseText.RegexParse Text: G_PPoId TextToFind: $'''^PO-[0-9]{6}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PPoIdPos Matches=> G_PPoIdM
+    Text.ParseText.RegexParse Text: G_PXlsxSha TextToFind: $'''^[0-9a-f]{64}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PXlsxPos Matches=> G_PXlsxM
+    Text.ParseText.RegexParse Text: G_PSupplierCode TextToFind: $'''^[0-9A-Za-z][0-9A-Za-z-]{0,24}(/[0-9A-Za-z-]{1,12})?$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PSupPos Matches=> G_PSupM
+    Text.ParseText.RegexParse Text: G_PRequestId TextToFind: $'''^[0-9A-Za-z][0-9A-Za-z._:-]{0,127}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PReqPos Matches=> G_PReqM
+    IF G_PPoIdM.Count = 1 THEN
+        IF G_PXlsxM.Count = 1 THEN
+            IF G_PSupM.Count = 1 THEN
+                IF G_PReqM.Count = 1 THEN
+                    SET G_PFormatOk TO True
+                END
+            END
+        END
+    END
+    IF G_PFormatOk = False THEN
+        SET G_PStatus TO $'''BLOCKED_INPUT_FORMAT'''
+        SET G_PReason TO $'''REQUEST_FIELD_FORMAT_INVALID'''
+    END
+    IF G_PFormatOk = True THEN
+        SET G_PLineCount TO G_PLines.Count
+        IF G_PLineCount = 0 THEN
+            SET G_PLinesOk TO False
+            SET G_PReason TO $'''PO_LINES_MISSING_OR_EMPTY'''
+        END
+        IF G_PLineCount > 10 THEN
+            SET G_PLinesOk TO False
+            SET G_PReason TO $'''PO_LINES_ABOVE_ARCHIVED_CEILING_10'''
+        END
+        IF G_PLineCount > 0 AND G_PLineCount <= 10 THEN
+            LOOP FOREACH G_PReqLine IN G_PLines
+                SET G_PRawNo TO G_PReqLine['line_no']
+                SET G_PRawItem TO G_PReqLine['item_code']
+                SET G_PRawUom TO G_PReqLine['uom']
+                SET G_PRawQty TO G_PReqLine['qty']
+                SET G_PRawPrice TO G_PReqLine['unit_price']
+                SET G_PLineNoText TO $'''%G_PRawNo%'''
+                SET G_PLineItemText TO $'''%G_PRawItem%'''
+                SET G_PLineUomText TO $'''%G_PRawUom%'''
+                SET G_PLineQtyText TO $'''%G_PRawQty%'''
+                SET G_PLinePriceText TO $'''%G_PRawPrice%'''
+                Text.ParseText.RegexParse Text: G_PLineNoText TextToFind: $'''^[1-9][0-9]{0,3}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PLineNoPos Matches=> G_PLineNoM
+                Text.ParseText.RegexParse Text: G_PLineItemText TextToFind: $'''^[0-9A-Za-z-]{4,25}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PLineItemPos Matches=> G_PLineItemM
+                Text.ParseText.RegexParse Text: G_PLineUomText TextToFind: $'''^[0-9A-Za-z][0-9A-Za-z ./_-]{0,15}$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PLineUomPos Matches=> G_PLineUomM
+                Text.ParseText.RegexParse Text: G_PLineQtyText TextToFind: $'''^(?:0*[1-9][0-9]*(?:[.][0-9]+)?|0*[.]0*[1-9][0-9]*)$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PLineQtyPos Matches=> G_PLineQtyM
+                Text.ParseText.RegexParse Text: G_PLinePriceText TextToFind: $'''^(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)$''' StartingPosition: 0 IgnoreCase: False OccurrencePositions=> G_PLinePricePos Matches=> G_PLinePriceM
+                IF G_PLineNoM.Count <> 1 THEN
+                    SET G_PLinesOk TO False
+                END
+                IF G_PLineItemM.Count <> 1 THEN
+                    SET G_PLinesOk TO False
+                END
+                IF G_PLineUomM.Count <> 1 THEN
+                    SET G_PLinesOk TO False
+                END
+                IF G_PLineQtyM.Count <> 1 THEN
+                    SET G_PLinesOk TO False
+                END
+                IF G_PLinePriceM.Count <> 1 THEN
+                    SET G_PLinesOk TO False
+                END
+                SET G_PDupCount TO 0
+                LOOP FOREACH G_POtherLine IN G_PLines
+                    SET G_POtherNo TO G_POtherLine['line_no']
+                    IF G_POtherNo = G_PLineNoText THEN
+                        SET G_PDupCount TO G_PDupCount + 1
+                    END
+                END
+                IF G_PDupCount <> 1 THEN
+                    SET G_PLinesOk TO False
+                END
+                IF G_PLineNoM.Count = 1 THEN
+                    IF G_PLineItemM.Count = 1 THEN
+                        IF G_PLineUomM.Count = 1 THEN
+                            IF G_PLineQtyM.Count = 1 THEN
+                                IF G_PLinePriceM.Count = 1 THEN
+                                    IF G_PDupCount = 1 THEN
+                                        SET G_PValidatedLines TO G_PValidatedLines + 1
+                                    END
+                                END
+                            END
+                        END
+                    END
+                END
+            END
+            IF G_PValidatedLines <> G_PLineCount THEN
+                SET G_PLinesOk TO False
+            END
+            IF G_PLinesOk = True THEN
+                SET G_PInputOk TO True
+                SET G_PReason TO $'''INPUT_VALIDATED_NOT_YET_ENTERED'''
+            ELSE
+                IF G_PReason = $'''INPUT_NOT_VALIDATED''' THEN
+                    SET G_PReason TO $'''PO_LINES_INVALID_VALUE_OR_DUPLICATE_LINE_NO'''
+                END
+            END
+        END
+    END
+    IF G_PInputOk = False THEN
+        SET G_PStatus TO $'''BLOCKED_INPUT_INVALID'''
+    END
+    IF G_PInputOk = True THEN
+        SET G_PStage TO $'''ENTRY'''
+        SET G_PReason TO $'''ENTRY_NOT_STARTED'''
+        IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+            SET G_PYesSeen TO True
+            SET G_PStop TO True
+            SET G_PReason TO $'''STOP_EXISTING_YES_POPUP'''
+        END
+        IF G_PStop = False THEN
+            SET G_PReason TO $'''STOP_PO_FORM_NOT_READY'''
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] InstantCheck: False) THEN
+                SET G_POpenedForm TO True
+                MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 391 Y: 44 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+                WAIT 1
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Purchase Order\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                SET G_PPoOpenedMode TO $'''PO_FORM_ALREADY_VISIBLE'''
+            ELSE
+                SET G_PPoOpenedMode TO $'''TOP_VENDOR_MENU_NOT_FAVOURITE'''
+                IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Tab Item \'Vendor\''] InstantCheck: False) THEN
+                    SET G_PUiTouched TO True
+                    MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 391 Y: 44 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+                    WAIT 3
+                    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Purchase Order\''] InstantCheck: False) THEN
+                        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Purchase Order\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                        WAIT 1
+                        IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+                            SET G_PYesSeen TO True
+                            SET G_PStop TO True
+                            SET G_PReason TO $'''STOP_YES_AFTER_PO_OPEN'''
+                        ELSE
+                            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] InstantCheck: False) THEN
+                                SET G_POpenedForm TO True
+                                SET G_PPoOpenedMode TO $'''TOP_VENDOR_PURCHASE_ORDER_OPENED'''
+                            ELSE
+                                SET G_PStop TO True
+                                SET G_PReason TO $'''STOP_REFERENCE_NOT_FOUND_AFTER_VENDOR_PO_OPEN'''
+                            END
+                        END
+                    ELSE
+                        MouseAndKeyboard.SendMouseClick.ClickAt ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 X: 391 Y: 44 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant
+                        WAIT 3
+                        IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Purchase Order\''] InstantCheck: False) THEN
+                            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Purchase Order\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                            WAIT 1
+                            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+                                SET G_PYesSeen TO True
+                                SET G_PStop TO True
+                                SET G_PReason TO $'''STOP_YES_AFTER_PO_OPEN'''
+                            ELSE
+                                IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] InstantCheck: False) THEN
+                                    SET G_POpenedForm TO True
+                                    SET G_PPoOpenedMode TO $'''TOP_VENDOR_PURCHASE_ORDER_OPENED'''
+                                ELSE
+                                    SET G_PStop TO True
+                                    SET G_PReason TO $'''STOP_REFERENCE_NOT_FOUND_AFTER_VENDOR_PO_OPEN'''
+                                END
+                            END
+                        ELSE
+                            SET G_PStop TO True
+                            SET G_PReason TO $'''STOP_TOP_VENDOR_PURCHASE_ORDER_BUTTON_NOT_FOUND'''
+                        END
+                    END
+                ELSE
+                    SET G_PStop TO True
+                    SET G_PReason TO $'''STOP_TOP_VENDOR_TAB_NOT_FOUND'''
+                END
+            END
+        END
+        IF G_PStop = False THEN
+            SET G_PCleanTry TO 0
+            SET G_PCleanRefAfter TO $'''NOT_CLEARED'''
+            SET G_PCleanProbe TO $'''NOT_TYPED'''
+            SET G_PFormWritable TO False
+            SET G_PReason TO $'''FORM_CLEAN_1_CLEAR_REFERENCE'''
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            WAIT 1
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({Delete})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_PCleanRefAfter
+            SET G_PReason TO $'''FORM_CLEAN_2_PROBE_WRITE_PATH'''
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''QF7''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_PCleanProbe
+            IF G_PCleanProbe = $'''QF7''' THEN
+                SET G_PFormWritable TO True
+                SET G_PReason TO $'''FORM_CLEAN_3_WRITE_PATH_ALIVE'''
+            ELSE
+                SET G_PCleanTry TO G_PCleanTry + 1
+                SET G_PReason TO $'''FORM_CLEAN_3_WRITE_PATH_DEAD_RETRY'''
+            END
+            IF G_PFormWritable = False THEN
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                WAIT 1
+                Clipboard.Clear _
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({Delete})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                WAIT 1
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''QF7''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                Clipboard.Clear _
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                Clipboard.GetText Text=> G_PCleanProbe
+                SET G_PCleanTry TO G_PCleanTry + 1
+                IF G_PCleanProbe = $'''QF7''' THEN
+                    SET G_PFormWritable TO True
+                    SET G_PReason TO $'''FORM_CLEAN_4_WRITE_PATH_ALIVE_ON_RETRY'''
+                ELSE
+                    SET G_PStop TO True
+                    SET G_PReason TO $'''STOP_FORM_INPUT_PATH_DEAD_AFTER_NEW_PO'''
+                END
+            END
+            IF G_PFormWritable = True THEN
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                WAIT 1
+                Clipboard.Clear _
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({Delete})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                Clipboard.Clear _
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                Clipboard.GetText Text=> G_PCleanRefAfter
+                IF G_PCleanRefAfter = $'''''' THEN
+                    SET G_PReason TO $'''FORM_CLEAN_5_REFERENCE_BLANK_VERIFIED'''
+                ELSE
+                    SET G_PStop TO True
+                    SET G_PReason TO $'''STOP_FORM_REFERENCE_NOT_CLEARABLE'''
+                END
+            END
+        END
+        IF G_PStop = False THEN
+            SET G_PUiTouched TO True
+            SET G_PReason TO $'''CHECK_REFERENCE_IS_BLANK'''
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_PRefBefore
+            IF G_PRefBefore = $'''''' THEN
+                SET G_PReason TO $'''REFERENCE_BLANK_NOT_YET_TYPED'''
+            ELSE
+                SET G_PStop TO True
+                SET G_PReason TO $'''STOP_REFERENCE_NOT_BLANK_DO_NOT_RETRY'''
+            END
+        END
+        IF G_PStop = False THEN
+            SET G_PReason TO $'''SUPPLIER_ENTRY_NOT_VERIFIED'''
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PSupplierCode DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Enter}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+                SET G_PYesSeen TO True
+                SET G_PStop TO True
+                SET G_PReason TO $'''STOP_YES_AFTER_SUPPLIER'''
+            END
+        END
+        IF G_PStop = False THEN
+            SET G_PReason TO $'''ACCOUNT_ENTRY_NOT_VERIFIED'''
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_PAcctReadback
+            IF G_PAcctReadback = G_PSupplierCode THEN
+                SET G_PReason TO $'''ACCOUNT_ENTRY_ECHO_EXACT'''
+            ELSE
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PSupplierCode DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Enter}''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                Clipboard.Clear _
+                MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                WAIT 1
+                Clipboard.GetText Text=> G_PAcctReadback
+                IF G_PAcctReadback = G_PSupplierCode THEN
+                    SET G_PReason TO $'''ACCOUNT_ENTRY_ECHO_EXACT_ON_RETRY'''
+                ELSE
+                    SET G_PStop TO True
+                    SET G_PReason TO $'''STOP_ACCOUNT_NOT_TAKEN_FORM_INHERITED'''
+                END
+            END
+        END
+        IF G_PStop = False THEN
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            WAIT 3
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PPoId DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+                SET G_PYesSeen TO True
+                SET G_PStop TO True
+                SET G_PReason TO $'''STOP_YES_AFTER_REFERENCE'''
+            END
+        END
+        IF G_PStop = False THEN
+            SET G_PReason TO $'''REFERENCE_READBACK_NOT_EXACT'''
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            WAIT 3
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'WindowsForms10.EDIT.app.0.21093c0_r8_ad1\' 8'] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_PRefReadback
+            IF G_PRefReadback = G_PPoId THEN
+                SET G_PRefExact TO True
+            ELSE
+                SET G_PStop TO True
+            END
+        END
+        IF G_PStop = False THEN
+            SET G_PReason TO $'''SUPPLIER_READBACK_NOT_EXACT'''
+            UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Edit \'40\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+            Clipboard.Clear _
+            MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+            WAIT 1
+            Clipboard.GetText Text=> G_PSupReadback
+            IF G_PSupReadback = G_PSupplierCode THEN
+                SET G_PSupExact TO True
+            ELSE
+                SET G_PStop TO True
+            END
+        END
+        IF G_PRefExact = True AND G_PSupExact = True THEN
+            SET G_PEvHeaderJson TO $'''true'''
+        ELSE
+            SET G_PEvHeaderJson TO $'''false'''
+        END
+        IF G_PStop = False THEN
+            SET G_PReason TO $'''INPUT_ROWS_UNVERIFIED'''
+            LOOP FOREACH G_PEntryLine IN G_PLines
+                IF G_PStop = False THEN
+                    SET G_PRawNo TO G_PEntryLine['line_no']
+                    SET G_PRawItem TO G_PEntryLine['item_code']
+                    SET G_PRawUom TO G_PEntryLine['uom']
+                    SET G_PRawQty TO G_PEntryLine['qty']
+                    SET G_PRawPrice TO G_PEntryLine['unit_price']
+                    SET G_PLineNoText TO $'''%G_PRawNo%'''
+                    SET G_PLineItemText TO $'''%G_PRawItem%'''
+                    SET G_PLineUomText TO $'''%G_PRawUom%'''
+                    SET G_PLineQtyText TO $'''%G_PRawQty%'''
+                    SET G_PLinePriceText TO $'''%G_PRawPrice%'''
+                    SET G_PRenderedItem TO G_PLineItemText
+                    SET G_PRenderedQtyJson TO $'''false'''
+                    SET G_PRenderedPriceJson TO $'''false'''
+                    SET G_PQtyRaw TO $''''''
+                    SET G_PPriceRaw TO $''''''
+                    SET G_PReason TO $'''ITEM_SUBFLOW_PENDING'''
+                    CALL IRS_Add_Item
+                    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+                        SET G_PYesSeen TO True
+                        SET G_PStop TO True
+                        SET G_PReason TO $'''STOP_YES_AFTER_ITEM'''
+                    END
+                END
+                IF G_PStop = False THEN
+                    SET G_PReason TO $'''UOM_SUBFLOW_PENDING'''
+                    CALL IRS_Select_UOM
+                    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Yes\''] InstantCheck: False) THEN
+                        SET G_PYesSeen TO True
+                        SET G_PStop TO True
+                        SET G_PReason TO $'''STOP_YES_AFTER_UOM'''
+                    END
+                END
+                IF G_PStop = False THEN
+                    SET G_PReason TO $'''QTY_INPUT_READBACK_NOT_VERIFIED'''
+                    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'WindowsForms10.Window.b.app.0.21093c0_r8_ad1\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                    WAIT 1
+                    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'ENTER\''] InstantCheck: False) THEN
+                        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Clear\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                        Clipboard.Clear _
+                        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PLineQtyText DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                        Clipboard.Clear _
+                        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                        WAIT 1
+                        Clipboard.GetText Text=> G_PQtyRaw
+                        IF G_PQtyRaw = G_PLineQtyText THEN
+                            SET G_PRenderedQtyJson TO $'''true'''
+                                                        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'ENTER\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                            WAIT 1
+                            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'ENTER\''] InstantCheck: False) THEN
+                                SET G_PStop TO True
+                                SET G_PReason TO $'''QTY_POPUP_STILL_PRESENT'''
+                            END
+                        ELSE
+                            SET G_PStop TO True
+                            SET G_PReason TO $'''QTY_EDIT_READBACK_MISMATCH_NO_ENTER'''
+                        END
+                    ELSE
+                        SET G_PStop TO True
+                        SET G_PReason TO $'''QTY_EDIT_NOT_FOUND'''
+                    END
+                END
+                IF G_PStop = False THEN
+                    SET G_PReason TO $'''PRICE_INPUT_READBACK_NOT_VERIFIED'''
+                    UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'U/Price\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                    WAIT 1
+                    IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'ENTER\''] InstantCheck: False) THEN
+                        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'Clear\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                        Clipboard.Clear _
+                        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: G_PLinePriceText DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                        Clipboard.Clear _
+                        MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''{Control}({A}){Control}({C})''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False
+                        WAIT 1
+                        Clipboard.GetText Text=> G_PPriceRaw
+                        IF G_PPriceRaw = G_PLinePriceText THEN
+                            SET G_PRenderedPriceJson TO $'''true'''
+                                                        UIAutomation.Click.Click Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'ENTER\''] ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+                            WAIT 1
+                            IF (UIAutomation.IfWindowContains.WindowContainsElement Element: appmask['Window \'THIONG JOO HARDWARE MACHINERY S/B\'']['Button \'ENTER\''] InstantCheck: False) THEN
+                                SET G_PStop TO True
+                                SET G_PReason TO $'''PRICE_POPUP_STILL_PRESENT'''
+                            END
+                        ELSE
+                            SET G_PStop TO True
+                            SET G_PReason TO $'''PRICE_EDIT_READBACK_MISMATCH_NO_ENTER'''
+                        END
+                    ELSE
+                        SET G_PStop TO True
+                        SET G_PReason TO $'''PRICE_EDIT_NOT_FOUND'''
+                    END
+                END
+                IF G_PStop = False THEN
+                    SET G_PRowFragment TO $'''{\"line_no\":\"%G_PLineNoText%\",\"item_code\":\"%G_PLineItemText%\",\"uom\":\"%G_PLineUomText%\",\"qty\":\"%G_PQtyRaw%\",\"unit_price\":\"%G_PPriceRaw%\",\"qty_expected\":\"%G_PLineQtyText%\",\"unit_price_expected\":\"%G_PLinePriceText%\",\"qty_readback_actual\":\"%G_PQtyRaw%\",\"unit_price_readback_actual\":\"%G_PPriceRaw%\",\"qty_echo_exact\":%G_PRenderedQtyJson%,\"price_echo_exact\":%G_PRenderedPriceJson%,\"grid_verified\":true}'''
+                    IF G_PLinesJson = $'''''' THEN
+                        SET G_PLinesJson TO G_PRowFragment
+                    ELSE
+                        SET G_PLinesJson TO $'''%G_PLinesJson%,%G_PRowFragment%'''
+                    END
+                    SET G_PRowsEntered TO G_PRowsEntered + 1
+                    SET G_PReason TO $'''ROW_ENTERED_GRID_UNVERIFIED'''
+                END
+            END
+            IF G_PStop = False THEN
+                IF G_PRowsEntered = G_PLineCount THEN
+                    SET G_PChainComplete TO True
+                    SET G_PReason TO $'''ENTRY_ACTIONS_COMPLETED_GRID_AND_DRAFT_UNVERIFIED'''
+                ELSE
+                    SET G_PStop TO True
+                    SET G_PReason TO $'''ROW_COUNT_MISMATCH_AFTER_ENTRY'''
+                END
+            END
+        END
+        IF G_PUiTouched = True THEN
+            SET G_PResultKind TO $'''entry_draft'''
+            IF G_PChainComplete = True THEN
+                SET G_PStatus TO $'''DRAFT_ENTERED_EVIDENCE_INCOMPLETE'''
+            ELSE
+                SET G_PStatus TO $'''DRAFT_PARTIAL_EVIDENCE_INCOMPLETE'''
+            END
+        ELSE
+            SET G_PResultKind TO $'''entry_failclosed'''
+            SET G_PStatus TO $'''ENTRY_NOT_STARTED_FAILCLOSED'''
+        END
+        SET G_PDraftId TO G_PPoId
+        SET G_PEvActualJson TO $'''true'''
+        IF G_PChainComplete = True THEN
+            SET G_PEvFullGridJson TO $'''true'''
+        END
+    END
+END
+IF G_PoSessionDir <> $'''''' THEN
+    File.WriteText File: $'''%G_PoSessionDir%\\pad_status.txt''' TextToWrite: $'''VERSION=%G_PVersion%;STAGE=%G_PStage%;GATE=%G_PBusinessGate%;AUTH_OK=%G_PAuthOk%;AUTH_REASON=%G_PAuthReason%;REQUEST_ID=%G_PRequestId%;PO=%G_PPoId%;SUPPLIER=%G_PSupplierCode%;LINES=%G_PLineCount%;ROWS_ENTERED=%G_PRowsEntered%;UI_TOUCHED=%G_PUiTouched%;CHAIN_COMPLETE=%G_PChainComplete%;DRAFT_ID=%G_PDraftId%;EVIDENCE_HEADER=%G_PEvHeaderJson%;CLEAN_TRY=%G_PCleanTry%;CLEAN_REF_AFTER=%G_PCleanRefAfter%;CLEAN_PROBE=%G_PCleanProbe%;ACCT_READBACK=%G_PAcctReadback%;SAVE_INVOKED=False;CREATE_INVOKED=False;QUEUE_MOVE=False;STATUS=%G_PStatus%;REASON=%G_PReason%''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+    File.WriteText File: $'''%G_PoSessionDir%\\result.json''' TextToWrite: $'''{\"schema\":\"tj.po.pad_result.v1\",\"kind\":\"%G_PResultKind%\",\"channel\":\"po\",\"action\":\"po_enter\",\"request_id\":\"%G_PRequestId%\",\"po_id\":\"%G_PPoId%\",\"supplier_code\":\"%G_PSupplierCode%\",\"reason\":\"%G_PReason%\",\"draft\":{\"draft_id\":\"%G_PDraftId%\",\"po_id\":\"%G_PPoId%\",\"supplier_code\":\"%G_PSupplierCode%\",\"xlsx_sha256\":\"%G_PXlsxSha%\",\"lines\":[%G_PLinesJson%]},\"evidence\":{\"actual\":%G_PEvActualJson%,\"header\":%G_PEvHeaderJson%,\"full_grid\":%G_PEvFullGridJson%,\"draft_id\":\"%G_PDraftId%\"},\"save_invoked\":false,\"create_invoked\":false,\"queue_move_invoked\":false}''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode
+END

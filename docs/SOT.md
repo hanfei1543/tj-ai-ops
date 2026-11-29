@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 18:44 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000057已派给PAD但entry失败(fail-closed→needs_review)，下一步=查PAD entry流程item-entry步骤为何填完reference后没进item行。
-- **当前焦点**：已定位PO-000057卡点=worker 18:44:05派单给PAD做entry，PAD填了header(供应商ISAF SAFETY+Reference"PO-000057")但item网格空，返回entry_draft证据不完整(draft_lines/evidence_header/evidence_full_grid全缺)，worker fail-closed→needs_review(terminal,skip_safe)。PO-000057.xlsx现停NeedsReview，halt文件已清。
-- **下一步**：①查PAD entry流程item-entry步骤(填完reference后为何没进item行，看po-resp/entry_draft实际内容) ②修item-entry或手动补完PO-000057 ③部署缺口1自动关打印页修复 ④连续多单验收+auto GR。
-- [待核实] PO-000057 entry失败：PAD填header后没进item行(缺draft_lines等证据)，根因待查item-entry步骤。
-- **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
-- **对外简报**：你新批的PO-000057已经跑到IRS了，但自动录单只填了供应商和单号、没录进进货品行，安全机制发现证据不全就把它停下来了(标成待人工复核)。我在查录进货品那一步为什么没做。
+- **接续锚点**：验收子代理(deleg_e7ab4c9f)是否把修复body7粘进PAD的STAGE30_PO_ENTRY(动作数应626)，已粘则重置PO-000057重跑。
+- **当前焦点**：已定位PO-000057 entry真因=REFERENCE_READBACK_NOT_EXACT(读回Reference聚焦毛躁：FILL那步有Click+WAIT3+Click但READBACK只单Click→抄不到值)。修复body7已改好(626动作/IF=8 END=8)写Outbox(sha256 b6d92fa6...)，部署派子代理粘进V3(未验收、可能被换会话打断)。F4已关掉残留PO(实测F4=IRS退出关单)。
+- **下一步**：①验收body7粘贴(动作数626+Save落盘) ②重置PO-000057(账本reset+移xlsx回Pending+unhalt+PAD Run+worker restart) ③重跑验证拿IRS单号 ④缺口1(关打印预览Alt+F4硬件键)+缺口2(F4关单)写进commit流程(连续跑必需)。
+- [待核实] PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回缺第二Click聚焦)，修复body7已改待部署验证。
+- **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复(打印预览要硬件键)；F4(不是Ctrl+F4)=IRS退出关单；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
+- **对外简报**：PO-000057卡在"读回单号"这步——程序聚焦没做足、抄不到单号值，安全机制就停了。修复已做好、正在部署，部署完就能重跑这单。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 定位PO-000057卡点：worker 18:44派单PAD做entry，PAD填header(供应商ISAF SAFETY+Reference PO-000057)但item网格空→返回entry_draft证据缺draft_lines/evidence_header/evidence_full_grid→worker fail-closed needs_review(terminal)。根因待查PAD entry item-entry步骤。
+- [PROGRESS] 定位PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回Reference聚焦毛躁：FILL有Click+WAIT3+Click但READBACK只单Click)。修复body7=给读回补WAIT3+第二Click(626动作,IF=8 END=8)，写Outbox sha256 b6d92fa6...，派子代理deleg_e7ab4c9f粘进V3未验收。F4关残留PO实测有效(F4=IRS退出关单)。缺口1(关打印预览)+缺口2(F4关单)待写commit流程。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
