@@ -1,12 +1,17 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 11:43 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 12:35 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：粘贴主流程body(624动作)到V3的STAGE30_PO_ENTRY→Save+Run→用户录新单验证全流程。
-- **当前焦点**：商品明细表3字段selector全抓到并改好——Barcode=Edit19、UOM=Button3+Edit20、Qty/UPrice=Editing control 2/3；主流程body已改好写Outbox待粘贴部署。
-- **下一步**：①粘贴主流程body(624动作)到STAGE30_PO_ENTRY ②Save+Run ③用户录新单验证 ④验收后整理项目skill。
-- [待核实] Qty编辑框=Edit'Editing control'2、UPrice=Edit'Editing control'3（UI picker抓取，商品明细表可编辑单元格AutomationId通用为'Editing control'靠序号区分，序号会漂须顺风车核对）。
+- **接续锚点**：清空画布确认Add UI element按钮恢复→用UI element picker抓4按钮(sbAdjQty/sbPrice/sbEnter/sbClear)拿PAD真实selector→改body5→重贴STAGE30_PO_ENTRY→Save+Run→用户录新单验证。
+- **当前焦点**：body5已改好(10处替换Qty/UPrice段)但粘贴报Errors(10)——sbAdjQty/sbPrice/sbEnter/sbClear是agent-desktop的AutomationId、非PAD selector，PAD不认。画布已清空(0 Actions)待抓取。
+- **下一步**：①确认画布清空后Add UI element按钮恢复(Errors视图消失) ②picker抓4按钮拿真实selector ③改body5 ④重贴+Save+Run ⑤用户录新单验证。
+- [机器铁证] body5粘贴报Errors(10)，错误="UI element 'Button sbAdjQty/sbEnter/sbClear' wasn't found"——证伪「agent-desktop读到的AutomationId可当PAD selector」；必须用PAD原生add element抓取登记。4按钮坐标已拿到(带--window-id snapshot+get bounds)：sbAdjQty中心(473,663)、sbPrice(520,663)、sbEnter(1099,656)、sbClear(1146,409)。
+- [机器铁证] snapshot带--window-id w-16911140能读IRS(技能里说会ok:false实际支持)；IRS主窗口disabled因Quantity弹窗modal，focus IRS会False。IRS现残留Quantity弹窗(frmNumpad)开着+采购单PO-000054/4000-C17。
+- [机器铁证] 数字键盘交互实测：点sb1+sb2→textfield变'12'；点sbEnter→Quantity弹窗关闭+商品明细表金额797.86→854.18(数量落盘重算)。IRS残留PO窗口PO-000054/4000-C17+Quantity弹窗系V3失败残留。
+- [待核实] Qty=Button'sbAdjQty'(调整数量)、UPrice=Button'sbPrice'(AutomationId稳定)；数字键盘确认=Button'sbEnter'。商品明细表table gridcPurchaseOrder列含Qty/UPrice，按钮sbItemList(F7)/sbPrice/sbEdit/sbUOM/sbAdjQty/sbDelete均稳定AutomationId。
+- [机器铁证] 上会话Qty/UPrice用Edit'Editing control'2/3实测证伪：PO-000054 entry失败REASON=QTY_EDIT_NOT_FOUND、ROWS_ENTERED=0，pad_status显示VERSION=FORM_CLEAN(新版body已生效)但Qty编辑框找不到。
+- [待核实] Barcode框=Edit19、UOM=Button3+Edit20(UI picker抓取)，主流程body已改好写Outbox待粘贴STAGE30_PO_ENTRY。
 - [机器铁证] 上一会话"Edit...4→Edit'1'"方案已实测证伪：Edit'1'(AutomationId短名)不在ControlRepository，启用态Click引用它粘贴被PAD整体拒绝(动作数0)；DISABLE动作不校验所以原DISABLE的PopulateTextField能粘。ControlRepository(frmPurchaseOrder)仅有Edit'40'(Account/txtCode)、Edit'...8'(Reference/txtReference)、Edit'...2'(Qty)、Edit'...3'(U/Price)，无Barcode框、无UOM框条目。
 - [机器铁证] Reference已用Click→WAIT3→Click→Ctrl+A→SendKeys修复，624动作已部署V3 Save+Run 0错误；worker曾卡死已restart。
 - [机器铁证] 供应商录入已改new_body4第385/403行(两处PopulateTextField→Click点Edit40+Ctrl+A+SendKeys敲G_PSupplierCode)，IF/END平衡(IF96+LOOP3=END99)，600动作，已部署V3并Save+重开核对落盘。
@@ -63,7 +68,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 发现Qty/UPrice真根因=按钮+数字键盘(sbAdjQty/sbPrice+frmNumpad非内联编辑)；改body5(10处替换Qty/UPrice段)粘贴报Errors(10)因agent-desktop AutomationId非PAD selector；已拿4按钮坐标待picker抓取。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -74,12 +79,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:d5aa834daf01d1ac3db1 -->
+<!-- cli-handover:c4829a236f0665ef271b -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T11:43:17+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/d5aa834daf01d1ac3db1.json`
-- 原会话：`20261129_105232_981363`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T12:35:23+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/c4829a236f0665ef271b.json`
+- 原会话：`20261129_114318_942dd0`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
