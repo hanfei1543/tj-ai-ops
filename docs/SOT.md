@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 23:56 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
+> 最后归档: 2026-11-29 23:56 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：已上生产——https://tj-ai-ops.pages.dev/tj-po-system/ （commit 3bac5b4，生产部署 821fe76f 成功）；生产环境已加 VITE_SUPABASE_SCHEMA=tj_preview 与预览同源。下一步＝用户用生产网址点一遍，确认列表显示 GN 号。
