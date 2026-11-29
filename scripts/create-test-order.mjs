@@ -13,7 +13,7 @@ const SUPPLIER = '4000/C17'
 const ITEM = '1050006000757'
 const QTY = '10'
 const PRICE = '16.40'
-const RECEIVE_DATE = '2026-11-26'
+const RECEIVE_DATE = '2026-11-29'
 
 async function login(email, password) {
   const r = await fetch(URL + '/auth/v1/token?grant_type=password', {

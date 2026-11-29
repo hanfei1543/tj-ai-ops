@@ -1594,3 +1594,34 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/4f26ab987d32cf6893cc.json`
 - 原会话：`20261129_184402_6fa140`；数据库消息数：159；末条消息：126874。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 19:55 — CLI自动交接前归档
+
+- 401 根治已部署：worker.mjs 换真实版（token 过期自动重登+401 自动重试），manifest sha256 e2611207，worker restart 正常。缺口1 关打印预览 body（v3_po_commit_fix2/v3_grn_commit_fix2，Alt+F4 硬件键）已备好待粘 V3。readback 修复 body7 实测生效（PO-000058 拿单号 PO26000814）。
+- [机器铁证] git commit: 930f1c8 fix(worker): token过期自动重登+401自动重试根治mapping_ack杀单;SOT记录PO-000058走通readback拿单号PO26000814
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+1/-1)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 242 个改动文件折叠
+- [待核实] **下一步**：①粘缺口1 body（PO+GRN commit 的 Alt+F4 硬件键）进 V3 ②再跑一张 PO 验证「401 自动重登 + 自动关打印预览」都修好 ③缺口2（F4 关单）写进 commit 流程 ④PO 段稳定后转接入 auto good receive（自动收货 GR 段）。 <!-- work-event:focus-20261129_191836_a35ffb-0 -->
+- [待核实] PO-000058 走通拿单号 PO26000814（readback 修复验证成功）；401 根因=worker token 缓存无过期检查，已改 worker.mjs 真实版并部署 restart。 <!-- work-event:focus-20261129_191836_a35ffb-1 -->
+- [待核实] **对外简报**：PO-000058 这张新单跑通了，真实存进系统拿到单号 PO26000814，之前卡住的「读回单号」这关修好了。现在还剩两个小修：登录凭证过期自动重登、保存后自动关打印页，都在做。 <!-- work-event:focus-20261129_191836_a35ffb-2 -->
+
+## 2026-11-29 19:55 — CLI 自动交接留证
+
+<!-- cli-handover:2367650890793c1eebb0 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/2367650890793c1eebb0.json`
+- 原会话：`20261129_191836_a35ffb`；数据库消息数：314；末条消息：127276。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

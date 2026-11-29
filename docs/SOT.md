@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 19:50 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 19:55 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：部署缺口1（关打印预览）——把 v3_po_commit_fix2.txt（首行 CCommitVersion=PO_COMMITSAVE_STAGE30_V1，第138行 Alt+F4 硬件键 True）粘进 V3 的 STAGE30_PO_COMMIT、v3_grn_commit_fix2.txt（首行 G_Version=STAGE30_GRN_COMMIT_20261125，第161行 Alt+F4 True）粘进 STAGE30_GRN_COMMIT，Save 落盘。401 修复已部署完成。
@@ -28,7 +28,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 401 根治已部署：worker.mjs 换真实版（token 过期自动重登+401 自动重试），manifest sha256 e2611207，worker restart 正常。缺口1 关打印预览 body（v3_po_commit_fix2/v3_grn_commit_fix2，Alt+F4 硬件键）已备好待粘 V3。readback 修复 body7 实测生效（PO-000058 拿单号 PO26000814）。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -39,12 +39,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:4f26ab987d32cf6893cc -->
+<!-- cli-handover:2367650890793c1eebb0 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T19:18:36+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/4f26ab987d32cf6893cc.json`
-- 原会话：`20261129_184402_6fa140`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T19:55:16+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/2367650890793c1eebb0.json`
+- 原会话：`20261129_191836_a35ffb`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
