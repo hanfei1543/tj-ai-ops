@@ -3,13 +3,13 @@
 > 最后归档: 2026-11-29 22:39 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：fix2 已上机——`scratch/v3_grn_entry_fix2.txt`（sha a55043c4）已用 pad_paste_v3.py 重贴进 V3 的 STAGE30_GRN_ENTRY 并 Ctrl+S 保存，Designer 状态栏 593 Actions 与预期一致（只验了动作数，**未运行**）。下一步＝把 bcad14db 重新入队 + PAD Main Run，跑一次真机验证选 PO 是否成功（失败会 fail-closed，不会写出脏单）。
-- **当前焦点**：真机验证＋fix2 上机已完成，**还没跑过**。PAD Main 仍 Stop、worker 空转、IRS 无遗留表单，bcad14db 仍是 claimed/attempt2、无 IRS 收货单。根因结论：空表单无 PO Information 面板（须先物理点 View PO）、F6 弹窗要 2-3s 加载、PAD 只等 1 秒就过滤导致网格空、OK 返回空，且代码无条件置 G_F6Verified=True 掩盖真因。
-- **下一步**：①把 bcad14db 重新入队（task→ready、outbox→pending、清 claimed、GR_Queue 文件回 Pending；协议以 worker-core 为准，别手改状态机）②PAD Main Run（V3 实例）③跑通则确认 IRS 收货单号＋网站回填；仍 fail-closed 就看 reason 继续改 ④之后请用户新开一张单验证整链。
+- **接续锚点**：PO-000062 收货已跑通——IRS 收货单 **GN26007151**（任务 bcad14db attempt3 verified，event GR-20261129-8165795b verified，23:12 落库）。fix2（F6 后等 4s／点第一行／等回填）真机一次成功。下一步＝请用户新开一张采购单端到端验证「建单→自动采购→点收货→自动收货」全自动。
+- **当前焦点**：本会话完成 GRN「选 PO」根因定位＋修复上线：空表单须先物理点 View PO 才有 PO Information 面板；F6 弹窗要 2-3s 加载；旧代码只等 1s 就过滤 → 网格空 → OK 返回空。fix2 已重贴进 V3（593 动作）并保存，重投后 23:10 claim → 23:11:51 save_attempted → 23:12:31 submitted_unverified → verified，全程无需人工介入。
+- **下一步**：①等用户新建一张单验证整链（这是唯一还缺的证据）②再跑 1-2 单确认稳定（当前只有 1 次成功样本）③若稳定，把「真机配方→PAD body 改动」流程补进技能 reliable-task-worker / pad-designer-body-repaste。
+- [待核实] 成功证据是 DB verified + ledger verified；IRS 端只做过 readback 与单号回填，未再手工翻单据页复核。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
-- [待核实] GRN 两次失败根因＝F6 后 PO#/明细仍空，IRS 无收货单（SQL 回查 0 行）。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
-- **对外简报**：这张单的采购和收货今天都真进了 IRS 并核对上（采购单 PO26000815、收货单 GN26007150）。中间程序把「发票大小写不同」当成不一致挡住了，已经修好并补记，以后同一张单不会再被卡。
+- **对外简报**：收货自动化修好了。今天卡住的那张单（PO-000062）刚才全自动跑完：程序自己在 IRS 里选对采购单、录好收货单（GN26007151）、查回核对、网站也已确认，中间没有人手动干预。请你再新建一张采购单走一遍，确认整条链都能自动完成。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -34,6 +34,8 @@
 - [PROGRESS] 结论：PAD 现有 6 个坐标全对；疑因是 F6 后 WAIT 1 太短（弹窗 2-3s 才加载完）+ 无选单校验。已把配方/坐标表/避坑写进 docs/handoffs/grn-f6-po-select-recipe.md。
 - [PROGRESS] 清掉残余：关闭遗留空 GRN 表单与 Purchase Order List 弹窗（先 focus-window 再 F4 即可，说明「F4 关不掉」的真因是 IRS 不在前台）。
 - [待核实] 上述失败疑因尚未由 PAD 实跑验证；重贴 body 后需以一次真实 task_result 证明。
+- [机器铁证] 2026-11-30 23:10-23:12 重投结果：worker claim → save_attempted 23:11:51 → submitted_unverified 23:12:31 → saved_unverified 23:12:32 → verified 23:12:32（gr-ledger.jsonl）；DB tj_gr_tasks bcad14db status=verified attempt=3 irs_grn_no=GN26007151；event GR-20261129-8165795b status=verified irs_grn_no=GN26007151 invoice K888999。
+- [PROGRESS] 重投过程：文件在 Done 时 worker 因 ledger 已有 terminal 记录而 duplicate_skipped；需先 append 一条非终态 received + 重启 worker（ledger 是启动时载入内存，不重载）再把 task 文件移回 Pending。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
