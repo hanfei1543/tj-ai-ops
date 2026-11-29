@@ -264,6 +264,61 @@ function Do-Cleanup {
   return $r
 }
 
+# ---- cleanup-desk: delete fixed-list diagnostic/temp files under operation root ----
+# Fixed path list only (no user input reaches paths). Never touches GR_Queue/PO_Queue/PO_Worker_Queue
+# live data, TJ-AI-Ops.bat, PAD url, ledger.jsonl (live). Keeps the latest ledger backup.
+function Do-CleanupDesk {
+  $r = @{ action='cleanup_desk'; ts=(Ts); deleted=@(); skipped=@(); kept=@() }
+  $opRoot = 'C:\Users\Administrator\Desktop\operation'
+
+  # 1. root-level diagnostic files (data already in Supabase)
+  $files = @('gridvStockListing.xlsx','gridvStockListing.html','gridvVendorListing.xlsx','PAD_PO_Read_Test.xlsx')
+  foreach ($f in $files) {
+    $p = Join-Path $opRoot $f
+    if (Test-Path -LiteralPath $p) {
+      Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+      if (-not (Test-Path -LiteralPath $p)) { $r.deleted += $f } else { $r.skipped += $f }
+    }
+  }
+
+  # 2. temp/ diagnostic txt + TEST dirs
+  $tempDir = Join-Path $opRoot 'temp'
+  $tempFiles = @('5 elements.txt','IRS_ADD_ITEM.txt','IRS_EDIT_ITEM.txt','IRS_EDIT_UOM.txt','IRS_OPEN_PO.txt','IRS_PO_REFERENCE- half way.txt','Main.txt','test.txt')
+  foreach ($f in $tempFiles) {
+    $p = Join-Path $tempDir $f
+    if (Test-Path -LiteralPath $p) {
+      Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+      if (-not (Test-Path -LiteralPath $p)) { $r.deleted += ('temp\' + $f) } else { $r.skipped += ('temp\' + $f) }
+    }
+  }
+  $tempDirs = @('TJ_GRN_READONLY_TEST','TJ_IRS_ISOLATED_PO900003_TEST','TJ_QUEUE_READONLY_AUDIT_TEST','TJ_WEBSITE_CONTRACT_TEST')
+  foreach ($d in $tempDirs) {
+    $p = Join-Path $tempDir $d
+    if (Test-Path -LiteralPath $p) {
+      Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
+      if (-not (Test-Path -LiteralPath $p)) { $r.deleted += ('temp\' + $d + '\') } else { $r.skipped += ('temp\' + $d + '\') }
+    }
+  }
+
+  # 3. ledger backups: keep latest, delete older (ledger.jsonl live file is untouched)
+  $poq = Join-Path $opRoot 'PO_Worker_Queue'
+  foreach ($pattern in 'ledger.jsonl.bak-*','ledger.jsonl.head.bak-*') {
+    $baks = @(Get-ChildItem -LiteralPath $poq -File -Filter $pattern -ErrorAction SilentlyContinue | Sort-Object Name)
+    if ($baks.Count -gt 1) {
+      $keep = $baks[-1]
+      $r.kept += ($pattern + ' -> ' + $keep.Name)
+      foreach ($b in $baks[0..($baks.Count-2)]) {
+        Remove-Item -LiteralPath $b.FullName -Force -ErrorAction SilentlyContinue
+        if (-not (Test-Path -LiteralPath $b.FullName)) { $r.deleted += $b.Name } else { $r.skipped += $b.Name }
+      }
+    } elseif ($baks.Count -eq 1) {
+      $r.kept += ($pattern + ' -> ' + $baks[0].Name)
+    }
+  }
+  $r.ok = $true
+  return $r
+}
+
 # ---- dispatch ----
 $out = $null
 switch ($Action.ToLower()) {
@@ -278,6 +333,7 @@ switch ($Action.ToLower()) {
   'watchdog' { $out = Do-Watchdog }
   'rollback' { $out = Do-Rollback }
   'cleanup'  { $out = Do-Cleanup }
-  default    { $out = @{ action=$Action; ok=$false; error="unknown action (verify|deploy|start|stop|restart|status|logs|autostart|watchdog|rollback|cleanup)" } }
+  'cleanup-desk' { $out = Do-CleanupDesk }
+  default    { $out = @{ action=$Action; ok=$false; error="unknown action (verify|deploy|start|stop|restart|status|logs|autostart|watchdog|rollback|cleanup|cleanup-desk)" } }
 }
 $out | ConvertTo-Json -Depth 6
