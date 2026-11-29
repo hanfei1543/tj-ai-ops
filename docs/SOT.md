@@ -3,12 +3,11 @@
 > 最后归档: 2026-11-29 21:36 UTC（PO-000061→PO26000815 已入库+网站ACK(3b37730f)；worker 进程级单实例锁已部署真机验证；fix4 PO_COMMIT 门禁已生效；GRN fix5(204动作 sha c0a23a8c)待粘，Designer 动作列表聚焦卡住、Main 已 Stop）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：⚠️ PAD Main 目前是 **Stopped**（为粘 GRN fix5 停下，未重跑）；先把 Main 重新 Run，再继续粘 fix5。worker 单实例在跑（pid 17548，loop 锁已验证）。
-- **当前焦点**：PO 线已通（PO-000061→PO26000815 已入库+网站已 ACK，receipt 3b37730f）；双实例隐患已修并在真机验证（第二个 --loop 被 WORKER_LOCKED 拒绝，pid=17548 持锁）；GRN_COMMIT 加固版 fix5 已生成（204 动作，sha c0a23a8c，文件已在 Outbox\grn_commit_fix5.txt）但**尚未粘进 V3**：Designer 里动作列表点不动（option/listbox click 全 False、Ctrl+A 无法聚焦），卡在粘贴环节。
-- **下一步**：①重跑 Main 让 worker 能投递 ②解决 Designer 动作列表聚焦（可试：先点窗口内非列表处→Tab 轮转、或用 dz.py 的 click_list + ctrl+a 组合、或 PAD 关闭重开 Designer）后粘 grn_commit_fix5 并 Ctrl+S、确认 204 ③用户到网站对 PO-000061 做「收货/收货放行」产生 GR 任务，dispatcher 每分钟投 GR_Queue\Pending，worker 跑 GRN 段 ④观察 GRN entry/commit。
-- [待核实] fix5 只加固了 GRN commit 的 PO 号读回（双击+WAIT 2+空白重试一次），未真机验证；GRN 段其它卡点未知。
+- **接续锚点**：GRN fix5 已落盘 V3（重开复核 204 Actions / Status Ready / Errors 0），Main 已重新 Run（Running）。下一步＝等用户在网站放行 PO-000061 收货，再跑 GR 段。
+- **当前焦点**：PO 线已通（PO-000061→PO26000815 已入库+网站 ACK，receipt 3b37730f）；双实例隐患已修并真机验证（第二个 --loop 被 WORKER_LOCKED 拒绝，pid=17548 持锁）；GRN_COMMIT fix5（204 动作，sha c0a23a8c）已粘进 V3 并保存；worker 单实例在跑、heartbeat 新鲜、无 halt。
+- **下一步**：①用户到网站对 PO-000061 做「收货/收货放行」产生 GR 任务 ②确认 dispatcher 每分钟投 GR_Queue\Pending，worker 领单跑 GRN entry/commit ③保存后 SQL post_readback 回查 GRN 单号 + 网站 ACK ④若 GRN 段报错，读 po/processed/result-*.json 定位真 reason 再修。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start（现由 loop 锁兜底，但仍只用一个入口）；勿直接改表代替 RPC。
-- **对外简报**：新单已真进系统并被网站确认；自动程序双开隐患已修好并当场验证；现在卡在界面操作上——设计器的动作列表点不进去，没法把 GR 的补丁粘上去，正在换法子。
+- **对外简报**：PO 单已真进系统并被网站确认；收货（GR）补丁今天装进设计器并核对通过，主流程已重新开跑。接下来只等你在网站上点这张单的收货放行，就能试收货自动入账。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -28,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- [待核实] PO-000061 全链已闭环；仅 GRN fix5 未落盘，GR 段未验证。
+- [待核实] GRN fix5 已落盘 V3（204 动作）并 Main 已 Run；GR 段尚未真机跑通。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
