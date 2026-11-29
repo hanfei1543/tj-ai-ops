@@ -6,6 +6,8 @@
 - **接续锚点**：PO-000046报please select a vendor——真因=脚本用PopulateTextField程序塞值进Edit40(非敲键盘)不触发IRS识别；须改流程真实敲键盘，改后部署PAD重跑。
 - **当前焦点**：PO-000046卡「please select a vendor」已定：所有flow版本都PopulateTextField塞值进Edit40+回车，无一敲键盘；用户实测正确=F11旁输入框敲代号+回车。
 - **下一步**：①改PO录单流程供应商录入：塞值改真实敲键盘(点中框+Ctrl+A清空+SendKeys敲G_PSupplierCode+回车)，改body后部署PAD再重跑 ②GR task 614b71ef gr_business_closed另查 ③已unhalt+重启+重推仍回NeedsReview。
+- [机器铁证] pad_status(97d39ea5)线上PO-000046实跑VERSION=STAGE30_PO_ENTRY_CURRENT_REQ_20261128_FORM_CLEAN(new_body4)非旧版live_body；REASON=REFERENCE_READBACK_NOT_EXACT、ACCT_READBACK=4000/109读回一致、CLEAN_PROBE=QF7。
+- [待核实] PO-000046 vendor真因=塞值进Edit40不触发IRS识别；须改new_body4第385/403行塞值→真实敲键盘(点框+Ctrl+A+SendKeys敲G_PSupplierCode+回车)，已改好待部署PAD重跑验证。
 - [机器铁证] 本轮已unhalt(归档halt文件)+重启worker(pid起)+重推PO-000046到Pending，仍失败回NeedsReview报please select a vendor。
 - [机器铁证] 所有flow版本(stage30/live/v2/new_body4)都PopulateTextField塞值进Edit40+SendKeys Enter录供应商，无一用SendKeys敲键盘。
 - [机器铁证] agent-desktop get只支持text/value/title/bounds/role/states，读不到AutomationId，无法把Edit40直接映射到界面上具体框。
@@ -65,12 +67,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:e4b336c3c581949f495c -->
+<!-- cli-handover:388e53c4c5c940058e45 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T06:43:59+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/e4b336c3c581949f495c.json`
-- 原会话：`20261129_004246_186882`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T08:21:43+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/388e53c4c5c940058e45.json`
+- 原会话：`20261129_064359_a98c57`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

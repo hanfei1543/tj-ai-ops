@@ -1225,3 +1225,37 @@
 ## 2026-11-29 08:21 — PO-000046 please select a vendor根因排查
 
 - PO-000046 please select a vendor：真因=PopulateTextField塞值进Edit40不触发IRS识别(用户实测正确=F11旁敲键盘+回车)；已unhalt+重启worker+重推仍失败回NeedsReview；待改flow第307行塞值→敲键盘后部署PAD重跑。
+
+## 2026-11-29 08:21 — CLI自动交接前归档
+
+- [机器铁证] git commit: 759623c docs(sot): 档三归档——PO-000046 please select a vendor根因(塞值不触发识别)flush到SOT-full
+- [机器铁证] git commit: d68f852 docs(sot): PO-000046 please select a vendor真因=PopulateTextField塞值不触发IRS识别，改真实敲键盘
+- [机器铁证] git commit: 1c79e94 docs(sot): 真因修正=打进错框非纯数字(F11旁输入框输代号回车正确)
+- [机器铁证] git commit: a6c4115 docs(sot): PO-000046根因=please select a vendor(4000/109纯数字不自动resolve)+halt实为GR gr_business_closed
+- [机器铁证] git commit: 3656220 docs(sot): 档二对齐——对外简报改当前PO-000046 vendor not found焦点
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 207 个改动文件折叠
+- [待核实] **下一步**：①改PO录单流程供应商录入：塞值改真实敲键盘(点中框+Ctrl+A清空+SendKeys敲G_PSupplierCode+回车)，改body后部署PAD再重跑 ②GR task 614b71ef gr_business_closed另查 ③已unhalt+重启+重推仍回NeedsReview。 <!-- work-event:focus-20261129_064359_a98c57-0 -->
+- [待核实] "3张成功录入"证据不干净：podiag-ledger有PO-000034 ack失败/PO-000035 entry超时，无法实锤脚本曾干净跑通，疑之前靠手动或当时框对得上。 <!-- work-event:focus-20261129_064359_a98c57-1 -->
+- [待核实] **对外简报**：PO-000046采购单卡住没进进货系统，供应商代号已确认没错；电脑录单程序已停，正查停因和vendor not found真因，等你看截图确认是自动录单还是手动时报的。 <!-- work-event:focus-20261129_064359_a98c57-2 -->
+
+## 2026-11-29 08:21 — CLI 自动交接留证
+
+<!-- cli-handover:388e53c4c5c940058e45 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/388e53c4c5c940058e45.json`
+- 原会话：`20261129_064359_a98c57`；数据库消息数：188；末条消息：122442。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
