@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 16:34 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO_COMMIT修复已部署并重跑，但重跑卡在IRS_Select_UOM(selector r8_ad1'20失效)——根因=IRS表单残留旧草稿(上轮失败留1行+本轮重录追加第2行qty1@18.00)，需先清表单再重跑。
-- **当前焦点**：PO_COMMIT修复已重贴并Save验证通过；unhalt+PAD Run+worker restart已做，worker领PO-000056跑entry但IRS表单脏(2行=164+18=182，应为1行164)，PAD在IRS_Select_UOM第3行报Click Edit'...r8_ad1'20 failed(Runtime error)。
-- **下一步**：①清IRS残留表单(删多余第2行，先只读核对再动) ②重跑PO-000056(先清表再entry) ③commit保存验证PO_COMMIT修复readback核对 ④通过后继续GR。
-- [待核实] 重跑失败根因=IRS表单残留上轮未存草稿(entry追加而非清空)，致第2行多余(qty1@18.00)+IRS_Select_UOM的r8_ad1'20 selector失效；PO_COMMIT修复本身尚未被验证(卡在entry前)。
+- **接续锚点**：PO-000056已整单跑通(verified, IRS单号PO26000813)，下一步=连续多单验收(推3张PO依次过账+auto GR)。
+- **当前焦点**：PO_COMMIT修复(Reference读回前加Click+WAIT3+Click聚焦)真机验证通过——重跑PO-000056走完entry→commit→readback→ack→verified全链路，IRS保存为PO26000813(164.00/1行全对)。重跑前置条件=清IRS残留草稿(已删2行)。
+- **下一步**：①连续多单验收(推3张PO依次过账拿3个IRS单号) ②auto GR继续GRN闭环 ③用户录新单日常操作。
+- [待核实] PO_COMMIT修复已验证生效(Reference读回焦点修复解决保存失败)；重跑PO前必须先清IRS残留草稿(否则entry追加重复行，且IRS_Select_UOM的ordinal selector失效)。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
-- **对外简报**：PO-000056卡「保存前核对编号」的修复已贴回PAD并保存好了；但重跑这单时发现系统界面还留着上一轮没存掉的草稿，导致多了一行、跑到「选单位」那步报错。要先清掉这残留草稿再重跑，就能验证保存修复了。
+- **对外简报**：测试单PO-000056整单跑通了！系统自动录入采购单、保存成功、拿到IRS正式单号PO26000813，金额164.00一行正确。之前卡住的「保存前核对编号」问题已修复并验证通过，可以录新单了。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] PO_COMMIT修复已部署并重跑尝试：unhalt(归档save_ambiguous halt锁)+PAD Run+worker restart完成，worker领PO-000056跑entry；但IRS表单残留上轮草稿(2行=164+18=182应为1行164)，PAD在IRS_Select_UOM第3行报Click Edit'...r8_ad1'20 failed(Runtime error)，worker循环重查delivery。已stop worker。教训=重跑PO必须先清IRS表单(entry会追加重复行)。
+- [PROGRESS] PO-000056整单跑通：清IRS残留草稿(删2行)后重跑，走完entry→commit→readback→ack→verified全链路，SQL回查铁证IRS保存为PO26000813(164.00/1行:1050006000757 qty10 price16.4全对)。PO_COMMIT修复(Reference读回前Click+WAIT3+Click聚焦)真机验证生效。worker仍running无halt。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
