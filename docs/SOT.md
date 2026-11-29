@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-28 20:59 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：website_po_date 保存报错已修复并验证——线上 tj_gr_po_save 已回退(去 website_po_date/v_date 校验+字段，读回验证通过)+前端三处撤销(采购日期输入框/tjPoApi参数/tjGrApi字段)，build+437测试全绿。
-- **当前焦点**：普通采购单保存报 website_po_date 必填已修复——线上 po_save 回退 + 前端撤销完成。
-- **下一步**：收尾归档(commit+大脑SOT同步)，待用户在预览站实测保存不再报日期必填。
+- **接续锚点**：网站已部署新预览(去UUID/术语+website_po_date修复)、派单器cron已建、operation目录已清理，本轮三件事全完成；待用户在预览站实测。
+- **当前焦点**：三件事完成——①派单器cron建好(每分钟) ②网站push部署新预览 ③operation清理23项。
+- **下一步**：待用户实测：①预览站保存采购单不报日期必填 ②收货页中文术语 ③新建单1分钟内自动派单。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
 - [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟)schtasks Ready；bridge升级v3.8(加watchdog action)；worker_ctl autostart确认 TJ-Worker-Autostart Ready(start-worker-hidden.vbs 隐藏启动)。
@@ -18,8 +18,11 @@
 - [机器铁证] Windows 4孤儿task文件已删：bridge升级v3.9(加worker_ctl cleanup action，WORKER_CTL_SHA256 44ea25b6)，tj-worker-ctl.ps1加Do-Cleanup(只清NeedsReview/Failed终态目录task-*.json)，cleanup执行删除4文件(skipped 0)，读回NeedsReview/Failed均空。
 - [待核实] website_po_date正确修法已定位：线上tj_gr_po_save被误加必填校验(报错"不推断时间戳")，仓库版po_save无此校验、只有合并单combine_create要日期；普通单不该有采购日期字段，应回退线上函数并撤销本会话前端加的输入框。差异=线上比仓库多v_date声明+校验块(行24/28-36)+update写website_po_date(行82)+insert字段(行86/94)。
 - [待核实] website_po_date 修复已落地：线上 po_save 回退去 website_po_date/v_date(读回验证通过)+前端三处撤销(采购日期输入框/tjPoApi websitePoDate参数/tjGrApi website_po_date字段)，普通单保存不再报日期必填，待用户预览站实测确认。
+- [机器铁证] 派单器cron已建：crontab加tj-po-dispatch+tj-gr-dispatch两条每分钟--once，cron服务active；修掉"派单器从没常驻定时任务"的长期缺口。
+- [机器铁证] 网站新预览已部署：push feature/stage28-gr-dispatch(commit 30577f3→746f9dd)，Cloudflare preview deploy success，url=https://9a05e473.tj-ai-ops.pages.dev(去UUID/术语+website_po_date修复已上)。
+- [机器铁证] operation目录已清23项：bridge v3.10(白名单加operation根)+v3.11(worker_ctl cleanup-desk)，删3xlsx+html+8temp文件+4TEST目录+16账本备份，kept最新2备份，读回验证只剩SOP/3队列/启动器/PAD url。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)。
-- **对外简报**：采购单保存报日期必填已修好（去掉后台误加的日期校验+撤掉前端多余输入框），收货页乱码已改中文、Windows残留已清；请在预览站试保存采购单确认。
+- **对外简报**：三件事完成——采购单保存已修、收货页已改中文、Windows残留已清；网站新预览已上线(新地址)，派单器已自动，operation目录已清理；请在新预览站试保存采购单和看收货页。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -39,6 +42,9 @@
 ## 3 未归档缓冲池
 
 - [PROGRESS] website_po_date 修复：线上 tj_gr_po_save 回退去 website_po_date/v_date 校验+字段(读回验证通过)+前端撤销 35b2d65 三处(采购日期输入框/tjPoApi websitePoDate参数/tjGrApi website_po_date字段)，build+437测试全绿。
+- [PROGRESS] 派单器cron建好：crontab加tj-po-dispatch+tj-gr-dispatch每分钟--once，修掉"派单器从没常驻"缺口。
+- [PROGRESS] 网站push部署：feature/stage28-gr-dispatch→Cloudflare preview success，新url=https://9a05e473.tj-ai-ops.pages.dev。
+- [PROGRESS] operation目录清理23项：bridge v3.10/v3.11加cleanup-desk，删3xlsx+html+8temp+4TEST目录+16账本备份，kept最新2备份。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
