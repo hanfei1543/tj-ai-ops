@@ -83,8 +83,21 @@ async function main() {
   // HTTP 200 不等于业务成功：业务拒绝由 DB 以 {rejected:true,code} 返回；HTTP 异常/超时/401 抛 WorkerError。
   const RPC_TIMEOUT_MS = Number(env.TJ_GR_RPC_TIMEOUT_MS || 30000)
   let accessToken = null
+  let tokenExpiresAt = 0 // 毫秒时间戳（JWT exp）；0 = 未知
+  function parseJwtExp(token) {
+    try {
+      const payload = token.split('.')[1]
+      const json = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+      return typeof json.exp === 'number' ? json.exp * 1000 : 0
+    } catch {
+      return 0
+    }
+  }
   async function ensureToken() {
-    if (accessToken) return accessToken
+    // token 未过期且距过期 >60 秒直接复用；否则重登——根治长驻进程 token 静默过期后首次 RPC 才 401 杀单。
+    if (accessToken && tokenExpiresAt > Date.now() + 60000) return accessToken
+    accessToken = null
+    tokenExpiresAt = 0
     const controller = new AbortController()
     const t = setTimeout(() => controller.abort(), RPC_TIMEOUT_MS)
     let r
@@ -103,10 +116,11 @@ async function main() {
     const j = await r.json().catch(() => ({}))
     if (!r.ok || !j.access_token) throw new WorkerError('GR_RPC_AUTH', `Supabase 登录失败: HTTP ${r.status}`)
     accessToken = j.access_token
+    tokenExpiresAt = parseJwtExp(accessToken)
     return accessToken
   }
 
-  async function rpcCall(pAction, pData) {
+  async function rpcCall(pAction, pData, _isRetry = false) {
     const token = await ensureToken()
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), RPC_TIMEOUT_MS)
@@ -114,8 +128,8 @@ async function main() {
       const r = await fetch(`${url}/rest/v1/rpc/tj_gr_api`, {
         method: 'POST',
         headers: {
-          apikey: anon,
-          Authorization: `Bearer ${token}`,
+          apikey: ***
+          Authorization: *** ${token}`,
           'Content-Type': 'application/json',
           'Content-Profile': 'tj_preview',
         },
@@ -126,8 +140,13 @@ async function main() {
       let body = null
       try { body = text ? JSON.parse(text) : null } catch { body = { raw: String(text).slice(0, 500) } }
       if (r.status === 401) {
-        accessToken = null // token 过期，强制下次重登
-        throw new WorkerError('GR_RPC_AUTH', 'Supabase token 过期（401），已清除缓存待重登')
+        accessToken = null // token 失效，清缓存
+        tokenExpiresAt = 0
+        if (!_isRetry) {
+          // 401 在 HTTP 认证层，业务未执行，重登后重试一次是安全的（幂等），不会重复入账。
+          return rpcCall(pAction, pData, true)
+        }
+        throw new WorkerError('GR_RPC_AUTH', 'Supabase token 过期（401），重登后仍 401，已清除缓存待人工核对')
       }
       if (!r.ok) {
         // PostgREST 抛业务异常（GR_*）或 HTTP 错误 → 不得继续推进状态
