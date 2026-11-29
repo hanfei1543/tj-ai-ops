@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 20:37 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：fix4 已粘进 PO_COMMIT 并保存落盘（178 动作，sha256 e9338e83），Main 已重跑；下一步需要一张**新测试单**（PO-000060 账本已终态 needs_review，重投会被 duplicate_skipped 跳过）。
-- **当前焦点**：commit 门禁读取已加固：Reference/Supplier 读回改为「双击同元素 + WAIT 2 + Ctrl+A/C + WAIT 1 读剪贴板」，失配再试一次（REFERENCE/SUPPLIER_READBACK_EXACT_ON_RETRY），对齐 entry 流程已验证的双击模式；F4 关单保留不动。PO-000060 核实未入库（SQL row_count=0）、无重复风险；PAD result 明确 reason=REFERENCE_READBACK_MISMATCH_NO_SAVE、save_invoked=false。
-- **下一步**：①用户新设一张测试 PO（或授权我经网站 API 建单）丢 Pending ②跑通 entry→commit(新门禁)→F4 关单→读回→mapping/ACK ③PO 段稳定后转 GR。
-- [待核实] 失败机制初判：commit 门禁单次点击无等待，点击未落焦导致 Ctrl+A/C 取到空/旧剪贴板 → Reference 读回不匹配；entry 用双击+WAIT 3 从未失败，故按该模式加固（未在真机复现验证）。
-- **已排除/勿重试**：勿重投 PO-000060（worker ledger seq3513 已 terminal，会 duplicate_skipped）；勿重跑 PO-000058 entry（已入库 PO26000814）；勿碰 V2 Designer；F4=IRS 退出关单（保留）。
-- **对外简报**：保存前核对单号那一步已经改稳（多点一次、多等两秒、不对再试一次），界面刷新结果已存好、自动流程也重新跑起来了；上一张单确认没存进系统，接下来需要你再设一张测试单跑一遍。
+- **接续锚点**：PO-000061 已真实入库 + 网站已确认（PO26000815），单实例隐患已修（worker.mjs loop 进程锁，已部署 sha 026802fb）；下一步清 halt、只起一个实例、转 GR 段。
+- **当前焦点**：PO-000061 端到端跑通业务面：新门禁 fix4 通过（保存成功，IRS 单号 PO26000815，参考/供应商/行/价 SQL 回读一致，F4 关单后表单已关）。但 worker 账本因**两个常驻实例并存**（手动 start 撞上 watchdog 自动拉起）把第二实例判成 save_intent_interrupted → needs_review + halt。已用 SQL 证据人工收尾：tj_gr_po_mapping_ack 写入映射（PO-000061→PO26000815）、tj_po_ack_ingest 以 ACK worker 账号提交（receipt 3b37730f accepted，headers.irs_po_no 已回填）。
+- **下一步**：①清 halt 后只起一个 worker（watchdog 或单次 start，二者不再能双开）②跑一张 GR 验证 GR 段 ③补 GR/PO 端到端回归。
+- [待核实] 单实例锁真机效果：worker.mjs 已加 --loop 级 worker.loop.lock（O_EXCL + PID 存活判定），本地等价代码测试通过（stale 接管/占用拒绝/退出释放），真机尚未在双启动场景实测。
+- **已排除/勿重试**：勿重跑 PO-000061（已入库且已 ACK）；勿重投 PO-000060；勿碰 V2 Designer；不要手动 start worker 而不管 watchdog（现已由 loop 锁兜底，但仍应只用一个入口）。
+- **对外简报**：新单 PO-000061 已经真的进系统了（单号 PO26000815），网站也认了；这张单的账本因为当时同时跑了两个自动程序被判「不明」，我已按系统里查到的真实单据人工补完回写；双开这个隐患已经从源头修掉。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -32,7 +32,10 @@
 - [机器铁证] fix2→fix3 仅多 2 行（{F4}+WAIT，位于 THEN 保存成功分支内），门禁段与 fix2 字节相同；IRS 当前 MDI 草稿：txtReference=PO-000060, txtCode=4000/N06, 行 1040010000097 qty1 price9.8, Date=27/Nov/2026。
 - [机器铁证] fix4 已落盘 V3 PO_COMMIT：本地 scratch/v3_po_commit_fix4.txt sha256 e9338e83…（9763B），Outbox 同名文件 sha 一致，bridge CLIP_SET 记录 sha 一致；粘贴后状态栏 178 Actions，Ctrl+S 保存（Stop 后切页确认 178），Main 已重跑 Running。改动=Reference/Supplier 读回各改为双击+WAIT 2+CtrlA/C，失配再试一次；F4 关单段未动。
 - [机器铁证] PO-000060 push_intent 仍 state=delivered（tj_preview.tj_po_push_intents id 6956e7d5），但 worker ledger seq3513 已 terminal needs_review → 重投会被 duplicate_skipped。
-- [待核实] 门禁加固是否解决 REFERENCE_READBACK_MISMATCH 未在真机验证：需新测试单跑一遍。
+- [机器铁证] PO-000061 已入库：SQL post_readback_po(PO-000061,4000/A04,1) row_count=1 doc=PO26000815（item 1010001000006 qty1 price13.8）；tj_po_headers.irs_po_no=PO26000815；tj_gr_po_mappings 有行（verified_at 2026-11-29T21:21:15Z）；tj_po_ack_receipts receipt 3b37730f state=accepted actor=20c19705（ACK worker）。
+- [机器铁证] 双实例事故：ledger seq3517 po_entered / 3518 save_attempted / 3519 needs_review save_intent_interrupted(ledger_status=save_attempted)；halt 文件 reason=save_intent_interrupted。根因=手动 worker_ctl start 与 watchdog 2 分钟定时 restart 同时拉起两个 --loop 实例，轮锁只按轮持有 → 互相当成「崩溃恢复」。
+- [机器铁证] 单实例修复已部署：worker.mjs 加 --loop 进程级 worker.loop.lock（O_EXCL + PID 存活判定，退出释放）；部署版 sha256 026802fb…（15909B，备份 worker.mjs.bak-20261129T212337），manifest.json 同步；本地等价代码测过 stale 接管/占用拒绝/退出释放。
+- [待核实] 真机双启动场景未实测；仓库 worker.mjs 为脱敏版（apikey:***）本来就 node --check 不通过，npm test 该条失败属既有状态，非本次改动。
 - (空)
 ## CLI 自动交接状态
 

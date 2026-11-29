@@ -16,7 +16,7 @@
 //   * PAD 未就绪（pad.isReady()=false）→ 不 claim，留 Pending，账本记 waiting_pad。
 //   * 实际 Save 前回报 save_attempted；保存超时/结果不明 → needs_review，绝不重试。
 //   * 不触发真实 IRS Save/Post（那是 PAD 适配器接入并授权后的职责）。
-import { readFileSync, existsSync, writeFileSync } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync, mkdirSync, openSync, closeSync, writeSync, fsyncSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
@@ -269,6 +269,60 @@ async function main() {
     if (stopped) process.exitCode = 1
     return
   }
+  // 常驻单实例守卫：--loop 进程在启动时独占一个 loop 锁（O_EXCL），持锁到进程退出。
+  // 只有「进程级」互斥才能挡住 watchdog/手动启动/双计划任务同时拉起两个常驻实例；
+  // 仅靠每轮 runtime 锁不够——两个常驻实例会轮流拿轮锁，各自把同一张单当「崩溃恢复」再处理一次。
+  // 崩溃留下的 stale 锁按 PID 存活判断：PID 已死才清理并接管，绝不做 mtime 猜测。
+  const loopLockFile = path.join(HERE, '..', '..', '..', 'logs', 'worker.loop.lock')
+  let loopLockHeld = false
+  function acquireLoopLock() {
+    mkdirSync(path.dirname(loopLockFile), { recursive: true })
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const fd = openSync(loopLockFile, 'wx', 0o600)
+        try {
+          writeSync(fd, JSON.stringify({ pid: process.pid, started_at: new Date().toISOString(), worker_version: WORKER_VERSION }) + '\n')
+          fsyncSync(fd)
+        } finally {
+          closeSync(fd)
+        }
+        loopLockHeld = true
+        return
+      } catch (e) {
+        if (e?.code !== 'EEXIST') throw e
+        let holder = null
+        try { holder = JSON.parse(readFileSync(loopLockFile, 'utf8')) } catch {}
+        const pid = Number(holder?.pid)
+        let alive = false
+        if (Number.isInteger(pid) && pid > 0) {
+          try { process.kill(pid, 0); alive = true } catch (err) { alive = err?.code === 'EPERM' }
+        }
+        if (alive) {
+          const err = new Error(`WORKER_LOCKED: 已有常驻实例 pid=${pid} 持有 ${loopLockFile}`)
+          err.code = 'WORKER_LOCKED'
+          throw err
+        }
+        try { unlinkSync(loopLockFile) } catch {}
+      }
+    }
+    const err = new Error(`WORKER_LOCKED: 无法取得 ${loopLockFile}`)
+    err.code = 'WORKER_LOCKED'
+    throw err
+  }
+  function releaseLoopLock() {
+    if (!loopLockHeld) return
+    loopLockHeld = false
+    try {
+      const cur = JSON.parse(readFileSync(loopLockFile, 'utf8'))
+      if (Number(cur?.pid) === process.pid) unlinkSync(loopLockFile)
+    } catch {}
+  }
+  acquireLoopLock()
+  process.on('exit', releaseLoopLock)
+  for (const sig of ['SIGINT', 'SIGTERM']) {
+    try { process.on(sig, () => { releaseLoopLock(); process.exit(0) }) } catch {}
+  }
+
   // 常驻轮询
   const POLL_MS = Number(env.TJ_GR_POLL_MS || 5000)
   // 看门狗心跳：每轮 runOnce 后写时间戳，供 watchdog-worker.ps1 监控进程是否假死。
