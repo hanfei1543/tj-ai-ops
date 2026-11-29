@@ -1,5 +1,11 @@
 # PO_ENTRY 表单清洁（连续多张 PO）— 2026-11-28
 
+## 最新进展（2026-11-29 21:39 UTC 核实后刷新，以此段为当前焦点）
+- 核实依据：git log 3d34170..HEAD（fix4=d33450e、单实例锁=dc1fa3b、PO-000061 收尾=dc1fa3b/4e56e50）。
+- PO 线已在 V3 真机连续走通：PO-000061→IRS PO26000815（SQL post_readback_po row_count=1），网站 ACK receipt 3b37730f accepted，irs_po_no 已回填；说明本交接单的清表单+供应商早校验段落已生效，无需重做。
+- 之后新增的 PAD 改动：PO_COMMIT 门禁 Reference/Supplier 读回改「双击+WAIT 2+失配重试一次」（fix4，178 动作，sha e9338e83，已落盘 V3 并靠它通过 PO-000061）。
+- 当前焦点不在 PO_ENTRY；保持本文档为清表单历史依据即可，勿重改本段 body。
+
 ## 目标及完成标准
 
 让连续多张 PO 能无人干预依次录入：填单前把 IRS 采购单表单清回干净状态，解决连跑第一张成功、后续张在 PAD `STAGE30_PO_ENTRY` 的 Reference 段失败（`REFERENCE_READBACK_NOT_EXACT`，另有 4 次 `STOP_REFERENCE_NOT_BLANK`）。

@@ -1,5 +1,12 @@
 # 交接单：Stage31 — PO worker 能力门禁修复 + halt 锁恢复（下会话第一动作）
 
+## 最新进展（2026-11-29 21:39 UTC 核实后刷新，以此段为当前焦点）
+- 核实依据：git log 3d34170..HEAD + 项目 SOT ## 1/[机器铁证] 行。
+- 本交接单 4 个 worker/SQL bug 修复早已生效：PO 段真机已连续通过，PO-000061→PO26000815 入库+网站 ACK（receipt 3b37730f）闭环；PO-000060 为门禁失配 fail-closed（seq3513 needs_review 终态，勿重投）。
+- 新增隐患已修：worker.mjs --loop 进程级单实例锁（worker.loop.lock，O_EXCL+PID 存活判定），部署 sha 026802fb，真机第二实例被 WORKER_LOCKED 拒绝；今后只用单一入口起 worker。
+- 当前断点移到 PAD/GRN 侧：GRN_COMMIT fix5（204 动作，sha c0a23a8c，已在 Outbox）未粘进 V3；Designer 动作列表聚焦失败（option/listbox click 全 False、Ctrl+A 不产生 Selected actions），Main 停在 Stopped。
+- 下一步第一步：重跑 Main → 解决 Designer 列表聚焦 → 粘 grn_commit_fix5 → Ctrl+S 确认 204 → 用户网站放行 PO-000061 收货跑 GR 段。
+
 ## 目标及完成标准
 清 Windows halt 锁后重启 worker，让 worker 领取 PO-000034 一路跑通 auto PO → auto GR，拿到 GRN。验收标准 = 连续批量（一次推 3 张 PO 依次过账拿 3 GRN，不只 1 张）。
 
