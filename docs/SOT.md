@@ -1,11 +1,11 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 13:31 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 14:48 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：核实ControlRepository里sbEnter/sbClear真实selector名(疑似Button'1'+Button'Close'而非Button'ENTER'+Button'Clear')→改body5→重贴STAGE30_PO_ENTRY→Save+Run→用户录新单验证。
-- **当前焦点**：2错误(变量丢失)已修好(贴5行SET body重建变量)；4按钮已picker抓取但sbEnter/sbClear selector名存疑——ControlRepository显示Button'1'+Button'Close'而非Button'ENTER'+Button'Clear'。
-- **下一步**：①读ControlRepository确认真实selector名(sbAdjQty=Button'WindowsForms10.Window.b.app.0.21093c0_r8_ad1'、sbPrice=Button'U/Price'已确认) ②改body5 10处selector ③重贴+Save+Run ④用户录新单验证。
+- **接续锚点**：观察PO-000056是否拿到irs_po_no(IRS PO号)，验证Button'ENTER'/'Clear' selector真机生效；worker已重启修复po_ack(根因=进程跑旧代码走OpenAPI恒401)。
+- **当前焦点**：body6已重贴(10处selector改对:sbAdjQty→WindowsForms10.Window.b.app.0.21093c0_r8_ad1、sbPrice→U/Price、sbEnter→ENTER、sbClear→Clear)，STAGE30_PO_ENTRY从5stub→624动作Save+重开核对通过；PO-000056建单→派单→worker领取，重启后推进到save_attempted正在PAD录入+保存。
+- **下一步**：①观察PO-000056拿PO号验证ENTER/Clear selector真机生效 ②PO通过后继续GR部分(同样排查方式) ③用户录新单日常操作。
 - [待核实] 根因=清画布致SET语句消失→G_PLineItemText/UomText变量丢失报错；贴回5行SET body即清除。sbEnter/sbClear selector名待核实。
 - [机器铁证] body5粘贴报Errors(10)，错误="UI element 'Button sbAdjQty/sbEnter/sbClear' wasn't found"——证伪「agent-desktop读到的AutomationId可当PAD selector」；必须用PAD原生add element抓取登记。4按钮坐标已拿到(带--window-id snapshot+get bounds)：sbAdjQty中心(473,663)、sbPrice(520,663)、sbEnter(1099,656)、sbClear(1146,409)。
 - [机器铁证] snapshot带--window-id w-16911140能读IRS(技能里说会ok:false实际支持)；IRS主窗口disabled因Quantity弹窗modal，focus IRS会False。IRS现残留Quantity弹窗(frmNumpad)开着+采购单PO-000054/4000-C17。
@@ -50,7 +50,7 @@
 - [机器铁证] 网站新预览已部署：push feature/stage28-gr-dispatch(commit 30577f3→746f9dd)，Cloudflare preview deploy success，url=https://9a05e473.tj-ai-ops.pages.dev(去UUID/术语+website_po_date修复已上)。
 - [机器铁证] operation目录已清23项：bridge v3.10(白名单加operation根)+v3.11(worker_ctl cleanup-desk)，删3xlsx+html+8temp文件+4TEST目录+16账本备份，kept最新2备份，读回验证只剩SOP/3队列/启动器/PAD url。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)。
-- **对外简报**：供应商录入的bug已修好并部署到录单脚本；你新建的PO-000047系统自动推过来了，又被IRS里两个旧窗口挡了一下(界面乱点不到输入框)；旧窗口已关干净，下一步重新跑一遍验证。
+- **对外简报**：录单脚本的数量/单价按键录入已修好并重贴进V3，测试单PO-000056系统已自动接单正在录入，卡在worker旧代码已重启修复；等它拿到IRS单号就证明PO整条打通。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -69,8 +69,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 定位2错误根因=清画布致SET语句消失→G_PLineItemText/UomText变量丢失；贴5行SET body重建变量→Status:Ready。4按钮picker抓取完成(sbAdjQty/sbPrice已确认selector名，sbEnter/sbClear名存疑待核实)。
-- [机器铁证] 本会话已：贴minimal_vars.body.txt(5行SET)到STAGE30_PO_ENTRY→5 Actions、Errors(0)、Status:Ready；picker抓4按钮并Done。
+- [PROGRESS] 本会话：确认sbEnter/sbClear真实名=Button'ENTER'+Button'Clear'(无后缀，一直存在，上轮"缺失"是UI elements虚拟化列表截断误判，非Button'1'/Button'Close')。body6重贴10处selector(sbAdjQty→WindowsForms10...、sbPrice→U/Price、sbEnter→ENTER、sbClear→Clear)，STAGE30_PO_ENTRY从5stub→624动作，Save+重开核对通过。子代理误抓Button'ENTER 2'/'Clear 2'重复条目(未清理、无害、body用无后缀)。清理IRS(numpad Esc关+残留PO窗口PO-000054 Ctrl+F4关未弹保存框)+Run V3 Main。建测试单PO-000056(create-test-order.mjs RECEIVE_DATE改11-29)→派单器投递PO_Worker_Queue→worker领取。卡点：worker报capability_missing[po_ack]，根因=worker进程跑旧代码(旧po-ack-adapter走OpenAPI恒401)，非缺env字段(.env已有TJ_PO_ACK_EMAIL=tj-po-ack-worker@dyt.com.my)；worker_ctl restart(pid20168→16300)后po_ack就绪，PO-000056推进received→push_intent_verified→irs_preexistence_zero→po_entered→save_attempted(正在PAD录入+保存)。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -81,12 +80,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:b556b308458bda31c5d1 -->
+<!-- cli-handover:528330d53734768dc547 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T13:31:51+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/b556b308458bda31c5d1.json`
-- 原会话：`20261129_123523_6758af`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T14:48:23+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/528330d53734768dc547.json`
+- 原会话：`20261129_133151_8425da`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
