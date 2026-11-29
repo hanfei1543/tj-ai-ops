@@ -1153,3 +1153,40 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/07212117e2d159a84f1b.json`
 - 原会话：`20261128_191309_a2ff3d`；数据库消息数：324；末条消息：121141。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 00:42 — CLI自动交接前归档
+
+- website_po_date 修复：线上 tj_gr_po_save 回退去 website_po_date/v_date 校验+字段(读回验证通过)+前端撤销 35b2d65 三处(采购日期输入框/tjPoApi websitePoDate参数/tjGrApi website_po_date字段)，build+437测试全绿。
+- 派单器cron建好：crontab加tj-po-dispatch+tj-gr-dispatch每分钟--once，修掉"派单器从没常驻"缺口。
+- 网站push部署：feature/stage28-gr-dispatch→Cloudflare preview success，新url=https://9a05e473.tj-ai-ops.pages.dev。
+- operation目录清理23项：bridge v3.10/v3.11加cleanup-desk，删3xlsx+html+8temp+4TEST目录+16账本备份，kept最新2备份。
+- [机器铁证] git commit: c098b30 docs(sot): 档二对齐——派单器cron已建+网站push部署新预览+operation清理23项，三件事全完成
+- [机器铁证] git commit: 746f9dd feat(bridge): v3.11加worker_ctl cleanup-desk清operation诊断/临时文件+账本旧备份
+- [机器铁证] git commit: 30577f3 fix(web): website_po_date正确修法落地——回退线上po_save误加校验+撤销前端采购日期输入框
+- [机器铁证] git commit: 6fd978f docs(sot): CLI自动交接归档——07212117e2d159a84f1b交接块+SOT-full尾段flush
+- [机器铁证] git 未提交:  M scripts/tunnel/bridge-v3.9.js (+1/-0)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/cleanup_residual.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] 另有 197 个改动文件折叠
+- [待核实] **下一步**：待用户实测：①预览站保存采购单不报日期必填 ②收货页中文术语 ③新建单1分钟内自动派单。 <!-- work-event:focus-20261128_205956_fb20c1-0 -->
+- [待核实] website_po_date 修复已落地：线上 po_save 回退去 website_po_date/v_date(读回验证通过)+前端三处撤销(采购日期输入框/tjPoApi websitePoDate参数/tjGrApi website_po_date字段)，普通单保存不再报日期必填，待用户预览站实测确认。 <!-- work-event:focus-20261128_205956_fb20c1-1 -->
+- [待核实] **对外简报**：三件事完成——采购单保存已修、收货页已改中文、Windows残留已清；网站新预览已上线(新地址)，派单器已自动，operation目录已清理；请在新预览站试保存采购单和看收货页。 <!-- work-event:focus-20261128_205956_fb20c1-2 -->
+
+## 2026-11-29 00:42 — CLI 自动交接留证
+
+<!-- cli-handover:d277adae432335df07e9 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d277adae432335df07e9.json`
+- 原会话：`20261128_205956_fb20c1`；数据库消息数：275；末条消息：121790。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

@@ -43,6 +43,7 @@ function buildReadListAllow(tempDir) {
   return [
     'C:\\Users\\Administrator\\Downloads',                                   // A.1：整个 Downloads 只读
     'C:\\TJ_STAGE29',                                                       // A.2：PAD/SQL/Stage29 诊断证据
+    'C:\\Users\\Administrator\\Desktop\\operation',                     // A.2：operation 根目录（只读列目录，供清理盘点）
     'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue',               // A.2：GR 任务/账本/状态
     'C:\\Users\\Administrator\\Desktop\\operation\\PO_Queue',               // A.2：PO 队列/日志
     path.join(tempDir || defaultTempDir(), 'TJ_STAGE29FG_ReadOnly'),        // A.2：SQL 报告

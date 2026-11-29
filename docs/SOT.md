@@ -1,11 +1,12 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-28 20:59 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 00:42 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：网站已部署新预览(去UUID/术语+website_po_date修复)、派单器cron已建、operation目录已清理，本轮三件事全完成；待用户在预览站实测。
-- **当前焦点**：三件事完成——①派单器cron建好(每分钟) ②网站push部署新预览 ③operation清理23项。
-- **下一步**：待用户实测：①预览站保存采购单不报日期必填 ②收货页中文术语 ③新建单1分钟内自动派单。
+- **接续锚点**：用户要完整SOP流程说明(PO建单→收货→放行→派单→电脑录单)，写markdown发Telegram；PO建单本身不自动派单。
+- **当前焦点**：写完整SOP流程并发送——PO建单不派单，收货放行才触发派单器投电脑，电脑pending目录是瞬时中转看不到属正常。
+- **下一步**：①写完整SOP markdown ②发Telegram ③解释PO/GR派单与pending为何看不到。
+- [待核实] 完整SOP已梳理：PO建单不派单，收货放行才触发；电脑pending瞬时中转，看不到属正常。
 - [机器铁证] 3张PO已闭环：irs_po_no=PO26000809/810/811，erp_status=saved_verified_queue_done。
 - [机器铁证] 3张GRN已闭环：irs_grn_no=GN26007148/149/147，tj_gr_tasks全部verified，receipt_events全部verified。
 - [机器铁证] 看门狗已完整闭环：计划任务TJ-Worker-Watchdog(每2分钟)schtasks Ready；bridge升级v3.8(加watchdog action)；worker_ctl autostart确认 TJ-Worker-Autostart Ready(start-worker-hidden.vbs 隐藏启动)。
@@ -41,10 +42,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] website_po_date 修复：线上 tj_gr_po_save 回退去 website_po_date/v_date 校验+字段(读回验证通过)+前端撤销 35b2d65 三处(采购日期输入框/tjPoApi websitePoDate参数/tjGrApi website_po_date字段)，build+437测试全绿。
-- [PROGRESS] 派单器cron建好：crontab加tj-po-dispatch+tj-gr-dispatch每分钟--once，修掉"派单器从没常驻"缺口。
-- [PROGRESS] 网站push部署：feature/stage28-gr-dispatch→Cloudflare preview success，新url=https://9a05e473.tj-ai-ops.pages.dev。
-- [PROGRESS] operation目录清理23项：bridge v3.10/v3.11加cleanup-desk，删3xlsx+html+8temp+4TEST目录+16账本备份，kept最新2备份。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -55,12 +53,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:07212117e2d159a84f1b -->
+<!-- cli-handover:d277adae432335df07e9 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-28T20:59:56+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/07212117e2d159a84f1b.json`
-- 原会话：`20261128_191309_a2ff3d`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T00:42:45+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d277adae432335df07e9.json`
+- 原会话：`20261128_205956_fb20c1`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
