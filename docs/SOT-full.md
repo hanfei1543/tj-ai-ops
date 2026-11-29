@@ -1190,3 +1190,38 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/d277adae432335df07e9.json`
 - 原会话：`20261128_205956_fb20c1`；数据库消息数：275；末条消息：121790。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 06:43 — CLI自动交接前归档
+
+- [机器铁证] git commit: e0a1775 docs(sot): 档二对齐——PO-000046 vendor not found排查：用户确认4000/109是真代号，worker已停HALTED+running=false，bridge read/list全not allowed待查
+- [机器铁证] git commit: 37ca790 docs(sot): 档二对齐——用户要完整SOP流程，已写markdown发Telegram
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/chk_pwq.py
+- [机器铁证] git 未提交: ?? scratch/cleanup_residual.py
+- [机器铁证] git 未提交: ?? scratch/console_s1.json
+- [机器铁证] git 未提交: ?? scratch/ctrl_diff.py
+- [机器铁证] git 未提交: ?? scratch/del-po26000806.ps1
+- [机器铁证] git 未提交: ?? scratch/deployed-helper.mjs
+- [机器铁证] 另有 196 个改动文件折叠
+- [待核实] **下一步**：①查worker为什么停(halt文件内容+进程为何没了) ②确认vendor not found是PAD自动化报还是用户手操报 ③线上bridge read/list全not allowed需查实际版本。 <!-- work-event:focus-20261129_004246_186882-0 -->
+- [待核实] 完整SOP已梳理：PO建单不派单，收货放行才触发；电脑pending瞬时中转，看不到属正常。 <!-- work-event:focus-20261129_004246_186882-1 -->
+- [待核实] PO-000046供应商代号4000/109(ISAF SAFETY)，成功单全是4000/A16/C17字母格式；用户确认4000/109是真代号非存错，故vendor not found根因不是代号格式，待查。 <!-- work-event:focus-20261129_004246_186882-2 -->
+
+## 2026-11-29 06:43 — CLI 自动交接留证
+
+<!-- cli-handover:e4b336c3c581949f495c -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e4b336c3c581949f495c.json`
+- 原会话：`20261129_004246_186882`；数据库消息数：203；末条消息：122178。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 08:21 — PO-000046 please select a vendor根因排查
+
+- PO-000046 please select a vendor：真因=PopulateTextField塞值进Edit40不触发IRS识别(用户实测正确=F11旁敲键盘+回车)；已unhalt+重启worker+重推仍失败回NeedsReview；待改flow第307行塞值→敲键盘后部署PAD重跑。
