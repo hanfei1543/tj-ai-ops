@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 16:34 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000056已整单跑通(verified, IRS单号PO26000813)，下一步=连续多单验收(推3张PO依次过账+auto GR)。
-- **当前焦点**：PO_COMMIT修复(Reference读回前加Click+WAIT3+Click聚焦)真机验证通过——重跑PO-000056走完entry→commit→readback→ack→verified全链路，IRS保存为PO26000813(164.00/1行全对)。重跑前置条件=清IRS残留草稿(已删2行)。
-- **下一步**：①连续多单验收(推3张PO依次过账拿3个IRS单号) ②auto GR继续GRN闭环 ③用户录新单日常操作。
-- [待核实] PO_COMMIT修复已验证生效(Reference读回焦点修复解决保存失败)；重跑PO前必须先清IRS残留草稿(否则entry追加重复行，且IRS_Select_UOM的ordinal selector失效)。
+- **接续锚点**：PO-000056已整单跑通(IRS单号PO26000813)，下一步=用户网站试跑1张(盯打印预览窗)→稳定后部署「存完自动关打印页」修复→接auto GR。
+- **当前焦点**：PO_COMMIT修复真机验证通过(PO-000056走完全链路，IRS保存PO26000813/164.00/1行全对)；打印预览窗已手动关(focus-window+alt+f4 --force)；缺口1(存单后自动关打印页)修复body仍待部署V3；worker恢复5步已沉淀进pad-designer-body-repaste技能。
+- **下一步**：①用户网站试跑1张(我盯跑+负责关打印页) ②部署缺口1修复(Alt+F4→SendTextAsHardwareKeys:True) ③连续多单验收(3张) ④auto GR继续GRN闭环。
+- [待核实] PO_COMMIT修复已验证生效；重跑PO前必须先清IRS残留草稿(否则entry追加重复行，且IRS_Select_UOM的ordinal selector失效)。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
-- **对外简报**：测试单PO-000056整单跑通了！系统自动录入采购单、保存成功、拿到IRS正式单号PO26000813，金额164.00一行正确。之前卡住的「保存前核对编号」问题已修复并验证通过，可以录新单了。
+- **对外简报**：测试单PO-000056整单跑通了(IRS单号PO26000813、金额164一行正确)。你现在可以在网站试录1张采购单，系统会自动跑；唯一要注意的是每存一单会弹一个打印预览窗，我会帮你关(或稍后把自动关窗的修复也部署上)。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -27,7 +27,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] PO-000056整单跑通：清IRS残留草稿(删2行)后重跑，走完entry→commit→readback→ack→verified全链路，SQL回查铁证IRS保存为PO26000813(164.00/1行:1050006000757 qty10 price16.4全对)。PO_COMMIT修复(Reference读回前Click+WAIT3+Click聚焦)真机验证生效。worker仍running无halt。
+- [PROGRESS] PO-000056跑通后收尾：打印预览窗(缺口1残留)已手动关(focus-window+alt+f4 --force)；worker恢复5步(reset账本+移xlsx+unhalt+先PAD Run再restart)已沉淀进pad-designer-body-repaste技能；动作数核对改用screenshot+vision(find --role option虚拟化不可靠)。缺口1自动关窗修复body仍待部署V3。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
