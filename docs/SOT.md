@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-29 19:55 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：等用户自己设单跑，验证「401 自动重登 + 自动关打印预览 + F4 关单」三件都修好（缺口1+缺口2 已粘完落盘，Main 已重跑）。
-- **当前焦点**：缺口2（F4 关单）已补进 commit 流程落盘——PO_COMMIT 150 动作（保存+关预览后加 F4 关单）、GRN_COMMIT 193 动作（保存成功后加 F4 关单），clip_set sha256 与本地 fix3 一致（fe0594f5/a61fbe9f），Main 已重跑 Running。缺口1（关预览）已落盘。401 根治已部署。
-- **下一步**：①用户自己设单跑一张 PO 验证「401 自动重登 + 自动关打印预览 + F4 关单」②PO 段稳定后转接入 auto good receive（自动收货 GR 段）。
+- **接续锚点**：查 PO-000060 commit 失败 NOT_SUBMITTED 根因（读回核对失败？F4 关单干扰？），确认后再决定 F4 关单保留/回滚/调时机。
+- **当前焦点**：缺口2（F4 关单）已粘进 V3 落盘（PO_COMMIT 150 + GRN_COMMIT 193，sha256 fe0594f5/a61fbe9f）。但 PO-000060 测试失败：entry 成功（用户手动关 IRS 残留单据后过 entry），commit needs_review=NOT_SUBMITTED_FAILCLOSED（save_ambiguous）。初判：NOT_SUBMITTED=Main 写 result kind=commit_failclosed 条件 CCommitConfirmClicked=False 且 CCommitSaveAttempted=False，即 PO_COMMIT 门禁未过（读回核对 Reference/供应商 4000/N06 失败）→ F8 未执行；与 F4 关单（门禁通过后 THEN 分支末尾）可能无关，但用户判断「改错了」需查证。worker 已 halt（PO-000060 结果不明）。
+- **下一步**：①查 PO-000060 NOT_SUBMITTED 根因（读 PAD resp 拿 CCommitReason；对比 PO-000058=4000/109 成功 vs PO-000060=4000/N06 失败）②确认 F4 关单是否有害（无关则保留，有关则调 F4 时机到 readback 后）③SQL post_readback_po 回查 PO-000060 是否真保存（防重复入账）④PO 段稳定后转 GR。
 - [待核实] PO-000058 走通拿单号 PO26000814（readback 修复验证成功）；401 根因=worker token 缓存无过期检查，已改 worker.mjs 真实版并部署 restart。
 - **已排除/勿重试**：勿重跑 PO-000058 entry（单据已保存 PO26000814，重跑会重复入账）；勿重跑建单脚本；勿误点 V2 Run/碰 V2 Designer（V2 已关闭）；勿把软件模拟 Alt+F4 当修复（打印预览要硬件键）；F4(不是Ctrl+F4)=IRS退出关单；勿在 IRS 表单未清空时重跑 PO entry。
 - **对外简报**：PO-000058 这张新单跑通了，真实存进系统拿到单号 PO26000814，之前卡住的「读回单号」这关修好了。现在还剩两个小修：登录凭证过期自动重登、保存后自动关打印页，都在做。
@@ -29,7 +29,8 @@
 ## 3 未归档缓冲池
 
 - [PROGRESS] 缺口1（关打印预览 Alt+F4 硬件键）已粘进 V3 落盘：PO_COMMIT 148 动作 + GRN_COMMIT 191 动作，clip_set sha256 与本地 fix2 一致（9b5dbaec/b36de863），Main 已重跑 Running。
-- [PROGRESS] 缺口2（F4 关单）已补进 commit 流程落盘：PO_COMMIT 150 动作（保存+关预览后加 F4 关单）+ GRN_COMMIT 193 动作（保存成功后加 F4 关单），fix3 sha256 fe0594f5/a61fbe9f，Main 已重跑。
+- [PROGRESS] 缺口2（F4 关单）已补进 commit 流程落盘：PO_COMMIT 150 动作 + GRN_COMMIT 193 动作，fix3 sha256 fe0594f5/a61fbe9f，Main 已重跑。
+- [PROGRESS] PO-000060 测试：entry 成功（用户手动关 IRS 残留单据后过 entry，验证关残留是 entry 必要条件），commit 失败 NOT_SUBMITTED_FAILCLOSED（save_ambiguous）。初判=PO_COMMIT 门禁未过（读回核对 Reference/供应商 4000/N06 失败）→ F8 未执行，与 F4 关单可能无关；worker 已 halt。待查 PAD resp CCommitReason + SQL 回查是否真保存。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
