@@ -1699,3 +1699,48 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/9fe7a1c35ed9dba52524.json`
 - 原会话：`20261129_203708_91cac8`；数据库消息数：534；末条消息：128235。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 22:39 — CLI自动交接前归档
+
+- [待核实] GRN fix5 已落盘 V3（204 动作）并 Main 已 Run；GR 段尚未真机跑通。
+- [机器铁证] PO-000061 收货已 verified：IRS GN26007150（SQL post_readback row_count=1 item 1010001000006 qty1 price13.8 GRH_Reference=T555684）；tj_gr_tasks 50088ae2 status=verified verified_at=2026-11-29T21:57:32Z；tj_gr_receipt_events GR-20261129-1926ccc1 status=verified irs_grn_no=GN26007150。
+- [机器铁证] 真因修复：tj_gr_verify_evidence 发票号比较改大小写不敏感（migration 20261130_gr_verify_invoice_case_insensitive.sql 已应用到线上）；worker 原始 verified 证据（tj_gr_task_callbacks id=91）复跑 verify 由 ok:false(mismatch irs_invoice_no T555684 vs t555684)→ok:true。
+- 任务收尾为人工修复：needs_review→saved_unverified（tj_gr_audit task_status_manual_repair 已记），再经 tj_gr_api task_result 以 executor 身份重放 verified（callback cb-verified-repair-50088ae2-20261130-v2）；脚本 scratch/gr_verify_repair.py，证据快照 scratch/gr_grn_evidence_50088ae2.json。
+- [机器铁证] GR 自动放行已上线（用户批准）：migration 20261130_gr_auto_release.sql 已应用——core+人工入口+auto_release+两触发器；实测 verified 事件调用=STATE verified（不重复放行）、缺映射事件=MAPPING_MISSING（不建任务）。
+- [机器铁证] 自动放行真机生效：PO-000062 映射 verified_at=22:16:16 → 事件 GR-20261129-8165795b 自动 released（同秒）+ 任务 bcad14db 建立 + outbox dispatched + worker 领取；无需人工点放行。
+- [机器铁证] PO-000062 采购段自动跑通：IRS PO26000816（4000/A03，1010001000002 qty1 19.76，SQL post_readback_po row_count=1）；`tj_gr_po_mapping_ack` 映射 + `tj_po_ack_ingest` ACK accepted（receipt 98b4a974）；worker ledger seq3522-3525，其中 3525=needs_review save_intent_interrupted。
+- [机器铁证] watchdog v1 误杀真因：watchdog.log 22:10:02「heartbeat stale 1059s, restarting worker」，正在保存 PO-000062 的进程被杀 → 账本停在 save_attempted。已部署 watchdog v2（C:\TJ_STAGE29\worker\watchdog-worker.ps1，2052B sha b3d266f1…）：先读 worker.loop.lock 的 pid，进程活着只记日志不重启，僵死>30 分钟才强杀；单次试跑确认不误杀（worker pid 未变）。
+- [机器铁证] GRN_ENTRY PO 号读回加固已落盘 V3：双击点 Edit 15 + WAIT 2 + CtrlA/C + 失配再重试一次；593 动作（原 576），重开复核 593/Errors 0；本地 scratch/v3_grn_entry_fix1.txt sha b28e6ce0…、Outbox grn_entry_fix1.txt 同 sha。
+- [机器铁证] 但 GR 仍两次 fail-closed(PO_FIELD_MISMATCH)：PAD result 5873799a（attempt1）与 be8da7cb（attempt2）均为 entry_failclosed，evidence actual/header/full_grid 全 false；截图为证：GRN 窗口有 PO26000816+供应商，但 PO Information 明细空、PO# 输入框空；手动 focus IRS 后按 F6 也不弹选单 → 流程把「点 Account(242,199)+F6+盲坐标 OK(568,822)/选行(210,397)」当成功、实际没选中。IRS SQL post_readback(GRN, PO26000816) row_count=0 → 全程没有生成收货单，无重复风险。
+- [机器铁证] 任务 bcad14db 现为 claimed/attempt2，账本已补 received 记录、任务文件已回 GR_Queue\Pending；DB 曾按人工修复置 ready 并写 tj_gr_audit(task_status_manual_repair)；worker pid 18068 在跑但 PAD Main 已 Stop（22:47 手动 Stop 便于排查）。
+- [待核实] IRS 里遗留一张空的 Goods Received Note #PO26000816 表单，F4/ESC（软件与 --force）均未关掉；下次开跑前需先清掉，或确认流程能在残留表单上正确选单。
+- [机器铁证] git commit: f036008 fix(watchdog): v2进程存活判定(不按心跳杀正在保存的worker)—PO-000062 save_intent_interrupted真因; feat(pad): GRN_ENTRY PO号读回双击+重试(593动作); docs(sot): 记录F6选单卡点与下一步
+- [机器铁证] git commit: abd2594 feat(gr): 自动放行——收货物映射已验证即自动release建任务(触发器 on_approve/on_mapping_ack);人工放行入口保留;docs(sot)记录
+- [机器铁证] git commit: 9eb1b78 fix(gr): verify证据发票号比较改大小写不敏感(IRS T555684 vs 网站 t555684误判needs_review); docs(sot): PO-000061收货真机verified(GN26007150)+人工修复收尾记录
+- [机器铁证] git commit: 3dba40a docs(handoff): 两张交接单刷新最新进展段(核实git log 3d34170..HEAD后):PO段已闭环/单实例锁/断点移到GRN fix5待粘
+- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 260 个改动文件折叠
+- [待核实] **下一步**：①GRN_ENTRY 的 F6 段改成"点 PO# → F6 → 等 → 校验选单/PO# 已填，不成就 fail-closed 带明确 reason"，并去掉靠盲坐标的 OK/选行 ②清理 IRS 里遗留的空 GRN 表单（F4 当前无效，需换关窗方式）③重跑 bcad14db（已重置 ready 的流程要再做一遍）④跑通后请用户新开一张单验证整链。 <!-- work-event:focus-20261129_213641_1da218-0 -->
+- [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。 <!-- work-event:focus-20261129_213641_1da218-1 -->
+- [待核实] **对外简报**：这张单的采购和收货今天都真进了 IRS 并核对上（采购单 PO26000815、收货单 GN26007150）。中间程序把「发票大小写不同」当成不一致挡住了，已经修好并补记，以后同一张单不会再被卡。 <!-- work-event:focus-20261129_213641_1da218-2 -->
+
+## 2026-11-29 22:39 — CLI 自动交接留证
+
+<!-- cli-handover:f628e725d375e56fed9a -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/f628e725d375e56fed9a.json`
+- 原会话：`20261129_213641_1da218`；数据库消息数：547；末条消息：128983。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
