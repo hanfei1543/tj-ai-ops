@@ -1441,3 +1441,94 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/b556b308458bda31c5d1.json`
 - 原会话：`20261129_123523_6758af`；数据库消息数：293；末条消息：124503。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 14:48 — CLI自动交接前归档
+
+- 定位2错误根因=清画布致SET语句消失→G_PLineItemText/UomText变量丢失；贴5行SET body重建变量→Status:Ready。4按钮picker抓取完成(sbAdjQty/sbPrice已确认selector名，sbEnter/sbClear名存疑待核实)。
+- [机器铁证] 本会话已：贴minimal_vars.body.txt(5行SET)到STAGE30_PO_ENTRY→5 Actions、Errors(0)、Status:Ready；picker抓4按钮并Done。
+- [机器铁证] git commit: cc51d92 docs(sot): 修好2错误(变量丢失根因=清画布致SET消失)+picker抓4按钮;sbEnter/sbClear selector名待核实
+- [机器铁证] git commit: 7f0b7e9 docs(sot): 档二补记[待核实]Qty/UPrice真根因=按钮+数字键盘；CLI交接留证归档
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 230 个改动文件折叠
+- [待核实] **下一步**：①读ControlRepository确认真实selector名(sbAdjQty=Button'WindowsForms10.Window.b.app.0.21093c0_r8_ad1'、sbPrice=Button'U/Price'已确认) ②改body5 10处selector ③重贴+Save+Run ④用户录新单验证。 <!-- work-event:focus-20261129_133151_8425da-0 -->
+- [待核实] 根因=清画布致SET语句消失→G_PLineItemText/UomText变量丢失报错；贴回5行SET body即清除。sbEnter/sbClear selector名待核实。 <!-- work-event:focus-20261129_133151_8425da-1 -->
+
+## 2026-11-29 14:48 — CLI 自动交接留证
+
+<!-- cli-handover:528330d53734768dc547 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/528330d53734768dc547.json`
+- 原会话：`20261129_133151_8425da`；数据库消息数：300；末条消息：124885。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 15:54 — CLI自动交接前归档
+
+- 本会话：确认sbEnter/sbClear真实名=Button'ENTER'+Button'Clear'(无后缀，一直存在，上轮"缺失"是UI elements虚拟化列表截断误判，非Button'1'/Button'Close')。body6重贴10处selector(sbAdjQty→WindowsForms10...、sbPrice→U/Price、sbEnter→ENTER、sbClear→Clear)，STAGE30_PO_ENTRY从5stub→624动作，Save+重开核对通过。子代理误抓Button'ENTER 2'/'Clear 2'重复条目(未清理、无害、body用无后缀)。清理IRS(numpad Esc关+残留PO窗口PO-000054 Ctrl+F4关未弹保存框)+Run V3 Main。建测试单PO-000056(create-test-order.mjs RECEIVE_DATE改11-29)→派单器投递PO_Worker_Queue→worker领取。卡点：worker报capability_missing[po_ack]，根因=worker进程跑旧代码(旧po-ack-adapter走OpenAPI恒401)，非缺env字段(.env已有TJ_PO_ACK_EMAIL=tj-po-ack-worker@dyt.com.my)；worker_ctl restart(pid20168→16300)后po_ack就绪，PO-000056推进received→push_intent_verified→irs_preexistence_zero→po_entered→save_attempted(正在PAD录入+保存)。
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+1/-1)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 239 个改动文件折叠
+- [待核实] **下一步**：①观察PO-000056拿PO号验证ENTER/Clear selector真机生效 ②PO通过后继续GR部分(同样排查方式) ③用户录新单日常操作。 <!-- work-event:focus-20261129_145014_dc1f30-0 -->
+- [待核实] **对外简报**：录单脚本的数量/单价按键录入已修好并重贴进V3，测试单PO-000056系统已自动接单正在录入，卡在worker旧代码已重启修复；等它拿到IRS单号就证明PO整条打通。 <!-- work-event:focus-20261129_145014_dc1f30-1 -->
+
+## 2026-11-29 15:54 — CLI 自动交接留证
+
+<!-- cli-handover:49a5cec16801000bcf03 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/49a5cec16801000bcf03.json`
+- 原会话：`20261129_145014_dc1f30`；数据库消息数：221；末条消息：125813。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 16:34 — CLI自动交接前归档
+
+- PO-000056保存失败根因定位+修复body生成：commit fail-closed(reason=REFERENCE_READBACK_MISMATCH_NO_SAVE)，IRS界面确认录入正确(Reference=PO-000056/4000-C17/164.00全对)+post_readback_po row_count=0确认没存(不重复入账)；根因=保存动作体读回Reference时焦点丢失读错框，修复body(读回前加Click+WAIT3+Click聚焦)已生成148行写到Outbox，重贴卡在切STAGE30_PO_COMMIT tab。
+- [机器铁证] git 未提交:  M scripts/create-test-order.mjs (+1/-1)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 239 个改动文件折叠
+- [待核实] **下一步**：①解决切tab(试SubFlowDropDown下拉点选或重核tab坐标物理点击) ②focus Actions listbox(ProgramItemsListBoxActions)后ctrl+a→ctrl+x→clip_set→ctrl+v重贴 ③核对148动作+Save+重开 ④unhalt worker+重跑PO-000056 ⑤通过后继续GR。 <!-- work-event:focus-20261129_155421_2fef8f-0 -->
+- [待核实] 保存失败根因=STAGE30_PO_COMMIT读回Reference(Edit'...r8_ad1'8)在录入明细后焦点丢失读错框；修复=读回前加Click+WAIT3+Click聚焦(仿body6成功模式)，body已生成未部署。 <!-- work-event:focus-20261129_155421_2fef8f-1 -->
+- [待核实] **对外简报**：测试单PO-000056录入全对，卡在最后「保存」时程序核对编号读错框、为防重复入账主动停住没存（IRS确认没存进去）。根因已定位、修复方案已备好，只差把修复贴回PAD那一步（卡在切标签页），下次继续。 <!-- work-event:focus-20261129_155421_2fef8f-2 -->
+
+## 2026-11-29 16:34 — CLI 自动交接留证
+
+<!-- cli-handover:970967d42b57da8183a7 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/970967d42b57da8183a7.json`
+- 原会话：`20261129_155421_2fef8f`；数据库消息数：212；末条消息：126217。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
