@@ -1,13 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 21:36 UTC（PO-000061→PO26000815 已入库+网站ACK(3b37730f)；worker 进程级单实例锁已部署真机验证；fix4 PO_COMMIT 门禁已生效；GRN fix5(204动作 sha c0a23a8c)待粘，Designer 动作列表聚焦卡住、Main 已 Stop）
+> 最后归档: 2026-11-29 21:58 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：GRN fix5 已落盘 V3（重开复核 204 Actions / Status Ready / Errors 0），Main 已重新 Run（Running）。下一步＝等用户在网站放行 PO-000061 收货，再跑 GR 段。
-- **当前焦点**：PO 线已通（PO-000061→PO26000815 已入库+网站 ACK，receipt 3b37730f）；双实例隐患已修并真机验证（第二个 --loop 被 WORKER_LOCKED 拒绝，pid=17548 持锁）；GRN_COMMIT fix5（204 动作，sha c0a23a8c）已粘进 V3 并保存；worker 单实例在跑、heartbeat 新鲜、无 halt。
-- **下一步**：①用户到网站对 PO-000061 做「收货/收货放行」产生 GR 任务 ②确认 dispatcher 每分钟投 GR_Queue\Pending，worker 领单跑 GRN entry/commit ③保存后 SQL post_readback 回查 GRN 单号 + 网站 ACK ④若 GRN 段报错，读 po/processed/result-*.json 定位真 reason 再修。
-- **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start（现由 loop 锁兜底，但仍只用一个入口）；勿直接改表代替 RPC。
-- **对外简报**：PO 单已真进系统并被网站确认；收货（GR）补丁今天装进设计器并核对通过，主流程已重新开跑。接下来只等你在网站上点这张单的收货放行，就能试收货自动入账。
+- **接续锚点**：GR 段对 PO-000061 已真机跑通并 verified（IRS GN26007150，SQL 回查 qty1 price13.8 ref T555684）。下一步＝用户决定「收货放行是否自动化」，再做新单连跑验证。
+- **当前焦点**：PO+GR 双段首次全链走通。GR 卡点真因＝tj_gr_verify_evidence 对发票号大小写敏感（IRS 'T555684' vs 网站映射 't555684'）→ 证据比对失败 → 任务被置 needs_review；已改函数为大小写不敏感（migration 20261130_gr_verify_invoice_case_insensitive.sql）并用 worker 当时真实回查证据复跑 verify=ok:true，再按「人工修复」把任务从 needs_review 复位到 saved_unverified、以 executor 身份经 tj_gr_api task_result 重放 verified（callback cb-verified-repair-…-v2），任务与事件均 verified、irs_grn_no=GN26007150 落库。
+- **下一步**：①与用户确认 auto-GRN 目标：是否让收货单（receipt event）在映射验证后自动 release，去掉人工「放行」这一步（策略变更，需授权）②新开一张 PO 连跑 PO+GR 验证连续性与幂等 ③选择器/回执待观察：GRN entry 回执 reason=QTY_ROW0_TYPED_FROM_REQUEST_AFTER_NOT_RECONCILED…（非阻塞）可留待后续收紧。
+- [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
+- **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
+- **对外简报**：这张单的采购和收货今天都真进了 IRS 并核对上（采购单 PO26000815、收货单 GN26007150）。中间程序把「发票大小写不同」当成不一致挡住了，已经修好并补记，以后同一张单不会再被卡。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -28,6 +29,9 @@
 ## 3 未归档缓冲池
 
 - [待核实] GRN fix5 已落盘 V3（204 动作）并 Main 已 Run；GR 段尚未真机跑通。
+- [机器铁证] PO-000061 收货已 verified：IRS GN26007150（SQL post_readback row_count=1 item 1010001000006 qty1 price13.8 GRH_Reference=T555684）；tj_gr_tasks 50088ae2 status=verified verified_at=2026-11-29T21:57:32Z；tj_gr_receipt_events GR-20261129-1926ccc1 status=verified irs_grn_no=GN26007150。
+- [机器铁证] 真因修复：tj_gr_verify_evidence 发票号比较改大小写不敏感（migration 20261130_gr_verify_invoice_case_insensitive.sql 已应用到线上）；worker 原始 verified 证据（tj_gr_task_callbacks id=91）复跑 verify 由 ok:false(mismatch irs_invoice_no T555684 vs t555684)→ok:true。
+- [PROGRESS] 任务收尾为人工修复：needs_review→saved_unverified（tj_gr_audit task_status_manual_repair 已记），再经 tj_gr_api task_result 以 executor 身份重放 verified（callback cb-verified-repair-50088ae2-20261130-v2）；脚本 scratch/gr_verify_repair.py，证据快照 scratch/gr_grn_evidence_50088ae2.json。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
