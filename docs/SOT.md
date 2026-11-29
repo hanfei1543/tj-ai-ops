@@ -3,11 +3,11 @@
 > 最后归档: 2026-11-29 06:43 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000046报please select a vendor——IRS里ISAF确实=4000/109(纯数字,唯一一家)，录单程序打进代号回车IRS不自动认；须改流程走列表点选。
-- **当前焦点**：PO-000046卡在「please select a vendor」已查清根因：4000/109纯数字代号(其余全4000/字母)在IRS录单栏不自动resolve；已unhalt+重启worker+重推仍失败回NeedsReview。
-- **下一步**：①改PO录单流程供应商选择(纯数字代号→开Vendor List点选,勿只打代号回车) ②GR task 614b71ef报gr_business_closed(GR录单流未实现)另查 ③bridge read/list现已通(实测)。
+- **接续锚点**：PO-000046报please select a vendor——用户实测确认真因=录单流程把代号打进错框(任何代号都报select vendor)，非4000/109数字问题；须改流程打进F11旁输入框。
+- **当前焦点**：PO-000046卡「please select a vendor」真因已定：PAD流程把supplier_code打进错的Edit框；正确做法=在F11旁输入框直接输代号回车(用户实测,无需F11/不勾ACCTCODE)。
+- **下一步**：①改PAD流程供应商录入→F11旁输入框输代号回车(先snapshot定位该框selector) ②GR task 614b71ef报gr_business_closed(GR录单流未实现)另查 ③已unhalt+重启+重推仍回NeedsReview。
 - [机器铁证] 本轮已unhalt(归档halt文件)+重启worker(pid起)+重推PO-000046到Pending，仍失败回NeedsReview报please select a vendor。
-- [待核实] IRS Vendor List截图证实ISAF=4000/109纯数字(唯一一家数字代号，其余全4000/字母)，录单栏打进4000/109回车不自动resolve→please select a vendor。
+- [机器铁证] 用户实测确认IRS供应商录入正确做法：F11旁输入框直接输代号+回车即可；F11 Vendor List默认filter只有VEN_COMPANY名字、未勾VEN_ACCTCODE；打进别的框任何代号都报please select a vendor。
 - [机器铁证] halt根因实为GR task 614b71ef报gr_business_closed(GR录单流未实现)，非PO-000046；bridge read/list/unhalt现已通(实测)。
 - [待核实] 完整SOP已梳理：PO建单不派单，收货放行才触发；电脑pending瞬时中转，看不到属正常。
 - [机器铁证] 派单器cron坏根因=裸node命令找不到(装/home/hermes/.hermes/tools/node-26.7.0-linux-x64/bin)，每分钟报node:not found从没成功跑过；已改完整路径。
