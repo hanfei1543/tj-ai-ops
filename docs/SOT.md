@@ -1,14 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 19:55 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 20:37 UTC（本会话：PO-000058 走通 entry+readback 拿 IRS 单号 PO26000814；readback 修复 body7 验证成功；新卡点=Supabase token 401 杀 mapping_ack；缺口1 修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：查 PO-000060 commit 失败 NOT_SUBMITTED 根因（读回核对失败？F4 关单干扰？），确认后再决定 F4 关单保留/回滚/调时机。
-- **当前焦点**：缺口2（F4 关单）已粘进 V3 落盘（PO_COMMIT 150 + GRN_COMMIT 193，sha256 fe0594f5/a61fbe9f）。但 PO-000060 测试失败：entry 成功（用户手动关 IRS 残留单据后过 entry），commit needs_review=NOT_SUBMITTED_FAILCLOSED（save_ambiguous）。初判：NOT_SUBMITTED=Main 写 result kind=commit_failclosed 条件 CCommitConfirmClicked=False 且 CCommitSaveAttempted=False，即 PO_COMMIT 门禁未过（读回核对 Reference/供应商 4000/N06 失败）→ F8 未执行；与 F4 关单（门禁通过后 THEN 分支末尾）可能无关，但用户判断「改错了」需查证。worker 已 halt（PO-000060 结果不明）。
-- **下一步**：①查 PO-000060 NOT_SUBMITTED 根因（读 PAD resp 拿 CCommitReason；对比 PO-000058=4000/109 成功 vs PO-000060=4000/N06 失败）②确认 F4 关单是否有害（无关则保留，有关则调 F4 时机到 readback 后）③SQL post_readback_po 回查 PO-000060 是否真保存（防重复入账）④PO 段稳定后转 GR。
-- [待核实] PO-000058 走通拿单号 PO26000814（readback 修复验证成功）；401 根因=worker token 缓存无过期检查，已改 worker.mjs 真实版并部署 restart。
-- **已排除/勿重试**：勿重跑 PO-000058 entry（单据已保存 PO26000814，重跑会重复入账）；勿重跑建单脚本；勿误点 V2 Run/碰 V2 Designer（V2 已关闭）；勿把软件模拟 Alt+F4 当修复（打印预览要硬件键）；F4(不是Ctrl+F4)=IRS退出关单；勿在 IRS 表单未清空时重跑 PO entry。
-- **对外简报**：PO-000058 这张新单跑通了，真实存进系统拿到单号 PO26000814，之前卡住的「读回单号」这关修好了。现在还剩两个小修：登录凭证过期自动重登、保存后自动关打印页，都在做。
+- **接续锚点**：PO-000060 commit 根因已定位到门禁 Reference 读回（REFERENCE_READBACK_MISMATCH_NO_SAVE，F8 未按），F4 关单无关可保留；等用户批准做一次 commit 重试复现以验证 selector 漂移假设。
+- **当前焦点**：PO-000060 测试单 commit 失败已查清：PAD result（po\processed\result-7f34580e….json）= commit_failclosed / save_invoked=false / reason=REFERENCE_READBACK_MISMATCH_NO_SAVE；SQL post_readback_po(PO-000060,4000/N06) row_count=0 → 未入库；IRS 屏上仍是未保存草稿（txtReference=PO-000060、Account=4000/N06、1 行 1040010000097 数量1 价9.8）。fix2→fix3 diff 仅 2 行（F4+WAIT，在保存成功后 THEN 分支内），门禁段字节相同。
+- **下一步**：①（需用户批准）只重试一次 po_commit 复现——单据未保存、单次保存无重复风险，通过即属预期入库 ②若再报同一 reason，改门禁 Reference/供应商读取方式（appmask 位置序号 Edit …ad1 8 随控件数量漂移；改用稳定定位或读前先 Esc/聚焦）③PO 段稳定后转 GR。
+- [待核实] 失败机制初判：appmask 位置序号命中的输入框随窗口控件数量漂移（或点击未落焦），Ctrl+A/C 取到空/旧剪贴板 → Reference 读回不匹配；PO-000058 19:36 commit_submitted 说明同一 selector 曾经可用，属状态相关而非代码改动。
+- **已排除/勿重试**：勿重跑 PO-000058 entry（已入库 PO26000814）；勿重跑建单脚本；勿碰 V2 Designer；勿把软件模拟 Alt+F4 当修复；F4=IRS 退出关单（保留，本次未执行过）。
+- **对外简报**：查清了——上一张单根本没有保存（系统里查不到），所以没有重复入账风险；失败卡在「保存前先核对单号」，不是新加的关单步骤，单据还开在屏幕上等你决定下一步。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -28,9 +28,10 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 缺口1（关打印预览 Alt+F4 硬件键）已粘进 V3 落盘：PO_COMMIT 148 动作 + GRN_COMMIT 191 动作，clip_set sha256 与本地 fix2 一致（9b5dbaec/b36de863），Main 已重跑 Running。
-- [PROGRESS] 缺口2（F4 关单）已补进 commit 流程落盘：PO_COMMIT 150 动作 + GRN_COMMIT 193 动作，fix3 sha256 fe0594f5/a61fbe9f，Main 已重跑。
-- [PROGRESS] PO-000060 测试：entry 成功（用户手动关 IRS 残留单据后过 entry，验证关残留是 entry 必要条件），commit 失败 NOT_SUBMITTED_FAILCLOSED（save_ambiguous）。初判=PO_COMMIT 门禁未过（读回核对 Reference/供应商 4000/N06 失败）→ F8 未执行，与 F4 关单可能无关；worker 已 halt。待查 PAD resp CCommitReason + SQL 回查是否真保存。
+- [机器铁证] PO-000060 未入库：SQL post_readback_po(PO-000060,4000/N06,1) row_count=0,document_found=false；PAD result-7f34580e….json(UTF-16)=commit_failclosed/save_invoked:false/reason:REFERENCE_READBACK_MISMATCH_NO_SAVE；worker ledger seq3513 needs_review/save_ambiguous；worker_ctl status running=false。
+- [机器铁证] fix2→fix3 仅多 2 行（{F4}+WAIT，位于 THEN 保存成功分支内），门禁段与 fix2 字节相同；IRS 当前 MDI 草稿：txtReference=PO-000060, txtCode=4000/N06, 行 1040010000097 qty1 price9.8, Date=27/Nov/2026。
+- [待核实] 门禁 selector 漂移假设未证实：需一次 commit 重试复现（待用户批准）。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -41,12 +42,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:2367650890793c1eebb0 -->
+<!-- cli-handover:e3c0ad51842ecc883143 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T19:55:16+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/2367650890793c1eebb0.json`
-- 原会话：`20261129_191836_a35ffb`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T20:37:08+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/e3c0ad51842ecc883143.json`
+- 原会话：`20261129_195516_b8aae4`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
