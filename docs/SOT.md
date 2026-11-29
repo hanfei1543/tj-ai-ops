@@ -3,10 +3,10 @@
 > 最后归档: 2026-11-29 11:43 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：让用户录新单验证完整流程（供应商→Reference→商品编码→UOM→保存）。
-- **当前焦点**：Barcode框(Edit19)+UOM(sbUOM Button3+txtSearch Edit20)两子流程已抓真实selector并改好Save，0错误；IRS里残留一张测试PO(已录1050013000060)待用户关。
-- **下一步**：①用户录新单 ②worker自动录单验证商品编码进Barcode、UOM正确 ③关测试PO窗口 ④验收通过后整理项目skill。
-- [待核实] 商品编码框真实selector=Edit19、UOM下拉按钮=Button3、UOM搜索框=Edit20（UI picker抓取，class+index序号会漂移，须顺风车核对）。
+- **接续锚点**：粘贴主流程body(624动作)到V3的STAGE30_PO_ENTRY→Save+Run→用户录新单验证全流程。
+- **当前焦点**：商品明细表3字段selector全抓到并改好——Barcode=Edit19、UOM=Button3+Edit20、Qty/UPrice=Editing control 2/3；主流程body已改好写Outbox待粘贴部署。
+- **下一步**：①粘贴主流程body(624动作)到STAGE30_PO_ENTRY ②Save+Run ③用户录新单验证 ④验收后整理项目skill。
+- [待核实] Qty编辑框=Edit'Editing control'2、UPrice=Edit'Editing control'3（UI picker抓取，商品明细表可编辑单元格AutomationId通用为'Editing control'靠序号区分，序号会漂须顺风车核对）。
 - [机器铁证] 上一会话"Edit...4→Edit'1'"方案已实测证伪：Edit'1'(AutomationId短名)不在ControlRepository，启用态Click引用它粘贴被PAD整体拒绝(动作数0)；DISABLE动作不校验所以原DISABLE的PopulateTextField能粘。ControlRepository(frmPurchaseOrder)仅有Edit'40'(Account/txtCode)、Edit'...8'(Reference/txtReference)、Edit'...2'(Qty)、Edit'...3'(U/Price)，无Barcode框、无UOM框条目。
 - [机器铁证] Reference已用Click→WAIT3→Click→Ctrl+A→SendKeys修复，624动作已部署V3 Save+Run 0错误；worker曾卡死已restart。
 - [机器铁证] 供应商录入已改new_body4第385/403行(两处PopulateTextField→Click点Edit40+Ctrl+A+SendKeys敲G_PSupplierCode)，IF/END平衡(IF96+LOOP3=END99)，600动作，已部署V3并Save+重开核对落盘。
