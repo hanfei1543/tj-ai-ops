@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 16:34 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000056已整单跑通(IRS单号PO26000813)，下一步=用户网站试跑1张(盯打印预览窗)→稳定后部署「存完自动关打印页」修复→接auto GR。
-- **当前焦点**：PO_COMMIT修复真机验证通过(PO-000056走完全链路，IRS保存PO26000813/164.00/1行全对)；打印预览窗已手动关(focus-window+alt+f4 --force)；缺口1(存单后自动关打印页)修复body仍待部署V3；worker恢复5步已沉淀进pad-designer-body-repaste技能。
-- **下一步**：①用户网站试跑1张(我盯跑+负责关打印页) ②部署缺口1修复(Alt+F4→SendTextAsHardwareKeys:True) ③连续多单验收(3张) ④auto GR继续GRN闭环。
-- [待核实] PO_COMMIT修复已验证生效；重跑PO前必须先清IRS残留草稿(否则entry追加重复行，且IRS_Select_UOM的ordinal selector失效)。
+- **接续锚点**：用户已批准新PO但网站卡waiting_mapping，下一步=查po_push→PO队列→worker claim这条链哪一环断了(为什么没自动推进)。
+- **当前焦点**：PO_COMMIT修复真机验证通过(PO-000056→PO26000813/164/1行全对)；打印预览窗已手动关(focus-window+alt+f4 --force)；用户新PO已批准但状态waiting_mapping、未进PO队列Pending。
+- **下一步**：①查waiting_mapping根因(po_push outbox是否dispatch/PO队列Pending有无新xlsx/worker是否claim/gr_po_mappings是否缺失) ②推进该PO跑通 ③部署缺口1修复(自动关打印页,Alt+F4→SendTextAsHardwareKeys:True) ④连续多单验收+auto GR。
+- [待核实] waiting_mapping=release后缺mapping的正常中间态(worker处理+mapping_ack回写IRS单号才解除)；用户新PO卡这里需定位po_push dispatch链断点。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)；勿在IRS表单未清空时重跑PO entry(会追加重复行)。
-- **对外简报**：测试单PO-000056整单跑通了(IRS单号PO26000813、金额164一行正确)。你现在可以在网站试录1张采购单，系统会自动跑；唯一要注意的是每存一单会弹一个打印预览窗，我会帮你关(或稍后把自动关窗的修复也部署上)。
+- **对外简报**：测试单PO-000056整单跑通拿到IRS单号；你刚批准的新单现在停在「等待映射」，我在查它为什么没自动推进。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -28,6 +28,7 @@
 ## 3 未归档缓冲池
 
 - [PROGRESS] PO-000056跑通后收尾：打印预览窗(缺口1残留)已手动关(focus-window+alt+f4 --force)；worker恢复5步(reset账本+移xlsx+unhalt+先PAD Run再restart)已沉淀进pad-designer-body-repaste技能；动作数核对改用screenshot+vision(find --role option虚拟化不可靠)。缺口1自动关窗修复body仍待部署V3。
+- [PROGRESS] 用户网站已批准新PO但状态waiting_mapping、未进PO队列Pending；待查po_push outbox是否dispatch→PO队列Pending有无新xlsx→worker是否claim→gr_po_mappings是否缺失。waiting_mapping=release后缺mapping的正常中间态(worker处理+mapping_ack回写IRS单号才解除)。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
