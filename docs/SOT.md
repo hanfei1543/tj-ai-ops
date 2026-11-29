@@ -5,7 +5,7 @@
 ## 1 当前焦点与下一步
 - **接续锚点**：PO-000061 已真实入库 + 网站已确认（PO26000815），单实例隐患已修（worker.mjs loop 进程锁，已部署 sha 026802fb）；下一步清 halt、只起一个实例、转 GR 段。
 - **当前焦点**：PO-000061 端到端跑通业务面：新门禁 fix4 通过（保存成功，IRS 单号 PO26000815，参考/供应商/行/价 SQL 回读一致，F4 关单后表单已关）。但 worker 账本因**两个常驻实例并存**（手动 start 撞上 watchdog 自动拉起）把第二实例判成 save_intent_interrupted → needs_review + halt。已用 SQL 证据人工收尾：tj_gr_po_mapping_ack 写入映射（PO-000061→PO26000815）、tj_po_ack_ingest 以 ACK worker 账号提交（receipt 3b37730f accepted，headers.irs_po_no 已回填）。
-- **下一步**：①清 halt 后只起一个 worker（watchdog 或单次 start，二者不再能双开）②跑一张 GR 验证 GR 段 ③补 GR/PO 端到端回归。
+- **下一步**：①（等用户一句批准）清 halt（reason=save_intent_interrupted，真单已核对：PO-000061 已入库且已 ACK）并只起一个 worker ②跑一张 GR 验证 GR 段 ③GR/PO 端到端回归。无人值守引擎线（handoffs/autonomy-v1.md）用户定「之后测试」，暂搁置。
 - [待核实] 单实例锁真机效果：worker.mjs 已加 --loop 级 worker.loop.lock（O_EXCL + PID 存活判定），本地等价代码测试通过（stale 接管/占用拒绝/退出释放），真机尚未在双启动场景实测。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库且已 ACK）；勿重投 PO-000060；勿碰 V2 Designer；不要手动 start worker 而不管 watchdog（现已由 loop 锁兜底，但仍应只用一个入口）。
 - **对外简报**：新单 PO-000061 已经真的进系统了（单号 PO26000815），网站也认了；这张单的账本因为当时同时跑了两个自动程序被判「不明」，我已按系统里查到的真实单据人工补完回写；双开这个隐患已经从源头修掉。
@@ -36,6 +36,7 @@
 - [机器铁证] 双实例事故：ledger seq3517 po_entered / 3518 save_attempted / 3519 needs_review save_intent_interrupted(ledger_status=save_attempted)；halt 文件 reason=save_intent_interrupted。根因=手动 worker_ctl start 与 watchdog 2 分钟定时 restart 同时拉起两个 --loop 实例，轮锁只按轮持有 → 互相当成「崩溃恢复」。
 - [机器铁证] 单实例修复已部署：worker.mjs 加 --loop 进程级 worker.loop.lock（O_EXCL + PID 存活判定，退出释放）；部署版 sha256 026802fb…（15909B，备份 worker.mjs.bak-20261129T212337），manifest.json 同步；本地等价代码测过 stale 接管/占用拒绝/退出释放。
 - [待核实] 真机双启动场景未实测；仓库 worker.mjs 为脱敏版（apikey:***）本来就 node --check 不通过，npm test 该条失败属既有状态，非本次改动。
+- [PROGRESS] 技能库已按本会话更新：reliable-task-worker 加 #29 常驻进程级单实例锁/#30 start=pid 非存活证据+halt 清理通道/#31 终态但已入账用系统 RPC 补收尾（各 RPC 角色不同）；pad-designer-body-repaste 加 body 必须无 BOM；windows-tunnel-bridge 加「改行为优先选不被 SHA 钉死的层」。
 - (空)
 ## CLI 自动交接状态
 
