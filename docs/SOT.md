@@ -3,10 +3,10 @@
 > 最后归档: 2026-11-29 13:31 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：清空画布确认Add UI element按钮恢复→用UI element picker抓4按钮(sbAdjQty/sbPrice/sbEnter/sbClear)拿PAD真实selector→改body5→重贴STAGE30_PO_ENTRY→Save+Run→用户录新单验证。
-- **当前焦点**：body5已改好(10处替换Qty/UPrice段)但粘贴报Errors(10)——sbAdjQty/sbPrice/sbEnter/sbClear是agent-desktop的AutomationId、非PAD selector，PAD不认。画布已清空(0 Actions)待抓取。
-- **下一步**：①确认画布清空后Add UI element按钮恢复(Errors视图消失) ②picker抓4按钮拿真实selector ③改body5 ④重贴+Save+Run ⑤用户录新单验证。
-- [待核实] 真根因=Qty/UPrice靠按钮+数字键盘录入(非格子内联)，selector须PAD add element抓取。
+- **接续锚点**：核实ControlRepository里sbEnter/sbClear真实selector名(疑似Button'1'+Button'Close'而非Button'ENTER'+Button'Clear')→改body5→重贴STAGE30_PO_ENTRY→Save+Run→用户录新单验证。
+- **当前焦点**：2错误(变量丢失)已修好(贴5行SET body重建变量)；4按钮已picker抓取但sbEnter/sbClear selector名存疑——ControlRepository显示Button'1'+Button'Close'而非Button'ENTER'+Button'Clear'。
+- **下一步**：①读ControlRepository确认真实selector名(sbAdjQty=Button'WindowsForms10.Window.b.app.0.21093c0_r8_ad1'、sbPrice=Button'U/Price'已确认) ②改body5 10处selector ③重贴+Save+Run ④用户录新单验证。
+- [待核实] 根因=清画布致SET语句消失→G_PLineItemText/UomText变量丢失报错；贴回5行SET body即清除。sbEnter/sbClear selector名待核实。
 - [机器铁证] body5粘贴报Errors(10)，错误="UI element 'Button sbAdjQty/sbEnter/sbClear' wasn't found"——证伪「agent-desktop读到的AutomationId可当PAD selector」；必须用PAD原生add element抓取登记。4按钮坐标已拿到(带--window-id snapshot+get bounds)：sbAdjQty中心(473,663)、sbPrice(520,663)、sbEnter(1099,656)、sbClear(1146,409)。
 - [机器铁证] snapshot带--window-id w-16911140能读IRS(技能里说会ok:false实际支持)；IRS主窗口disabled因Quantity弹窗modal，focus IRS会False。IRS现残留Quantity弹窗(frmNumpad)开着+采购单PO-000054/4000-C17。
 - [机器铁证] 数字键盘交互实测：点sb1+sb2→textfield变'12'；点sbEnter→Quantity弹窗关闭+商品明细表金额797.86→854.18(数量落盘重算)。IRS残留PO窗口PO-000054/4000-C17+Quantity弹窗系V3失败残留。
@@ -69,7 +69,8 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 定位2错误根因=清画布致SET语句消失→G_PLineItemText/UomText变量丢失；贴5行SET body重建变量→Status:Ready。4按钮picker抓取完成(sbAdjQty/sbPrice已确认selector名，sbEnter/sbClear名存疑待核实)。
+- [机器铁证] 本会话已：贴minimal_vars.body.txt(5行SET)到STAGE30_PO_ENTRY→5 Actions、Errors(0)、Status:Ready；picker抓4按钮并Done。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
