@@ -1291,3 +1291,153 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/21f8844e64a4ab0d95bf.json`
 - 原会话：`20261129_082143_92ea7e`；数据库消息数：276；末条消息：123135。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 10:00 — CLI自动交接前归档
+
+- 重新Run V3(STAGE30_PO_ENTRY报错已清)+unhalt+restart worker(running pid17700)，IRS界面干净(只剩frmMain)，链路就绪待用户建新单实测验证敲键盘修复。
+- [机器铁证] git commit: d9dc6ad docs(sot): 档二——重新Run V3(报错已清)+unhalt+restart worker(pid17700 running)，链路就绪待用户建新单验证
+- [机器铁证] git 未提交:  M scratch/po_entry_new_body4.txt (+25/-5)
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 208 个改动文件折叠
+- [待核实] **下一步**：①用户建新普通单(单供应商不合并)→点「推送到电脑」 ②观察自动录单(验证敲键盘修复+界面已清) ③窗口污染遗留：需后续加自动关窗清理。 <!-- work-event:focus-20261129_091541_cc136c-0 -->
+- [待核实] 本轮已重新Run V3(报错已清)+unhalt+restart worker(pid17700 running)，IRS界面干净，待用户建新单实测验证敲键盘修复。 <!-- work-event:focus-20261129_091541_cc136c-1 -->
+
+## 2026-11-29 10:00 — CLI 自动交接留证
+
+<!-- cli-handover:aa709c0c2c62d5a0ec82 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/aa709c0c2c62d5a0ec82.json`
+- 原会话：`20261129_091541_cc136c`；数据库消息数：259；末条消息：123394。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 10:52 — CLI自动交接前归档
+
+- [机器铁证] git commit: 08fffc2 fix(po): Reference改为点-等-再点-输入(已过)+商品编码字段选择器定位(Edit4指向Account待修)
+- [机器铁证] git commit: 087c95a fix(po): 修正V3三处物理点击参数名ClickAt+RelativeTo+MovementStyle并重部署620动作Running
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 208 个改动文件折叠
+- [待核实] **下一步**：①改IRS_Add_Item Click Edit...4→Edit'1'(商品编码框AutomationId=1) ②改IRS_Select_UOM Click Edit...6→Edit'K' ③重部署两子流程+Save+Run ④用户录新单验证。 <!-- work-event:focus-20261129_100008_3a58d6-0 -->
+- [待核实] 商品编码打进Account根因=IRS_Add_Item Click用class+index4指向Account；正确selector=Edit'1'(原PopulateTextField的AutomationId)，UOM同理Edit...6→Edit'K'。 <!-- work-event:focus-20261129_100008_3a58d6-1 -->
+
+## 2026-11-29 10:52 — CLI 自动交接留证
+
+<!-- cli-handover:b2a99de100759a3b9be9 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/b2a99de100759a3b9be9.json`
+- 原会话：`20261129_100008_3a58d6`；数据库消息数：262；末条消息：123656。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 11:43 — CLI自动交接前归档
+
+- 证伪上会话"Edit...4→Edit'1'"方案(短名selector粘贴被PAD拒)；Barcode框AX定位(210,447,中心308,457)，用户已开新PO窗口，UI picker已弹出(w-7737588)待hover抓取。
+- [机器铁证] git commit: 58ebe81 docs(sot): 证伪Edit'1'方案+Barcode框AX定位(210,447)+UI picker已弹出待抓取
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 208 个改动文件折叠
+- [待核实] **下一步**：①UI picker hover(308,457) ctrl+click抓Barcode框 ②Done拿真实selector ③改IRS_Add_Item Click(原Edit...4点Account)+IRS_Select_UOM ④清空重贴两子流程+Save+Run ⑤用户录新单验证。 <!-- work-event:focus-20261129_105232_981363-0 -->
+
+## 2026-11-29 11:43 — CLI 自动交接留证
+
+<!-- cli-handover:d5aa834daf01d1ac3db1 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/d5aa834daf01d1ac3db1.json`
+- 原会话：`20261129_105232_981363`；数据库消息数：200；末条消息：123856。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 12:35 — CLI自动交接前归档
+
+- [机器铁证] git commit: edc7cb1 docs(sot): 商品明细表3字段selector全抓到(Barcode19/UOM Button3+Edit20/QtyUPrice Editing control),主流程body改好待粘贴
+- [机器铁证] git commit: 1d9a702 docs(sot): Barcode框Edit19+UOM(Button3+Edit20)真实selector抓取完成,两子流程改好Save 0错误
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 209 个改动文件折叠
+- [待核实] **下一步**：①粘贴主流程body(624动作)到STAGE30_PO_ENTRY ②Save+Run ③用户录新单验证 ④验收后整理项目skill。 <!-- work-event:focus-20261129_114318_942dd0-0 -->
+- [待核实] Qty编辑框=Edit'Editing control'2、UPrice=Edit'Editing control'3（UI picker抓取，商品明细表可编辑单元格AutomationId通用为'Editing control'靠序号区分，序号会漂须顺风车核对）。 <!-- work-event:focus-20261129_114318_942dd0-1 -->
+
+## 2026-11-29 12:35 — CLI 自动交接留证
+
+<!-- cli-handover:c4829a236f0665ef271b -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/c4829a236f0665ef271b.json`
+- 原会话：`20261129_114318_942dd0`；数据库消息数：350；末条消息：124210。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-29 13:31 — CLI自动交接前归档
+
+- 发现Qty/UPrice真根因=按钮+数字键盘(sbAdjQty/sbPrice+frmNumpad非内联编辑)；改body5(10处替换Qty/UPrice段)粘贴报Errors(10)因agent-desktop AutomationId非PAD selector；已拿4按钮坐标待picker抓取。
+- [机器铁证] git commit: 7424152 docs(sot): Qty/UPrice真根因=按钮+数字键盘(非内联编辑);body5改好但agent-desktop AutomationId非PAD selector待picker抓取
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list2.py
+- [机器铁证] 另有 211 个改动文件折叠
+- [待核实] **下一步**：①确认画布清空后Add UI element按钮恢复(Errors视图消失) ②picker抓4按钮拿真实selector ③改body5 ④重贴+Save+Run ⑤用户录新单验证。 <!-- work-event:focus-20261129_123523_6758af-0 -->
+- [待核实] Qty=Button'sbAdjQty'(调整数量)、UPrice=Button'sbPrice'(AutomationId稳定)；数字键盘确认=Button'sbEnter'。商品明细表table gridcPurchaseOrder列含Qty/UPrice，按钮sbItemList(F7)/sbPrice/sbEdit/sbUOM/sbAdjQty/sbDelete均稳定AutomationId。 <!-- work-event:focus-20261129_123523_6758af-1 -->
+- [待核实] Barcode框=Edit19、UOM=Button3+Edit20(UI picker抓取)，主流程body已改好写Outbox待粘贴STAGE30_PO_ENTRY。 <!-- work-event:focus-20261129_123523_6758af-2 -->
+
+## 2026-11-29 13:31 — CLI 自动交接留证
+
+<!-- cli-handover:b556b308458bda31c5d1 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/b556b308458bda31c5d1.json`
+- 原会话：`20261129_123523_6758af`；数据库消息数：293；末条消息：124503。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

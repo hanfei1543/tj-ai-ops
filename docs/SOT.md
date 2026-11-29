@@ -1,11 +1,12 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 12:35 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
+> 最后归档: 2026-11-29 13:31 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：清空画布确认Add UI element按钮恢复→用UI element picker抓4按钮(sbAdjQty/sbPrice/sbEnter/sbClear)拿PAD真实selector→改body5→重贴STAGE30_PO_ENTRY→Save+Run→用户录新单验证。
 - **当前焦点**：body5已改好(10处替换Qty/UPrice段)但粘贴报Errors(10)——sbAdjQty/sbPrice/sbEnter/sbClear是agent-desktop的AutomationId、非PAD selector，PAD不认。画布已清空(0 Actions)待抓取。
 - **下一步**：①确认画布清空后Add UI element按钮恢复(Errors视图消失) ②picker抓4按钮拿真实selector ③改body5 ④重贴+Save+Run ⑤用户录新单验证。
+- [待核实] 真根因=Qty/UPrice靠按钮+数字键盘录入(非格子内联)，selector须PAD add element抓取。
 - [机器铁证] body5粘贴报Errors(10)，错误="UI element 'Button sbAdjQty/sbEnter/sbClear' wasn't found"——证伪「agent-desktop读到的AutomationId可当PAD selector」；必须用PAD原生add element抓取登记。4按钮坐标已拿到(带--window-id snapshot+get bounds)：sbAdjQty中心(473,663)、sbPrice(520,663)、sbEnter(1099,656)、sbClear(1146,409)。
 - [机器铁证] snapshot带--window-id w-16911140能读IRS(技能里说会ok:false实际支持)；IRS主窗口disabled因Quantity弹窗modal，focus IRS会False。IRS现残留Quantity弹窗(frmNumpad)开着+采购单PO-000054/4000-C17。
 - [机器铁证] 数字键盘交互实测：点sb1+sb2→textfield变'12'；点sbEnter→Quantity弹窗关闭+商品明细表金额797.86→854.18(数量落盘重算)。IRS残留PO窗口PO-000054/4000-C17+Quantity弹窗系V3失败残留。
@@ -68,7 +69,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] 发现Qty/UPrice真根因=按钮+数字键盘(sbAdjQty/sbPrice+frmNumpad非内联编辑)；改body5(10处替换Qty/UPrice段)粘贴报Errors(10)因agent-desktop AutomationId非PAD selector；已拿4按钮坐标待picker抓取。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -79,12 +80,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:c4829a236f0665ef271b -->
+<!-- cli-handover:b556b308458bda31c5d1 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T12:35:23+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/c4829a236f0665ef271b.json`
-- 原会话：`20261129_114318_942dd0`；安全回合结束，历史已持久化。
+- 时间：2026-11-29T13:31:51+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/b556b308458bda31c5d1.json`
+- 原会话：`20261129_123523_6758af`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
