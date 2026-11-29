@@ -3,9 +3,9 @@
 > 最后归档: 2026-11-29 21:58 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：GR 自动放行已上线（用户批准方案 1：点「收货」后只要 IRS 单号映射已验证就自动 release，不再人工点「放行」）。下一步＝用户新建一张 PO → 点收货 → 观察 GRN 是否全自动跑通。
-- **当前焦点**：PO+GR 双段已对 PO-000061 全链走通（采购 PO26000815、收货 GN26007150 均 verified）。自动放行实现：migration 20261130_gr_auto_release.sql——release 逻辑抽成 tj_gr_receipt_release_core(event,actor)，原 tj_gr_receipt_release 保留 approver 人工入口；新增 tj_gr_auto_release(event,reason) + 两个触发器（事件 status→approved 时、映射 verified_at 落库时），actor 取事件的 approved_by/submitted_by，异常一律吞掉不阻塞主流程并写 tj_gr_audit(auto_release)。已测：verified 事件调用返回 STATE verified 不重复放行；缺映射的 waiting_mapping 事件返回 MAPPING_MISSING 不建任务。
-- **下一步**：①用户新开一张 PO（网站建单→推送）→ IRS 自动录采购单 ②用户在网站点「收货」→ 现在会自动放行并跑 GRN（不再点放行）③核对 GRN 单号 + 网站收货状态 ④通过后再连跑第二张验证连续性与幂等 ⑤留观察项：GRN entry 回执 reason=QTY_ROW0_TYPED_FROM_REQUEST_AFTER_NOT_RECONCILED…（非阻塞）。
+- **接续锚点**：GR 自动放行已生效并跑过一次全链（PO-000061）；但 PO-000062 的 GRN 录入卡在「F6 选 PO」——两次尝试都 PO_FIELD_MISMATCH、IRS 未生成任何收货单（SQL 回查 0 行）。下一步＝改 GRN_ENTRY 的 F6 选单段（加"选单成功"校验，失败明确 fail-closed），再重跑该任务。
+- **当前焦点**：PO-000062 采购段已自动跑通（IRS PO26000816，供应商 4000/A03，明细 1010001000002 qty1 19.76），网站映射+ACK 已完成（receipt 98b4a974 accepted）。发现并修复第二类隐患：看门狗只看心跳，会在 worker 保存跨分钟任务时把进程重启（PO-000062 被判 save_intent_interrupted 的真因）；已部署 watchdog v2（读 worker.loop.lock 的 pid，进程活着绝不重启）。GR 任务 bcad14db 两次 entry 都 fail-closed(PO_FIELD_MISMATCH)：截图+手动验证显示 F6 没有打开选单、PO# 字段始终为空，而流程把那段写死为"点了就当成功"，所以继续往下走才失败。
+- **下一步**：①GRN_ENTRY 的 F6 段改成"点 PO# → F6 → 等 → 校验选单/PO# 已填，不成就 fail-closed 带明确 reason"，并去掉靠盲坐标的 OK/选行 ②清理 IRS 里遗留的空 GRN 表单（F4 当前无效，需换关窗方式）③重跑 bcad14db（已重置 ready 的流程要再做一遍）④跑通后请用户新开一张单验证整链。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
 - **对外简报**：这张单的采购和收货今天都真进了 IRS 并核对上（采购单 PO26000815、收货单 GN26007150）。中间程序把「发票大小写不同」当成不一致挡住了，已经修好并补记，以后同一张单不会再被卡。
