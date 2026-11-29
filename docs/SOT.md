@@ -3,7 +3,7 @@
 > 最后归档: 2026-11-29 18:44 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：验收子代理(deleg_e7ab4c9f)是否把修复body7粘进PAD的STAGE30_PO_ENTRY(动作数应626)，已粘则重置PO-000057重跑。
+- **接续锚点**：验收子代理deleg_d633194c(Stop解锁编辑器→粘body7到STAGE30_PO_ENTRY→Save→重Run Main)。V3 Designer被Main循环运行锁死(Status Running 2412s)需先Stop才能编辑。完成后重置PO-000057重跑。
 - **当前焦点**：已定位PO-000057 entry真因=REFERENCE_READBACK_NOT_EXACT(读回Reference聚焦毛躁：FILL那步有Click+WAIT3+Click但READBACK只单Click→抄不到值)。修复body7已改好(626动作/IF=8 END=8)写Outbox(sha256 b6d92fa6...)，部署派子代理粘进V3(未验收、可能被换会话打断)。F4已关掉残留PO(实测F4=IRS退出关单)。
 - **下一步**：①验收body7粘贴(动作数626+Save落盘) ②重置PO-000057(账本reset+移xlsx回Pending+unhalt+PAD Run+worker restart) ③重跑验证拿IRS单号 ④缺口1(关打印预览Alt+F4硬件键)+缺口2(F4关单)写进commit流程(连续跑必需)。
 - [待核实] PO-000057真因=REFERENCE_READBACK_NOT_EXACT(读回缺第二Click聚焦)，修复body7已改待部署验证。
