@@ -3,15 +3,16 @@
 > 最后归档: 2026-11-29 22:39 UTC（PO-000061 全链跑通：采购 PO26000815 + 收货 GN26007150 均已入 IRS 并 verified；GR 真因=发票号大小写敏感已修；GRN fix5 已落盘 V3、Main Running）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：GR 自动放行已生效并跑过一次全链（PO-000061）；但 PO-000062 的 GRN 录入卡在「F6 选 PO」——两次尝试都 PO_FIELD_MISMATCH、IRS 未生成任何收货单（SQL 回查 0 行）。下一步＝改 GRN_ENTRY 的 F6 选单段（加"选单成功"校验，失败明确 fail-closed），再重跑该任务。
-- **当前焦点**：PO-000062 采购段已自动跑通（IRS PO26000816，供应商 4000/A03，明细 1010001000002 qty1 19.76），网站映射+ACK 已完成（receipt 98b4a974 accepted）。发现并修复第二类隐患：看门狗只看心跳，会在 worker 保存跨分钟任务时把进程重启（PO-000062 被判 save_intent_interrupted 的真因）；已部署 watchdog v2（读 worker.loop.lock 的 pid，进程活着绝不重启）。GR 任务 bcad14db 两次 entry 都 fail-closed(PO_FIELD_MISMATCH)：截图+手动验证显示 F6 没有打开选单、PO# 字段始终为空，而流程把那段写死为"点了就当成功"，所以继续往下走才失败。
-- **下一步**：①GRN_ENTRY 的 F6 段改成"点 PO# → F6 → 等 → 校验选单/PO# 已填，不成就 fail-closed 带明确 reason"，并去掉靠盲坐标的 OK/选行 ②清理 IRS 里遗留的空 GRN 表单（F4 当前无效，需换关窗方式）③重跑 bcad14db（已重置 ready 的流程要再做一遍）④跑通后请用户新开一张单验证整链。
+- **接续锚点**：GRN「选 PO」真机序列已摸通并落成 docs/handoffs/grn-f6-po-select-recipe.md（View PO 物理点击开面板 → F6 等 2-3s → 搜索框(930,272)输入 PO 号 → 列表 1 行 → OK(568,822) → PO# 自动填 → >> 带明细）。下一步＝按 recipe 第三节改 GRN_ENTRY body：F6 后 WAIT 3、点第一行(594,316)、坐标(210,397)读回、失败重试一次后 fail-closed PO_SELECT_FAILED，然后重贴 PAD、重跑 bcad14db。
+- **当前焦点**：本会话只做真机验证、没改 PAD（PAD Main 仍 Stop，worker 空转，IRS 无遗留表单）。已确认 PAD 现有 6 个坐标全对，坏在时序（F6 后只等 1 秒，弹窗数据未加载完就过滤 → 网格空 → OK 返回空）＋无「选单成功」校验（无条件置 G_F6Verified=True）。空表单上根本没有 PO Information 面板，必须先物理点 View PO 才有；UIA 语义点 View PO 无效。
+- **下一步**：①按 recipe 改 body 出 fix2（含读回校验与一次重试）②剪贴板重贴进 V3 的 STAGE30_GRN_ENTRY 并保存、核对动作数与 sha ③PAD Main Run + 重投 bcad14db（先 SQL 回查仍 0 收货单）④跑通后请用户新开一张单验证「建单→自动采购→点收货→自动收货」整链。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
 - [待核实] GRN 两次失败根因＝F6 后 PO#/明细仍空，IRS 无收货单（SQL 回查 0 行）。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
 - **对外简报**：这张单的采购和收货今天都真进了 IRS 并核对上（采购单 PO26000815、收货单 GN26007150）。中间程序把「发票大小写不同」当成不一致挡住了，已经修好并补记，以后同一张单不会再被卡。
 
 ## 2 交接上下文
+- REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
 - （说明：本会话子代理清表单改动全记录——诊断机制＋73 行清表单段＋26 行供应商早校验段＋未验证卡点）
 - REQUIRED: docs/handoffs/stage31-po-capability-fix-recovery.md
@@ -29,7 +30,10 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 2026-11-30 真机直连验证 GRN 选 PO 全序列成功（agent-desktop 物理点击）：空表单无 PO Information → 物理点 View PO(107,946) 出面板 → F6 弹窗(2 行) → 搜索框(930,272) 输入 PO26000816 过滤成 1 行 → OK(568,822) → PO# 自动填、gridcPO 出明细 → >>(sbAddAll) 带进 Item Information(Qty=1)。未保存，避免与 PAD 重跑重复入账。
+- [PROGRESS] 结论：PAD 现有 6 个坐标全对；疑因是 F6 后 WAIT 1 太短（弹窗 2-3s 才加载完）+ 无选单校验。已把配方/坐标表/避坑写进 docs/handoffs/grn-f6-po-select-recipe.md。
+- [PROGRESS] 清掉残余：关闭遗留空 GRN 表单与 Purchase Order List 弹窗（先 focus-window 再 F4 即可，说明「F4 关不掉」的真因是 IRS 不在前台）。
+- [待核实] 上述失败疑因尚未由 PAD 实跑验证；重贴 body 后需以一次真实 task_result 证明。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
