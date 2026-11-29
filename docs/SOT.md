@@ -3,9 +3,13 @@
 > 最后归档: 2026-11-29 08:21 UTC（本会话：3 PO+3 GRN 闭环靠手动救火；缺口1 根因=Alt+F4 软件模拟关不掉预览窗，修复 body 已备好待部署 V3）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000046报please select a vendor——真因=脚本用PopulateTextField程序塞值进Edit40(非敲键盘)不触发IRS识别；须改流程真实敲键盘，改后部署PAD重跑。
-- **当前焦点**：PO-000046卡「please select a vendor」已定：所有flow版本都PopulateTextField塞值进Edit40+回车，无一敲键盘；用户实测正确=F11旁输入框敲代号+回车。
-- **下一步**：①改PO录单流程供应商录入：塞值改真实敲键盘(点中框+Ctrl+A清空+SendKeys敲G_PSupplierCode+回车)，改body后部署PAD再重跑 ②GR task 614b71ef gr_business_closed另查 ③已unhalt+重启+重推仍回NeedsReview。
+- **接续锚点**：重新Run V3(PAD录单脚本现已停) + 重推PO-000047到Pending，验证供应商敲键盘修复；PO-000047失败根因已查清=IRS双窗口残留。
+- **当前焦点**：供应商录入塞值→敲键盘已改好并部署到V3(new_body4第385/403行,600动作,Save+重开验证)；PO-000047已自动推但录单失败——根因=IRS PO+GRN双窗口残留(界面脏)致Click Edit40报"failed to get UI element"→Runtime error→IPC超时(entry_uncertain)，非供应商录入问题；已Ctrl+F4关双窗口,IRS界面现干净(只剩frmMain)。
+- **下一步**：①重新Run V3(现Status=Runtime error已停) ②重推PO-000047到Pending ③观察录单结果(验证敲键盘修复+界面已清) ④窗口污染遗留：流程目前不自动关窗，录单失败会留脏窗口污染后续单，需后续加自动清理。
+- [机器铁证] 供应商录入已改new_body4第385/403行(两处PopulateTextField→Click点Edit40+Ctrl+A+SendKeys敲G_PSupplierCode)，IF/END平衡(IF96+LOOP3=END99)，600动作，已部署V3并Save+重开核对落盘。
+- [机器铁证] PO-000047(4000/109,standard,用户09:04建单)已自动经tj_preview.tj_gr_outbox→tj-po-dispatch派单器→PO_Worker_Queue，账本seq2005 entry needs_review(error=PAD_IPC_TIMEOUT,audit=req_maybe_claimed)。
+- [机器铁证] PO-000047失败根因=IRS界面脏：irsPOS有frmPurchaseOrder+frmGoodsReceive双MDI子窗口残留，V3报"Click failed (failed to get UI element)"(STAGE30_PO_ENTRY有error)，Status=Runtime error found。
+- [机器铁证] 已用Ctrl+F4关掉IRS两个子窗口(Purchase Order、Goods Received Note)，关窗未弹Save提示，现irsPOS只剩frmMain主窗口(界面干净)。
 - [机器铁证] pad_status(97d39ea5)线上PO-000046实跑VERSION=STAGE30_PO_ENTRY_CURRENT_REQ_20261128_FORM_CLEAN(new_body4)非旧版live_body；REASON=REFERENCE_READBACK_NOT_EXACT、ACCT_READBACK=4000/109读回一致、CLEAN_PROBE=QF7。
 - [待核实] PO-000046 vendor真因=塞值进Edit40不触发IRS识别；须改new_body4第385/403行塞值→真实敲键盘(点框+Ctrl+A+SendKeys敲G_PSupplierCode+回车)，已改好待部署PAD重跑验证。
 - [机器铁证] 本轮已unhalt(归档halt文件)+重启worker(pid起)+重推PO-000046到Pending，仍失败回NeedsReview报please select a vendor。
@@ -37,7 +41,7 @@
 - [机器铁证] 网站新预览已部署：push feature/stage28-gr-dispatch(commit 30577f3→746f9dd)，Cloudflare preview deploy success，url=https://9a05e473.tj-ai-ops.pages.dev(去UUID/术语+website_po_date修复已上)。
 - [机器铁证] operation目录已清23项：bridge v3.10(白名单加operation根)+v3.11(worker_ctl cleanup-desk)，删3xlsx+html+8temp文件+4TEST目录+16账本备份，kept最新2备份，读回验证只剩SOP/3队列/启动器/PAD url。
 - **已排除/勿重试**：勿重跑建单脚本、勿盲目 unhalt、勿误点 V2 Run、勿碰 V2 Designer、勿把软件模拟 Alt+F4 当修复；勿再给普通单前端加「采购日期」输入框(已撤销)。
-- **对外简报**：PO-000046采购单卡住没进进货系统，供应商代号已确认没错；电脑录单程序已停，正查停因和vendor not found真因，等你看截图确认是自动录单还是手动时报的。
+- **对外简报**：供应商录入的bug已修好并部署到录单脚本；你新建的PO-000047系统自动推过来了，又被IRS里两个旧窗口挡了一下(界面乱点不到输入框)；旧窗口已关干净，下一步重新跑一遍验证。
 
 ## 2 交接上下文
 - REQUIRED: docs/handoffs/po-form-cleanup-20261128.md
@@ -56,7 +60,7 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] 供应商录入塞值→敲键盘已改new_body4第385/403行并部署V3；PO-000047自动推但失败根因=IRS PO+GRN双窗口残留(Click Edit40找不到元素→Runtime error→IPC超时)，已Ctrl+F4关双窗口清界面，下一步重新Run V3+重推PO-000047验证。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
