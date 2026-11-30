@@ -4,9 +4,9 @@
 
 ## 1 当前焦点与下一步
 - **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py 出 Oct2026 结果（若 scratch 被 24h 清理、文件没了，让用户重新 scp Payroll 文件夹）。
-- **当前焦点**：把 payroll_summary.py 适配到新输入格式。新 Oct2026.XLS 实为 XML 表格（24 个员工表、每人一个 sheet、Record Report 布局、D0-D6 星期代号、3 段打卡 Segment），已写纯 Python 版 payroll_v6.py（去掉 win32com，含 XML 解析 + xlrd 读旧 .xls + 旧名→新名映射 + 星期代号映射）。Policy 新增「New Name」列做旧名→新名对照（24 个新名字全对上）。**尚未运行**。
-- **下一步**：①跑 payroll_v6.py 验证解析并生成 Oct2026 结果 ②补 Sep2026.xls 算 10 月结转（当前缺该文件）③跟用户确认 3 个边界：sawalia→AINUL 的排班映射、AINUL 是否 no-award、10 月 Holiday 文件里无假期是否对。
-- [待核实] payroll_v6.py 已写好未跑，Oct2026 薪水结果未生成，缺 Sep2026.xls 算结转。
+- **当前焦点**：payroll_v6.py 已跑通并生成 Oct2026 结果（Payroll_Summary_Oct2026.xlsx，24 员工 + Monthly Summary）。本会话修复一处关键 bug：POLICY_FILE 原指向根目录旧版 Policy（无 New Name 列→列错位→只读到 4 人、全员 SKIPPED），已改为嵌套 Payroll/ 目录的更新版（含 New Name 列，34 行）。
+- **下一步**：①向用户报告 Oct2026 结果并核实 3 个边界（sawalia→AINUL 排班映射、AINUL 是否 no-award、10 月 Holiday 无假期是否对）②补 Sep2026.xls 算 10 月结转（当前缺）③修复「单 OUT 打卡日被当 IN→迟到 9.5h」的解析 bug（9 天：Ainul 3 天、Huat 6 天）。
+- [待核实] payroll_v6.py 已跑通，Oct2026 结果已生成；发现「单 OUT 打卡日被当 IN→迟到 9.5h」解析 bug（9 天），待修。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
 - **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。
 
