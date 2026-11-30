@@ -1,14 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-29 23:56 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
+> 最后归档: 2026-11-30 08:18 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py（当前配置指向 Nov2026.XLS + Oct2026.XLS 结转；scratch 24h 清理后文件没了让用户重新 scp）。
-- **当前焦点**：用户发现旧源文件有错，重新 scp 了 Oct2026/Nov2026 新文件（格式从「每员工一 sheet Record Report」变成「单 sheet Originality Report，每员工一段、打卡时间空格/* 分隔、无 D0-D6 星期代号」）。已重写解析器 read_attendance_logs_flat + read_attendance_logs_per_sheet（按 sheet 名自动检测）+ NUL 字节清理。新格式跑通 Oct+Nov，旧文件异常全消失：Huat 13.5d→0.5d、Anuar 12.5d→0.5d、Fikri 12.5d→1.5d 缺席。
-- **下一步**：①把 Oct/Nov 结果发用户（或告知路径 Payroll_Summary_Oct2026.xlsx / Payroll_Summary_Nov2026.xlsx）②确认 Ainul 迟到 938/916 min 是真实晚到（day13/14/20 中午才打卡）③补 Sep2026.xls 算 10 月结转（当前结转仍空）。
-- [待核实] 新源文件单sheet格式解析器已重写并跑通 Oct/Nov，旧文件 Huat/Anuar 异常消失；结果未发用户、未确认 Ainul 迟到真实性。
+- **接续锚点**：payroll 任务——等用户回复 Ainul 迟到真实性（下午才打卡的几天是请假/下午班还是真迟到）+ 补 Sep2026.xls 算 10 月结转。
+- **当前焦点**：Oct/Nov 结果已发用户 Telegram 核对（Payroll_Summary_Oct2026.xlsx / Nov2026.xlsx，sendDocument file_id 已回、字节数与本地一致）。解析器重写+跑通已完成（旧文件 Huat/Anuar/Fikri 异常消失）。待用户确认 Ainul 迟到口径与补 Sep2026.xls。
+- **下一步**：①等用户回 Ainul 迟到（Oct 13/14/20、Nov 3/17 中午 1 点打卡；Nov 11/25 上午 10 点多打卡）是请假/下午班还是真迟到 ②按回复定 Ainul 迟到分钟口径 ③补 Sep2026.xls 算 10 月结转。
+- [待核实] Oct/Nov 结果已发用户核对；Ainul 迟到 938/916min 系下午才打卡，是否请假/下午班未定，待用户确认。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
-- **对外简报**：算薪水的脚本修好了，能读你最新给的打卡格式。10月、11月都算出来了，之前那种「有人整个月只打下班卡」的怪数据（其实是旧文件错）已经没有了。还差最后一步：把结果发给你核对，再补9月文件算10月的结转。
+- **对外简报**：算薪水的脚本修好了，能读你最新给的打卡格式。10月、11月结果已经发你核对了。还差两件事：你确认 Ainul 下午才打卡那几天是请假/下午班还是真迟到，以及补 9 月文件算 10 月的结转。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -29,26 +29,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] payroll 新源文件格式适配完成（用户 11-30 发现旧文件有错，重传 Oct/Nov）。新格式=单 sheet 'Originality Report'、每员工 4 行一段（ID/Name/Dept header + 01..31 日期行 + 打卡行）、打卡时间空格/* 分隔、无 D0-D6 星期代号（用 calendar 从 Date header 推星期）。payroll_v6.py 已加 read_attendance_logs_flat + read_attendance_logs_per_sheet 自动检测 + NUL 字节清理。跑通 Oct+Nov，旧文件异常（Huat 24 天漏打上班卡、Anuar 17 天无打卡）全消失。业务规则已确认并落地：AINUL 接替 sawalia 无全勤奖、10月无假期、漏打卡（单时间戳）算半天。
-- [PROGRESS] Admin 机（DESKTOP-KMNM5UJ）＝payroll 源文件所在的新 Windows，读写需新建反向 SSH+桥；本会话只 scp 传 Payroll 文件夹，SSH 公钥已入 VPS authorized_keys（已记入项目 memory admin-machine-access.md）。
-- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
-- [机器铁证] git 未提交: ?? scratch/ad.py
-- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
-- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
-- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
-- [机器铁证] git 未提交: ?? scratch/br.py
-- [机器铁证] git 未提交: ?? scratch/bridge.js
-- [机器铁证] git 未提交: ?? scratch/bridge_live.js
-- [机器铁证] git 未提交: ?? scratch/build_reset.py
-- [机器铁证] git 未提交: ?? scratch/cand_target.txt
-- [机器铁证] git 未提交: ?? scratch/cdp2.py
-- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
-- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
-- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
-- [机器铁证] git 未提交: ?? scratch/cdp_list.py
-- [机器铁证] 另有 262 个改动文件折叠
-- [待核实] **下一步**：①跑 payroll_v6.py 验证解析并生成 Oct2026 结果 ②补 Sep2026.xls 算 10 月结转（当前缺该文件）③跟用户确认 3 个边界：sawalia→AINUL 的排班映射、AINUL 是否 no-award、10 月 Holiday 文件里无假期是否对。 <!-- work-event:focus-20261130_053012_e63691-0 -->
-- [待核实] **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。 <!-- work-event:focus-20261130_053012_e63691-1 -->
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -59,12 +40,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:bcb7524867196a349af0 -->
+<!-- cli-handover:5686556cd1cefadeb42e -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-30T07:02:36+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/bcb7524867196a349af0.json`
-- 原会话：`20261130_053012_e63691`；安全回合结束，历史已持久化。
+- 时间：2026-11-30T08:18:20+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/5686556cd1cefadeb42e.json`
+- 原会话：`20261130_070236_aa9361`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
