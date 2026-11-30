@@ -3,14 +3,14 @@
 > 最后归档: 2026-11-29 23:56 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：已上生产——https://tj-ai-ops.pages.dev/tj-po-system/ （commit 3bac5b4，生产部署 821fe76f 成功）；生产环境已加 VITE_SUPABASE_SCHEMA=tj_preview 与预览同源。下一步＝用户用生产网址点一遍，确认列表显示 GN 号。
-- **当前焦点**：用户端到端验收通过——新建单收货事件 GR-20261129-356bdcfd → 任务 0433830e verified → IRS 收货单 **GN26007152**（供应商 4000/A09，发票 inv888546）；加上 GN26007151/50，自动收货链已连续 3 单成功。按用户反馈清理网站术语：去掉「权限由服务器强制…任务发布不等于 IRS 成功」「未推送 IRS」「本机」「UUID」「版本 v」等，状态徽章改成人话（收货完成/正在录入/需要人工核对），审批人显示姓名（approved_by_name），事件号不再当标题（列表主标题改为 供应商·发票，第二行 采购单号·IRS 收货单号）。
-- **下一步**：①用户用生产网址登录验收（收货列表第二行显示 GN 号、标题「供应商·发票」、徽章人话）②通过后再跑 1-2 单确认异常路径（超收/重复发票）③勿删生产 env VITE_SUPABASE_SCHEMA。
+- **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py 出 Oct2026 结果（若 scratch 被 24h 清理、文件没了，让用户重新 scp Payroll 文件夹）。
+- **当前焦点**：把 payroll_summary.py 适配到新输入格式。新 Oct2026.XLS 实为 XML 表格（24 个员工表、每人一个 sheet、Record Report 布局、D0-D6 星期代号、3 段打卡 Segment），已写纯 Python 版 payroll_v6.py（去掉 win32com，含 XML 解析 + xlrd 读旧 .xls + 旧名→新名映射 + 星期代号映射）。Policy 新增「New Name」列做旧名→新名对照（24 个新名字全对上）。**尚未运行**。
+- **下一步**：①跑 payroll_v6.py 验证解析并生成 Oct2026 结果 ②补 Sep2026.xls 算 10 月结转（当前缺该文件）③跟用户确认 3 个边界：sawalia→AINUL 的排班映射、AINUL 是否 no-award、10 月 Holiday 文件里无假期是否对。
 - [待核实] 迁移与部署只做了接口/产物级验证（函数返回 GN 号、前端 chunk 含新字段），未在真浏览器点击登录后页面。
 - [待核实] 成功证据是 DB verified + ledger verified；IRS 端只做过 readback 与单号回填，未再手工翻单据页复核。
 - [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
-- **对外简报**：收货自动化修好了。今天卡住的那张单（PO-000062）刚才全自动跑完：程序自己在 IRS 里选对采购单、录好收货单（GN26007151）、查回核对、网站也已确认，中间没有人手动干预。请你再新建一张采购单走一遍，确认整条链都能自动完成。
+- **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -31,7 +31,8 @@
 
 ## 3 未归档缓冲池
 
-- (空)
+- [PROGRESS] payroll 格式适配（本会话新业务，五金店员工薪水）：新 Oct2026.XLS 实为 XML 表格（非二进制 .xls）。文件 scp 到 /home/hermes/.hermes/cache/scratch/payroll/（注意 scratch 24h 清理，没了就让用户重传）；第二次 scp 因目标目录已存在落到嵌套 payroll/Payroll/（里面才是带 New Name 列的更新版 Policy）。已写 payroll_v6.py（纯 Python 去 win32com）。关键结论：星期代号 D0=Sun..D6=Sat；旧名→新名靠 Policy 的 New Name 列（24 新名全对上，sawalia 已离职→AINUL 接替）；打卡时间前缀 * 忽略；无班表代号（没来=absent 除非 holiday/rest）。缺 Sep2026.xls（10 月结转）。待确认：sawalia→AINUL 排班映射、AINUL 是否 no-award、10 月 Holiday 文件无假期是否对。
+- [MEM-CANDIDATE] 用户把「Admin」这台 Windows 当新机器，需新建反向 SSH+桥才能读写（本会话只走 scp 传文件）；SSH 公钥已加进 VPS authorized_keys（机器名 DESKTOP-KMNM5UJ）。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
