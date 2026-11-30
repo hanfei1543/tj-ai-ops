@@ -1,14 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-30 08:18 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
+> 最后归档: 2026-11-30 16:30 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：payroll 任务——等用户回复 Ainul 迟到真实性（下午才打卡的几天是请假/下午班还是真迟到）+ 补 Sep2026.xls 算 10 月结转。
-- **当前焦点**：Oct/Nov 结果已发用户 Telegram 核对（Payroll_Summary_Oct2026.xlsx / Nov2026.xlsx，sendDocument file_id 已回、字节数与本地一致）。解析器重写+跑通已完成（旧文件 Huat/Anuar/Fikri 异常消失）。待用户确认 Ainul 迟到口径与补 Sep2026.xls。
-- **下一步**：①等用户回 Ainul 迟到（Oct 13/14/20、Nov 3/17 中午 1 点打卡；Nov 11/25 上午 10 点多打卡）是请假/下午班还是真迟到 ②按回复定 Ainul 迟到分钟口径 ③补 Sep2026.xls 算 10 月结转。
-- [待核实] Oct/Nov 结果已发用户核对；Ainul 迟到 938/916min 系下午才打卡，是否请假/下午班未定，待用户确认。
+- **接续锚点**：payroll 任务——等用户回复 Ainul 迟到真实性 + 补 Sep2026.xls 算 10 月结转。
+- **当前焦点**：员工账号 5 人（Toh/Kat/KehLee/Sarah/Su，密码 6 位数字，staff+approver）已建好并逐个登录验证；生产网站登录已改用户名（main e60ba72 push、部署 e3fab89f success、bundle 已验证含「用户名」）。
+- **下一步**：①（接续）等用户回 Ainul 迟到口径 + 补 Sep2026.xls ②等用户确认 5 人放行权限是否收紧（现全 staff+approver，都能确认放行）。
+- [待核实] Ainul 迟到 938/916min 系下午才打卡（Oct 13/14/20、Nov 3/17、11/25），是否请假/下午班未定。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
-- **对外简报**：算薪水的脚本修好了，能读你最新给的打卡格式。10月、11月结果已经发你核对了。还差两件事：你确认 Ainul 下午才打卡那几天是请假/下午班还是真迟到，以及补 9 月文件算 10 月的结转。
+- **对外简报**：5 个员工的网站账号建好了，生产网站现在输名字+密码就能登录（名单和密码在项目记忆里）。还差 payroll 两件事：Ainul 迟到口径 + 补 9 月文件。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）

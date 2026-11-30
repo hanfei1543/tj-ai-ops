@@ -1802,3 +1802,56 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/bcb7524867196a349af0.json`
 - 原会话：`20261130_053012_e63691`；数据库消息数：161；末条消息：131624。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-30 08:18 — CLI自动交接前归档
+
+- payroll 新源文件格式适配完成（用户 11-30 发现旧文件有错，重传 Oct/Nov）。新格式=单 sheet 'Originality Report'、每员工 4 行一段（ID/Name/Dept header + 01..31 日期行 + 打卡行）、打卡时间空格/* 分隔、无 D0-D6 星期代号（用 calendar 从 Date header 推星期）。payroll_v6.py 已加 read_attendance_logs_flat + read_attendance_logs_per_sheet 自动检测 + NUL 字节清理。跑通 Oct+Nov，旧文件异常（Huat 24 天漏打上班卡、Anuar 17 天无打卡）全消失。业务规则已确认并落地：AINUL 接替 sawalia 无全勤奖、10月无假期、漏打卡（单时间戳）算半天。
+- Admin 机（DESKTOP-KMNM5UJ）＝payroll 源文件所在的新 Windows，读写需新建反向 SSH+桥；本会话只 scp 传 Payroll 文件夹，SSH 公钥已入 VPS authorized_keys（已记入项目 memory admin-machine-access.md）。
+- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 262 个改动文件折叠
+- [待核实] **下一步**：①跑 payroll_v6.py 验证解析并生成 Oct2026 结果 ②补 Sep2026.xls 算 10 月结转（当前缺该文件）③跟用户确认 3 个边界：sawalia→AINUL 的排班映射、AINUL 是否 no-award、10 月 Holiday 文件里无假期是否对。 <!-- work-event:focus-20261130_053012_e63691-0 -->
+- [待核实] **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。 <!-- work-event:focus-20261130_053012_e63691-1 -->
+- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 262 个改动文件折叠
+- [待核实] **下一步**：①把 Oct/Nov 结果发用户（或告知路径 Payroll_Summary_Oct2026.xlsx / Payroll_Summary_Nov2026.xlsx）②确认 Ainul 迟到 938/916 min 是真实晚到（day13/14/20 中午才打卡）③补 Sep2026.xls 算 10 月结转（当前结转仍空）。 <!-- work-event:focus-20261130_070236_aa9361-0 -->
+- [待核实] 新源文件单sheet格式解析器已重写并跑通 Oct/Nov，旧文件 Huat/Anuar 异常消失；结果未发用户、未确认 Ainul 迟到真实性。 <!-- work-event:focus-20261130_070236_aa9361-1 -->
+- [待核实] **对外简报**：算薪水的脚本修好了，能读你最新给的打卡格式。10月、11月都算出来了，之前那种「有人整个月只打下班卡」的怪数据（其实是旧文件错）已经没有了。还差最后一步：把结果发给你核对，再补9月文件算10月的结转。 <!-- work-event:focus-20261130_070236_aa9361-2 -->
+
+## 2026-11-30 08:18 — CLI 自动交接留证
+
+<!-- cli-handover:5686556cd1cefadeb42e -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/5686556cd1cefadeb42e.json`
+- 原会话：`20261130_070236_aa9361`；数据库消息数：240；末条消息：132865。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-11-30 16:30 — 员工账号+生产用户名登录上线
+
+- 员工账号+生产用户名登录上线：5 账号（Toh/Kat/KehLee/Sarah/Su，密码 6 位数字，staff+approver）建好并逐个登录验证；生产 main 登录框 email→username（commit e60ba72、部署 e3fab89f success、bundle 已验证含「用户名」）。凭据存项目记忆 preview-site-login.md。
