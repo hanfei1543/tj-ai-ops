@@ -25,3 +25,4 @@ node_modules/
 /tmp/
 /.stage29f_rerun_evidence.json
 /pad_bridge.py
+/scratch/
