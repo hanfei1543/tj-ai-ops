@@ -4,9 +4,9 @@
 
 ## 1 当前焦点与下一步
 - **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py 出 Oct2026 结果（若 scratch 被 24h 清理、文件没了，让用户重新 scp Payroll 文件夹）。
-- **当前焦点**：payroll_v6.py 已跑通并生成 Oct2026 结果；本会话修复两处 bug：①POLICY_FILE 指向旧版 Policy（无 New Name 列）→ 改嵌套 Payroll/ 更新版 ②「单 OUT 打卡日（漏打上班卡）被当 IN→迟到 9.5h」→ 新增 out_only 标记按半天算。已按用户口径确认：AINUL 接替 sawalia 且无全勤奖（已加 NO_AWARD_EMPLOYEES）、10月无假期、9 天漏打卡=半天。
-- **下一步**：①等用户把 Nov2026.XLS scp 到 VPS 后跑 11 月（需先改 INPUT_FILE/PREV_MONTH_FILE 指到 Nov2026.XLS + Oct2026.XLS 结转）②补 Sep2026.xls 算 10 月结转（10 月结果目前结转仍为空）。
-- [待核实] 漏打卡半天逻辑已按用户口径落地（AINUL 无全勤奖、9 天 out_only=半天），但未用真实 Nov 数据复核。
+- **当前焦点**：payroll_v6.py 已跑通 Oct + Nov 两月。修复已落地：①POLICY_FILE 指向嵌套 Payroll/ 更新版 ②单 OUT 打卡（漏打上班卡）→ 按半天算（out_only 标记）③AINUL 加 NO_AWARD_EMPLOYEES。Nov2026 结果已生成。
+- **下一步**：①把 Nov2026 结果发用户并确认异常：Huat 11 月 24 天漏打上班卡（几乎全月只打下班卡）→ 全算半天，缺席 13.5 天，是否真实 ②Anuar 缺席 12.5d / Fikri 12.5d 偏高，也是真实无打卡 ③补 Sep2026.xls 算 10 月结转（10 月结果结转仍空，但 Nov 已用 Oct 结转）。
+- [待核实] 漏打卡半天逻辑已落地；Nov 结果里 Huat 24 天漏打上班卡（几乎全月只打下班卡）被判 13.5 天缺席，需向用户确认真实性（是否打卡机漏刷/换机）。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
 - **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。
 
