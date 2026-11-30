@@ -3,12 +3,12 @@
 > 最后归档: 2026-11-29 23:56 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py 出 Oct2026 结果（若 scratch 被 24h 清理、文件没了，让用户重新 scp Payroll 文件夹）。
-- **当前焦点**：payroll_v6.py 已跑通 Oct + Nov 两月。修复已落地：①POLICY_FILE 指向嵌套 Payroll/ 更新版 ②单 OUT 打卡（漏打上班卡）→ 按半天算（out_only 标记）③AINUL 加 NO_AWARD_EMPLOYEES。Nov2026 结果已生成。
-- **下一步**：①把 Nov2026 结果发用户并确认异常：Huat 11 月 24 天漏打上班卡（几乎全月只打下班卡）→ 全算半天，缺席 13.5 天，是否真实 ②Anuar 缺席 12.5d / Fikri 12.5d 偏高，也是真实无打卡 ③补 Sep2026.xls 算 10 月结转（10 月结果结转仍空，但 Nov 已用 Oct 结转）。
-- [待核实] 漏打卡半天逻辑已落地；Nov 结果里 Huat 24 天漏打上班卡（几乎全月只打下班卡）被判 13.5 天缺席，需向用户确认真实性（是否打卡机漏刷/换机）。
+- **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py（当前配置指向 Nov2026.XLS + Oct2026.XLS 结转；scratch 24h 清理后文件没了让用户重新 scp）。
+- **当前焦点**：用户发现旧源文件有错，重新 scp 了 Oct2026/Nov2026 新文件（格式从「每员工一 sheet Record Report」变成「单 sheet Originality Report，每员工一段、打卡时间空格/* 分隔、无 D0-D6 星期代号」）。已重写解析器 read_attendance_logs_flat + read_attendance_logs_per_sheet（按 sheet 名自动检测）+ NUL 字节清理。新格式跑通 Oct+Nov，旧文件异常全消失：Huat 13.5d→0.5d、Anuar 12.5d→0.5d、Fikri 12.5d→1.5d 缺席。
+- **下一步**：①把 Oct/Nov 结果发用户（或告知路径 Payroll_Summary_Oct2026.xlsx / Payroll_Summary_Nov2026.xlsx）②确认 Ainul 迟到 938/916 min 是真实晚到（day13/14/20 中午才打卡）③补 Sep2026.xls 算 10 月结转（当前结转仍空）。
+- [待核实] 新源文件单sheet格式解析器已重写并跑通 Oct/Nov，旧文件 Huat/Anuar 异常消失；结果未发用户、未确认 Ainul 迟到真实性。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
-- **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。
+- **对外简报**：算薪水的脚本修好了，能读你最新给的打卡格式。10月、11月都算出来了，之前那种「有人整个月只打下班卡」的怪数据（其实是旧文件错）已经没有了。还差最后一步：把结果发给你核对，再补9月文件算10月的结转。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -29,7 +29,7 @@
 
 ## 3 未归档缓冲池
 
-- [PROGRESS] payroll 格式适配（本会话新业务，五金店员工薪水）：新 Oct2026.XLS 实为 XML 表格（非二进制 .xls）。文件 scp 到 /home/hermes/.hermes/cache/scratch/payroll/（注意 scratch 24h 清理，没了就让用户重传）；第二次 scp 因目标目录已存在落到嵌套 payroll/Payroll/（里面才是带 New Name 列的更新版 Policy）。已写 payroll_v6.py（纯 Python 去 win32com）。关键结论：星期代号 D0=Sun..D6=Sat；旧名→新名靠 Policy 的 New Name 列（24 新名全对上，sawalia 已离职→AINUL 接替）；打卡时间前缀 * 忽略；无班表代号（没来=absent 除非 holiday/rest）。缺 Sep2026.xls（10 月结转）。待确认：sawalia→AINUL 排班映射、AINUL 是否 no-award、10 月 Holiday 文件无假期是否对。
+- [PROGRESS] payroll 新源文件格式适配完成（用户 11-30 发现旧文件有错，重传 Oct/Nov）。新格式=单 sheet 'Originality Report'、每员工 4 行一段（ID/Name/Dept header + 01..31 日期行 + 打卡行）、打卡时间空格/* 分隔、无 D0-D6 星期代号（用 calendar 从 Date header 推星期）。payroll_v6.py 已加 read_attendance_logs_flat + read_attendance_logs_per_sheet 自动检测 + NUL 字节清理。跑通 Oct+Nov，旧文件异常（Huat 24 天漏打上班卡、Anuar 17 天无打卡）全消失。业务规则已确认并落地：AINUL 接替 sawalia 无全勤奖、10月无假期、漏打卡（单时间戳）算半天。
 - [PROGRESS] Admin 机（DESKTOP-KMNM5UJ）＝payroll 源文件所在的新 Windows，读写需新建反向 SSH+桥；本会话只 scp 传 Payroll 文件夹，SSH 公钥已入 VPS authorized_keys（已记入项目 memory admin-machine-access.md）。
 - [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
 - [机器铁证] git 未提交: ?? scratch/ad.py
