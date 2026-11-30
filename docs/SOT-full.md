@@ -1795,3 +1795,10 @@
 - [待核实] 页面实际渲染（登录后点开收货列表看 GN 号）未做，待用户目视验收。
 - [机器铁证] 2026-11-30 23:49 生产环境 env 加 VITE_SUPABASE_SCHEMA=tj_preview（PATCH 成功，preview 不受影响）；main 由 5dab554 快进到 3bac5b4（309 提交，无冲突）；生产部署 821fe76f build→deploy success，产物 index-DSaS0FAG.js 内联 tj_preview，三个收货页 chunk 与预览一致。
 - [待核实] 生产默认读 public 会缺 tj_gr_* 表（public 只有 6 张 tj_ 表、7 张采购单；业务数据全在 tj_preview：32 事件/16 任务/33 采购单），故生产必须保留该 env 变量，勿删。
+
+## 2026-11-30 07:02 — CLI 自动交接留证
+
+<!-- cli-handover:bcb7524867196a349af0 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/bcb7524867196a349af0.json`
+- 原会话：`20261130_053012_e63691`；数据库消息数：161；末条消息：131624。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

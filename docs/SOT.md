@@ -6,9 +6,7 @@
 - **接续锚点**：payroll 任务——先跑 /home/hermes/.hermes/cache/scratch/payroll/payroll_v6.py 出 Oct2026 结果（若 scratch 被 24h 清理、文件没了，让用户重新 scp Payroll 文件夹）。
 - **当前焦点**：把 payroll_summary.py 适配到新输入格式。新 Oct2026.XLS 实为 XML 表格（24 个员工表、每人一个 sheet、Record Report 布局、D0-D6 星期代号、3 段打卡 Segment），已写纯 Python 版 payroll_v6.py（去掉 win32com，含 XML 解析 + xlrd 读旧 .xls + 旧名→新名映射 + 星期代号映射）。Policy 新增「New Name」列做旧名→新名对照（24 个新名字全对上）。**尚未运行**。
 - **下一步**：①跑 payroll_v6.py 验证解析并生成 Oct2026 结果 ②补 Sep2026.xls 算 10 月结转（当前缺该文件）③跟用户确认 3 个边界：sawalia→AINUL 的排班映射、AINUL 是否 no-award、10 月 Holiday 文件里无假期是否对。
-- [待核实] 迁移与部署只做了接口/产物级验证（函数返回 GN 号、前端 chunk 含新字段），未在真浏览器点击登录后页面。
-- [待核实] 成功证据是 DB verified + ledger verified；IRS 端只做过 readback 与单号回填，未再手工翻单据页复核。
-- [待核实] 发票号大小写修好后，下一次 GR 是否还会出现别的 evidence 比对差异（如 DO/日期格式）未验证。
+- [待核实] payroll_v6.py 已写好未跑，Oct2026 薪水结果未生成，缺 Sep2026.xls 算结转。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。
 - **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。
 
@@ -32,7 +30,25 @@
 ## 3 未归档缓冲池
 
 - [PROGRESS] payroll 格式适配（本会话新业务，五金店员工薪水）：新 Oct2026.XLS 实为 XML 表格（非二进制 .xls）。文件 scp 到 /home/hermes/.hermes/cache/scratch/payroll/（注意 scratch 24h 清理，没了就让用户重传）；第二次 scp 因目标目录已存在落到嵌套 payroll/Payroll/（里面才是带 New Name 列的更新版 Policy）。已写 payroll_v6.py（纯 Python 去 win32com）。关键结论：星期代号 D0=Sun..D6=Sat；旧名→新名靠 Policy 的 New Name 列（24 新名全对上，sawalia 已离职→AINUL 接替）；打卡时间前缀 * 忽略；无班表代号（没来=absent 除非 holiday/rest）。缺 Sep2026.xls（10 月结转）。待确认：sawalia→AINUL 排班映射、AINUL 是否 no-award、10 月 Holiday 文件无假期是否对。
-- [MEM-CANDIDATE] 用户把「Admin」这台 Windows 当新机器，需新建反向 SSH+桥才能读写（本会话只走 scp 传文件）；SSH 公钥已加进 VPS authorized_keys（机器名 DESKTOP-KMNM5UJ）。
+- [PROGRESS] Admin 机（DESKTOP-KMNM5UJ）＝payroll 源文件所在的新 Windows，读写需新建反向 SSH+桥；本会话只 scp 传 Payroll 文件夹，SSH 公钥已入 VPS authorized_keys（已记入项目 memory admin-machine-access.md）。
+- [机器铁证] git 未提交: ?? scratch/_deployed_worker_new_sha.txt
+- [机器铁证] git 未提交: ?? scratch/ad.py
+- [机器铁证] git 未提交: ?? scratch/append_ledger.ps1
+- [机器铁证] git 未提交: ?? scratch/appmask_V3.bin
+- [机器铁证] git 未提交: ?? scratch/block_cleanup.txt
+- [机器铁证] git 未提交: ?? scratch/br.py
+- [机器铁证] git 未提交: ?? scratch/bridge.js
+- [机器铁证] git 未提交: ?? scratch/bridge_live.js
+- [机器铁证] git 未提交: ?? scratch/build_reset.py
+- [机器铁证] git 未提交: ?? scratch/cand_target.txt
+- [机器铁证] git 未提交: ?? scratch/cdp2.py
+- [机器铁证] git 未提交: ?? scratch/cdp_cleanup_tabs.py
+- [机器铁证] git 未提交: ?? scratch/cdp_grab_png.py
+- [机器铁证] git 未提交: ?? scratch/cdp_lib.py
+- [机器铁证] git 未提交: ?? scratch/cdp_list.py
+- [机器铁证] 另有 262 个改动文件折叠
+- [待核实] **下一步**：①跑 payroll_v6.py 验证解析并生成 Oct2026 结果 ②补 Sep2026.xls 算 10 月结转（当前缺该文件）③跟用户确认 3 个边界：sawalia→AINUL 的排班映射、AINUL 是否 no-award、10 月 Holiday 文件里无假期是否对。 <!-- work-event:focus-20261130_053012_e63691-0 -->
+- [待核实] **对外简报**：算薪水的脚本改好了，能读你新给的格式（十月文件其实是 XML 表格，不是旧 Excel 格式）。还差最后一步：跑一遍出十月的薪水数。另外还缺九月的文件来算上个月结转，等补齐就能给完整结果。 <!-- work-event:focus-20261130_053012_e63691-1 -->
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -43,12 +59,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:48d9f23b8c64cf4101a1 -->
+<!-- cli-handover:bcb7524867196a349af0 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-29T23:38:31+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/48d9f23b8c64cf4101a1.json`
-- 原会话：`20261129_223934_a9827c`；安全回合结束，历史已持久化。
+- 时间：2026-11-30T07:02:36+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/bcb7524867196a349af0.json`
+- 原会话：`20261130_053012_e63691`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
