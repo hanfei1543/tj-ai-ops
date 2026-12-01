@@ -7,6 +7,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-C:\Windows\System32\OpenSSH\ssh.exe -i "%USERPROFILE%\.ssh\hermes-xeon" -o IdentitiesOnly=yes -t hermes@167.104.103.163 "cd ~/projects/TJ-AI-Ops && ~/.local/bin/hermes"
+C:\Windows\System32\OpenSSH\ssh.exe -i "%USERPROFILE%\.ssh\hermes-xeon" -o IdentitiesOnly=yes -t hermes@160.187.210.17 "cd ~/projects/TJ-AI-Ops && ~/.local/bin/hermes"
 pause
 endlocal

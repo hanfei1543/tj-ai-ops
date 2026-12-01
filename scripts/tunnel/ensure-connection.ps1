@@ -36,11 +36,11 @@ if (-not $ready) {
 $tunnels = @(Get-CimInstance Win32_Process -Filter "Name='ssh.exe'" | Where-Object {
     $_.CommandLine -like '*irs_tunnel*' -and
     $_.CommandLine -like '*127.0.0.1:9000:127.0.0.1:9000*' -and
-    $_.CommandLine -like '*hermes@167.104.103.163*'
+    $_.CommandLine -like '*hermes@160.187.210.17*'
 })
 if ($tunnels.Count -eq 0) {
     $quotedKey = '"' + $key + '"'
-    $arguments = '-N -i ' + $quotedKey + ' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -R 127.0.0.1:9000:127.0.0.1:9000 hermes@167.104.103.163'
+    $arguments = '-N -i ' + $quotedKey + ' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -R 127.0.0.1:9000:127.0.0.1:9000 hermes@160.187.210.17'
     $tunnel = Start-Process -FilePath $ssh -ArgumentList $arguments -WindowStyle Hidden -PassThru
     Start-Sleep -Seconds 2
     if ($tunnel.HasExited) {
