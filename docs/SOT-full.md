@@ -1855,3 +1855,8 @@
 ## 2026-11-30 16:30 — 员工账号+生产用户名登录上线
 
 - 员工账号+生产用户名登录上线：5 账号（Toh/Kat/KehLee/Sarah/Su，密码 6 位数字，staff+approver）建好并逐个登录验证；生产 main 登录框 email→username（commit e60ba72、部署 e3fab89f success、bundle 已验证含「用户名」）。凭据存项目记忆 preview-site-login.md。
+
+## 2026-12-02 11:58 — 生产登录 legacy-key 修复 + Admin 机公钥登记
+
+- 2026-12-02 Admin 机 DESKTOP-KMNM5UJ 公钥已登记到 Advin VPS authorized_keys（待用户实测 ssh 登录）。
+- 2026-12-02 生产登录 legacy-key 修复——Supabase 12-01 18:20 禁用旧密钥致全站登录失败；VITE_SUPABASE_ANON_KEY 换 publishable key（生产+预览），生产重部署 0c7f9928（commit e60ba721），bundle 已验含 sb_publishable_ 且无 eyJ；Su/530995 新密钥实测登录 200。

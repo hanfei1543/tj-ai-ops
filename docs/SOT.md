@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-11-30 16:30 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
+> 最后归档: 2026-12-02 11:58 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：payroll 任务——等用户回复 Ainul 迟到真实性 + 补 Sep2026.xls 算 10 月结转。
@@ -28,9 +28,7 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
-- [PROGRESS] 2026-12-02 Admin 机 DESKTOP-KMNM5UJ 公钥已登记到 Advin VPS authorized_keys（待用户实测 ssh 登录）。
-- [PROGRESS] 2026-12-02 生产登录 legacy-key 修复——Supabase 12-01 18:20 禁用旧密钥致全站登录失败；VITE_SUPABASE_ANON_KEY 换 publishable key（生产+预览），生产重部署 0c7f9928（commit e60ba721），bundle 已验含 sb_publishable_ 且无 eyJ；Su/530995 新密钥实测登录 200。
-
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
