@@ -5,7 +5,7 @@
 ## 1 当前焦点与下一步
 - **接续锚点**：payroll 任务——等用户回复 Ainul 迟到真实性 + 补 Sep2026.xls 算 10 月结转。
 - **当前焦点**：员工账号 5 人（Toh/Kat/KehLee/Sarah/Su，密码 6 位数字，staff+approver）已建好并逐个登录验证；生产网站登录已改用户名（main e60ba72 push、部署 e3fab89f success、bundle 已验证含「用户名」）。
-- **下一步**：①（接续）等用户回 Ainul 迟到口径 + 补 Sep2026.xls ②等用户确认 5 人放行权限是否收紧（现全 staff+approver，都能确认放行）。 ③（迁机前排队，从大脑 SOT 移入）用户登录生产收货页看列表 + 测异常路径（超收、重复发票是否被拦），交接单 /home/hermes/.hermes/handoffs/autonomy-v1.md ④Admin 机（DESKTOP-KMNM5UJ，payroll 文件所在）公钥未登记到 Advin 新机，用到时跑 fix-vps-key.bat 同法登记。
+- **下一步**：①（接续）等用户回 Ainul 迟到口径 + 补 Sep2026.xls ②等用户确认 5 人放行权限是否收紧（现全 staff+approver，都能确认放行）。 ③（迁机前排队，从大脑 SOT 移入）用户登录生产收货页看列表 + 测异常路径（超收、重复发票是否被拦），交接单 /home/hermes/.hermes/handoffs/autonomy-v1.md
 - [待核实] Ainul 迟到 938/916min 系下午才打卡（Oct 13/14/20、Nov 3/17、11/25），是否请假/下午班未定。
 - **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。；勿删生产 env `VITE_SUPABASE_SCHEMA=tj_preview`（删了收货页去 public 找表→空白）；勿把 tj_preview 当可清空的临时库（全部业务数据在此）；勿碰 V2 Designer。
 - **对外简报**：5 个员工的网站账号建好了，生产网站现在输名字+密码就能登录（名单和密码在项目记忆里）。还差 payroll 两件事：Ainul 迟到口径 + 补 9 月文件。
@@ -28,8 +28,8 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
+- [PROGRESS] 2026-12-02 Admin 机 DESKTOP-KMNM5UJ 公钥已登记到 Advin VPS authorized_keys（待用户实测 ssh 登录）。
 
-- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
