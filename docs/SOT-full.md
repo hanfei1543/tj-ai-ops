@@ -1860,3 +1860,37 @@
 
 - 2026-12-02 Admin 机 DESKTOP-KMNM5UJ 公钥已登记到 Advin VPS authorized_keys（待用户实测 ssh 登录）。
 - 2026-12-02 生产登录 legacy-key 修复——Supabase 12-01 18:20 禁用旧密钥致全站登录失败；VITE_SUPABASE_ANON_KEY 换 publishable key（生产+预览），生产重部署 0c7f9928（commit e60ba721），bundle 已验含 sb_publishable_ 且无 eyJ；Su/530995 新密钥实测登录 200。
+
+## 2026-12-03 05:56 — CLI自动交接前归档
+
+- worker BOTP 账户检测已实现未部署：worker-core claim 前加 requireBotpAccount（默认 true）+ isBotpLoggedIn 检测（非 BOTP→waiting_account 不 claim），pad-adapter 加 isBotpLoggedIn（经 bridge irs_user 读主窗标题），bridge-v3.12.js 加 irs_user 命令（PowerShell Get-Process MainWindowTitle），worker.mjs/config.example.env 加 TJ_GR_REQUIRE_BOTP_ACCOUNT。gr-worker 测试 59 全绿（新增 4 条检测测试）；npm test 435 pass/6 fail（6 fail 皆预先存在：worker-entry 脱敏 apikey:*** + gr-ui 文案）。
+- 读账户手段实测失败：bridge list-windows 读到 IRS 主窗（w-16911140, irsPOS.exe）标题=「THIONG JOO HARDWARE & MACHINERY S/B」（公司名），不含账户/BOTP；irs-pos-ui.md 记的「TitleBar: frmMain」实为 automation_id。故「读标题栏判含 BOTP」不成立，isBotpLoggedIn 会恒 false→worker 永不 claim（fail-closed）。须换手段。
+- 桥已恢复：用户双击 C:\irs\start.bat 后 9000 端口通，bridge version 返回 agent-desktop 1.2.0 windows。start.bat 前台 ssh 隧道留 cmd 黑窗（w-5048734）。
+- PO-000064/065 收货卡因定位：收货事件 GR-20261203-d0edf1e7（4000/S12 盛顺兴）waiting_mapping；outbox 显示 PO-000064(7869bc03)/065(722f6f87) 的 po_push 状态=pending（2026-12-03T04:44:30 建，未 dispatched），po_mappings 无此两单。即采购单还没推到 IRS 录单→无 IRS 单号→映射缺失→收货无法放行跑 worker。
+- [机器铁证] git commit: b81ae80 feat(gr-auth): worker claim 前加 BOTP 账户检测（bridge irs_user 读标题待换手段）
+- [机器铁证] git 未提交:  D scratch/fixed/po_entry_new_body5.txt (+0/-624)
+- [机器铁证] git 未提交:  D scratch/fixed/po_entry_new_body7.txt (+0/-626)
+- [机器铁证] git 未提交:  D scratch/pad_paste_v3.py (+0/-192)
+- [机器铁证] git 未提交:  D scratch/po-ack.ps1 (+0/-39)
+- [机器铁证] git 未提交:  D scratch/po-finish.ps1 (+0/-45)
+- [机器铁证] git 未提交:  D scratch/po_entry_new_body4.txt (+0/-624)
+- [机器铁证] git 未提交:  D scratch/test-loop-lock.ps1 (+0/-30)
+- [机器铁证] git 未提交:  D scratch/unhalt-po.ps1 (+0/-24)
+- [机器铁证] git 未提交:  D scratch/unhalt-po2.ps1 (+0/-24)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_GRN_COMMIT.txt (+0/-191)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_GRN_ENTRY.txt (+0/-581)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_PO_COMMIT.txt (+0/-129)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_PO_ENTRY.txt (+0/-492)
+- [机器铁证] git 未提交:  D scratch/v2_readback/IRS_Add_Item.txt (+0/-9)
+- [机器铁证] git 未提交:  D scratch/v2_readback/IRS_Select_UOM.txt (+0/-8)
+- [机器铁证] 另有 9 个改动文件折叠
+- [待核实] **下一步**：① 换读 IRS 当前登录账户手段（候选：Log Off 确认框 Ctrl+O 触发读、状态栏字段、SQL 用户表；标题栏已排除）② start.bat 自启动+隐藏（用户 12-03 要求，未做）③ PO-000064/065 收货卡因=po_push pending（采购单未推 IRS）→ 推 IRS 录单→回填映射→放行→worker 跑 ④（排队）payroll：Ainul 迟到口径 + Sep2026.xls。 <!-- work-event:focus-20261203_044926_7d593c-0 -->
+- [待核实] IRS 当前登录账户的可靠读取手段；PO-000064/065 为何 po_push 停在 pending（2026-12-03T04:44 建，未 dispatched）。 <!-- work-event:focus-20261203_044926_7d593c-1 -->
+- [待核实] **对外简报**：worker 已补「只认 BOTP 才跑」检查（代码测试全绿），但发现 IRS 窗口标题是公司名、读不到账户，要换个读法；桥已恢复。另外 PO-000064/065 收货卡在采购单还没推到 IRS。 <!-- work-event:focus-20261203_044926_7d593c-2 -->
+
+## 2026-12-03 05:56 — CLI 自动交接留证
+
+<!-- cli-handover:00a7677697b790cf6cd4 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/00a7677697b790cf6cd4.json`
+- 原会话：`20261203_044926_7d593c`；数据库消息数：251；末条消息：166434。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。

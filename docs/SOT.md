@@ -1,14 +1,14 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-12-02 11:58 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
+> 最后归档: 2026-12-03 05:56 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：worker BOTP 检测——读账户手段失败需换（主窗标题=公司名，不含账户）；桥已恢复（9000 通）。
-- **当前焦点**：worker claim 前 BOTP 账户检测代码已实现未部署（worker-core requireBotpAccount + pad.isBotpLoggedIn + bridge-v3.12 irs_user，gr-worker 测试 59 全绿）；但读账户手段实测失败——IRS 主窗标题=「THIONG JOO HARDWARE & MACHINERY S/B」（公司名，非 frmMain，不含账户）。
-- **下一步**：① 换读 IRS 当前登录账户手段（候选：Log Off 确认框 Ctrl+O 触发读、状态栏字段、SQL 用户表；标题栏已排除）② start.bat 自启动+隐藏（用户 12-03 要求，未做）③ PO-000064/065 收货卡因=po_push pending（采购单未推 IRS）→ 推 IRS 录单→回填映射→放行→worker 跑 ④（排队）payroll：Ainul 迟到口径 + Sep2026.xls。
-- [待核实] IRS 当前登录账户的可靠读取手段；PO-000064/065 为何 po_push 停在 pending（2026-12-03T04:44 建，未 dispatched）。
-- **已排除/勿重试**：勿用主窗口标题栏判账户（实测=公司名 THIONG JOO，不含 BOTP）；勿重跑 PO-000061（已入库 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在）；勿重投 PO-000060；勿手动 start worker 后 watchdog 也 start；勿把 needs_review 任务当失败重投（先查 IRS 真实单据）；勿删生产 env `VITE_SUPABASE_SCHEMA=tj_preview`；勿把 tj_preview 当可清空临时库；勿碰 V2 Designer；勿把 VITE_SUPABASE_ANON_KEY 改回 legacy eyJ 密钥。
-- **对外简报**：worker 已补「只认 BOTP 才跑」检查（代码测试全绿），但发现 IRS 窗口标题是公司名、读不到账户，要换个读法；桥已恢复。另外 PO-000064/065 收货卡在采购单还没推到 IRS。
+- **接续锚点**：等两路只读调查回报（PO-000064/065/066 卡因；IRS 桥+隧道开机自启/隐藏方案），按结论推进。
+- **当前焦点**：worker「只认 BOTP 才跑」已部署（manifest v14，pid 10788）：截 IRS 主窗图匹配左下角状态栏 BOTP 字形，GR 与 PO 两条线都门控；从 VPS 实测读到 BOTP=true，桥断=false。commit bdc6112（未 push）。
+- **下一步**：① PO-000064/065/066 推进（064/065 po_push pending 未派，066 合并单状态待查）② 桥+隧道开机自启+隐藏+断线重连 ③ 第一张真实单跑时核对账本无 waiting_account 误判 ④（排队）payroll：Ainul 迟到口径 + Sep2026.xls。
+- [待核实] 用户确认 IRS 左下角状态栏显示当前 user（现为 BOTP）；像素字形法在真实任务 claim 时尚未跑过。
+- **已排除/勿重试**：勿用主窗口标题栏/UIA 读账户（标题=公司名，状态栏 UIA 只给「User」）；部署 worker.mjs 勿用仓库脱敏版；勿重跑 PO-000061；勿对 PO-000061 重发 GRN（GN26007150 已存在）；勿重投 PO-000060；勿手动 start worker 后 watchdog 也 start；勿把 needs_review 当失败重投；勿删生产 env `VITE_SUPABASE_SCHEMA=tj_preview`；勿清空 tj_preview；勿碰 V2 Designer；勿改回 legacy eyJ 密钥。
+- **对外简报**：机器人现在会先看 IRS 左下角是不是 BOTP 账户，是才干活，店员用自己账户时不会去动界面，已上线。接着处理 64/65/66 三张采购单和 IRS 电脑开机自动连线。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -28,10 +28,7 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
-- [PROGRESS] worker BOTP 账户检测已实现未部署：worker-core claim 前加 requireBotpAccount（默认 true）+ isBotpLoggedIn 检测（非 BOTP→waiting_account 不 claim），pad-adapter 加 isBotpLoggedIn（经 bridge irs_user 读主窗标题），bridge-v3.12.js 加 irs_user 命令（PowerShell Get-Process MainWindowTitle），worker.mjs/config.example.env 加 TJ_GR_REQUIRE_BOTP_ACCOUNT。gr-worker 测试 59 全绿（新增 4 条检测测试）；npm test 435 pass/6 fail（6 fail 皆预先存在：worker-entry 脱敏 apikey:*** + gr-ui 文案）。
-- [PROGRESS] 读账户手段实测失败：bridge list-windows 读到 IRS 主窗（w-16911140, irsPOS.exe）标题=「THIONG JOO HARDWARE & MACHINERY S/B」（公司名），不含账户/BOTP；irs-pos-ui.md 记的「TitleBar: frmMain」实为 automation_id。故「读标题栏判含 BOTP」不成立，isBotpLoggedIn 会恒 false→worker 永不 claim（fail-closed）。须换手段。
-- [PROGRESS] 桥已恢复：用户双击 C:\irs\start.bat 后 9000 端口通，bridge version 返回 agent-desktop 1.2.0 windows。start.bat 前台 ssh 隧道留 cmd 黑窗（w-5048734）。
-- [PROGRESS] PO-000064/065 收货卡因定位：收货事件 GR-20261203-d0edf1e7（4000/S12 盛顺兴）waiting_mapping；outbox 显示 PO-000064(7869bc03)/065(722f6f87) 的 po_push 状态=pending（2026-12-03T04:44:30 建，未 dispatched），po_mappings 无此两单。即采购单还没推到 IRS 录单→无 IRS 单号→映射缺失→收货无法放行跑 worker。
+- [PROGRESS] 12-03 BOTP 账户门控改用状态栏字形匹配并部署 v14（bdc6112），GR+PO 双线门控；bridge-v3.12（标题法）未部署已撤。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -42,12 +39,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:5686556cd1cefadeb42e -->
+<!-- cli-handover:00a7677697b790cf6cd4 -->
 ## CLI 自动交接状态
 
-- 时间：2026-11-30T08:18:20+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/5686556cd1cefadeb42e.json`
-- 原会话：`20261130_070236_aa9361`；安全回合结束，历史已持久化。
+- 时间：2026-12-03T05:56:26+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/00a7677697b790cf6cd4.json`
+- 原会话：`20261203_044926_7d593c`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->
