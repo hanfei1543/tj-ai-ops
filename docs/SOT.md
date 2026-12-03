@@ -3,12 +3,12 @@
 > 最后归档: 2026-12-03 06:43 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：审合并单方案 cache/scratch/combined-plan/（子代理 deleg_4efadf82 已交付：方案 B release 归并到根 PO），审完再实施并推 066。
-- **当前焦点**：IRS 看护 v17 真机验证通过——14:42 关 IRS 后看护自动重开（新 pid 20348）、点击打字登录 BOTP、全屏，日志 action=launched_already_full。下一项：合并单 066 一张 PO+一张 GRN 改造。
-- **下一步**：① 审合并单方案（01 SQL/02 派单器+网页/03 收尾/04 预检）② 实施→推 066 ③ 064/065 不再单独录（NeedsReview 保留）④（排队）payroll。
-- [待核实] 合并单方案 PL/pgSQL 未在真实 PG 执行；多行 GRN 逐行改数量无真机证据。
+- **接续锚点**：等用户在网站对收货单 GR-20261203-d0edf1e7 点「提交处理」→ 查 outbox 是否只产 066 一条 po_push → 派单器投 PO-000066.xlsx → 盯 PO worker 录入/回写映射 → 自动出 1 个 3 行 GR 任务。
+- **当前焦点**：合并单只录一张已上线 tj_preview：DB 按「根 PO」release（迁移 20261203_combined_single_irs + 冻结守卫放行 IRS 回写字段 20261203_frozen_guard_irs_writeback）；064/065 旧 po_push 已 superseded；派单器放行已批准合并单（摘要复算）、来源单 superseded、有投递意图不重投，新增 --dry-run/--header-id。事务试跑+16 旧任务回归 0 差异；066 演练生成 3 行文件。
+- **下一步**：① 用户点提交处理 ② 核 066 po_push→投递→PO worker→映射→GR 任务→GRN ③ 网页文案「已冻结·不可推送」待改（需部署授权）④（排队）payroll。
+- [待核实] 冻结单 po_ack 回写仅单测守卫未走真 po_ack；多行 GRN 逐行数量无真机证据（066 全收）。
 - **已排除/勿重试**：登录框账号/密码框 set-value/type 无效，须物理点击+ctrl+a+逐字 press；勿单独重录 064/065；勿用标题栏/UIA 读账户；部署 worker.mjs 必须以在位版为底打补丁；worker .env 已是 sb_publishable；派单器 crontab 已恢复；勿重跑 PO-000061；勿重投 PO-000060；勿删 VITE_SUPABASE_SCHEMA=tj_preview；勿清空 tj_preview；勿碰 V2 Designer。
-- **对外简报**：IRS 没开时机器人会自己打开、登录 BOTP 并全屏，已实测成功；合并单改成 IRS 只做一张，方案已出待审。
+- **对外简报**：合并单改成在 IRS 只录一张，后台和送单程序已改好、试跑通过；等店里在网站对这张收货单点一次「提交处理」，机器人就录 066。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -29,6 +29,8 @@
 
 ## 3 未归档缓冲池
 - [PROGRESS] IRS 看护自动重开+登录 BOTP+全屏真机通过 [待核实]
+- [PROGRESS] 合并单只录一张：DB 迁移+064/065 superseded+冻结守卫放行回写+派单器改造，已上线 preview [待核实]
+- [MEM-CANDIDATE] 冻结合并单 header 会挡 po_ack 回写（整行 guard），改 guard 白名单 IRS 回写字段
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00

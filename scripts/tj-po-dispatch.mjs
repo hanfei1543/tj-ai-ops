@@ -14,9 +14,13 @@
 //   * tj_preview 故意不授予 service_role USAGE，只能用 Management API（PAT，postgres 身份）读 outbox / 回写状态。
 //   * 生成的文件与 scripts/lib/po-push-core.mjs 完全同一 7 列 PO_Lines 格式（buildPoLineRows + buildWorkbook），
 //     worker 的 po-queue-reader.mjs 逐字节校验（文件名 PO-######.xlsx、7 列、Item Code 文本单元格）。
-//   * 合并单（8 列含 Website PO Date）永久冻结，本派单器遇到 po_type=combined 直接拒绝（不产文件）。
+//   * 合并单（2026-12-03 店方口径）：IRS 只录合并单这一张。合并单必须已批准冻结且 v2 摘要复算通过，
+//     仍出 7 列（Website PO Date 不进 PAD）；已并入「已批准合并单」的来源单 outbox 标 superseded，不投递。
+//   * 同一 PO 已有投递意图（文件到过 Windows）→ 不再投第二份，留给人工核对。
+//   * --dry-run：只读校验 + 生成文件算 sha，不投递、不写库。
 import { loadEnvFile } from './lib/env.mjs'
 import { buildPoLineRows, EXPORT_MODE_STANDARD } from '../web/src/lib/core/po-lines.js'
+import { assertVerifiedApprovedSnapshot } from '../web/src/lib/core/approved-snapshot.js'
 import { buildWorkbook } from '../web/src/lib/core/xlsx.js'
 import crypto from 'node:crypto'
 
@@ -28,6 +32,8 @@ function parseArgs(argv) {
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--once') args.once = true
+    else if (a === '--dry-run') args.dryRun = true
+    else if (a === '--header-id') args.headerId = argv[++i]
     else if (a === '--target-dir') args.targetDir = argv[++i]
     else if (a === '--bridge-url') args.bridgeUrl = argv[++i]
     else if (a === '--help' || a === '-h') args.help = true
@@ -39,7 +45,7 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv)
   if (args.help) {
-    console.log('usage: node scripts/tj-po-dispatch.mjs --once [--target-dir <win dir>] [--bridge-url <url>]')
+    console.log('usage: node scripts/tj-po-dispatch.mjs --once [--dry-run] [--target-dir <win dir>] [--bridge-url <url>]')
     return
   }
   const env = loadEnvFile()
@@ -84,6 +90,26 @@ async function main() {
     return Array.isArray(rows) ? rows : []
   }
 
+  const esc = (s) => String(s).replace(/'/g, "''")
+
+  // 来源单是否已并入「已批准冻结」的合并单（服务端事实，与 DB tj_gr_po_root 同口径）
+  async function readCombinedOwner(poId) {
+    const rows = await mgmtQuery(
+      `select po_id from tj_preview.tj_po_headers
+        where po_type = 'combined' and status = 'confirmed' and coalesce(frozen, false)
+          and approved_at is not null and source_sha256 is not null
+          and '${esc(poId)}' = any (coalesce(source_po_ids, '{}'::text[]))`,
+    )
+    return Array.isArray(rows) ? rows.map((r) => r.po_id) : []
+  }
+
+  async function countPushIntents(poHeaderId) {
+    const rows = await mgmtQuery(
+      `select count(*)::int as n from tj_preview.tj_po_push_intents where po_header_id = '${esc(poHeaderId)}'`,
+    )
+    return Array.isArray(rows) && rows.length > 0 ? Number(rows[0].n) : 0
+  }
+
   async function buildXlsx(header, lines) {
     const { columns, rows } = buildPoLineRows(header, lines, { mode: EXPORT_MODE_STANDARD })
     const blob = await buildWorkbook([{ name: 'PO_Lines', columns, rows }])
@@ -115,7 +141,6 @@ async function main() {
   // 投递后写 push_intent（delivered）+ delivery_evidence（server_prepared / windows_received）。
   // worker 保存前的 preflight 要求本单存在 delivered 且 xlsx_sha256 精确一致；缺了就永远 waiting_push_intent。
   async function recordPushIntent(header, filename, buf, sha) {
-    const esc = (s) => String(s).replace(/'/g, "''")
     const now = new Date().toISOString()
     const poHeaderId = header.id
     const poId = header.po_id
@@ -146,7 +171,10 @@ async function main() {
   }
 
   const summary = { scanned: 0, pushed: [], rejected: [], failed: [] }
-  const pending = await listPending()
+  if (args.headerId && !args.dryRun) throw new Error('--header-id 只能与 --dry-run 一起用')
+  const pending = args.headerId
+    ? [{ id: null, po_header_id: args.headerId }]
+    : await listPending()
   summary.scanned = pending.length
 
   for (const row of pending) {
@@ -154,19 +182,42 @@ async function main() {
     try {
       const header = await readHeader(poHeaderId)
       if (!header) throw new Error(`找不到 PO header（id=${poHeaderId}）`)
-      if (header.po_type === 'combined') {
-        summary.rejected.push({ po_id: header.po_id, code: 'COMBINED_FROZEN', reason: '合并单永久冻结推送' })
+      const poType = header.po_type || 'standard'
+      if (poType === 'standard') {
+        const owners = await readCombinedOwner(header.po_id)
+        if (owners.length > 0) {
+          if (!args.dryRun) await markDispatched(row, 'superseded')
+          summary.rejected.push({ po_id: header.po_id, code: 'SOURCE_OF_COMBINED', reason: `已并入合并单 ${owners.join(',')}，IRS 只录合并单` })
+          continue
+        }
+      } else if (poType !== 'combined') {
+        summary.rejected.push({ po_id: header.po_id, code: 'UNKNOWN_PO_TYPE', reason: `未知 po_type=${poType}` })
         continue
       }
       const lines = await readLines(poHeaderId)
+      if (poType === 'combined') {
+        if (header.status !== 'confirmed' || header.frozen !== true || !header.approved_at || !header.source_sha256) {
+          summary.rejected.push({ po_id: header.po_id, code: 'COMBINED_NOT_APPROVED', reason: '合并单未批准冻结' })
+          continue
+        }
+        await assertVerifiedApprovedSnapshot(header, lines)
+      }
+      if (await countPushIntents(poHeaderId) > 0) {
+        summary.rejected.push({ po_id: header.po_id, code: 'INTENT_EXISTS', reason: '已有投递意图（文件到过 Windows），不重复投递，需人工核对' })
+        continue
+      }
       const buf = await buildXlsx(header, lines)
       const filename = `${header.po_id}.xlsx`
-      await deliver(filename, buf)
       const sha = crypto.createHash('sha256').update(buf).digest('hex')
+      if (args.dryRun) {
+        summary.pushed.push({ po_id: header.po_id, filename, dry_run: true, sha256: sha, bytes: buf.length, lines: lines.length })
+        continue
+      }
+      await deliver(filename, buf)
       await recordPushIntent(header, filename, buf, sha)
       await markDispatched(row, 'dispatched')
       summary.pushed.push({ po_id: header.po_id, filename })
-      console.log(`[ok] ${header.po_id} -> ${filename}`)
+      console.log(`[ok] ${header.po_id} (${poType}) -> ${filename}`)
     } catch (e) {
       summary.failed.push({ po_header_id: poHeaderId, error: e.message })
       console.error(`[err] ${poHeaderId}: ${e.message}`)
