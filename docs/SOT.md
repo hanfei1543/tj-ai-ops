@@ -3,14 +3,14 @@
 > 最后归档: 2026-12-03 10:38 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：PO-000067（真实单，4000/C05）卡在 waiting_account，真因=账号门控靠桥 screenshot，而 screenshot 对最大化 IRS 4 次 3 次 TIMEOUT、成功那次 24s > 检测超时 20s，fail-closed。已核实账号确实是 BOTP、字形匹配逻辑对真图返回 true。用户定调「不能靠截图，要离线跑」。待他在三个方案里拍板（查库=基本死路、worker 自管登录+Login 窗反证、事后回读 POH_User 硬校验）。
-- **当前焦点**：用户 12-03 定焦只做 auto PO + auto GR（payroll、清库均降级）。本轮三件均 GREEN：① PAD STAGE30_GRN_ENTRY 第 353 行 View PO 坐标 107→211（真因：该点击在 ELSE 分支，历史单因 PO 面板已展开而跳过，坐标错一直被掩盖；066 走的是 IRS 看护自动重开后的全新表单才首次暴露）② worker 超时 base 180s+每行 90s/封顶 30min 已以在位版为底打补丁部署（manifest v18）③ worker 已恢复 running。
+- **接续锚点**：auto PO + auto GR 首次端到端全自动跑通（PO-000067→IRS PO26000823 verified 11:42；收货 INV649538→GRN GN26007208 verified 11:58，SQL 回读 1 行 10.30 唯一无重复）。GRN 选单 fix3 与超时改造均真机验证通过。待办三件：① 恢复被暂停的 keeper（新门部署时 keeper=paused，自动登录/看护现不工作）② 店机 19:55 定时：直接关 IRS→重开→登录 BOTP→最大化 ③ 网站侧白天只累积、每晚 20:00 批量放行 PO+GR（用户 12-03 定调，窗口 20:00–03:00）。
+- **当前焦点**：账号门已从「截图识字」换成「时间窗 20:00–03:00 + logs/irs-session.json 会话状态 + 登录框反证 + process_instance 比对」，截图路径停用（irs-session-gate.mjs 83 行，manifest v19/22 files，worker pid 5568，新增测试 29/29 绿）。教训：11:41 我读账本时单子刚好还没写下一条，之后转去调研截图没回头核对，向用户误报「卡死」并白跑一轮调研——账本类状态必须复查到终态再下结论。
 - **下一步**：① 等下一张真实进货单做全自动端到端验证（首单盯一次日志：GR 请求新增 expires_at 字段 PAD 侧是否接受、多行 GRN 逐行改数量无真机证据）② 网页「已冻结·不可推送」文案待改（需部署授权）③（降级待办）清 19 张测试收货单、NeedsReview 里 task-2633fa1a 残留副本、payroll。
 - [机器铁证] 12-03 09:38 mapping_set PO26000821→10:32 task verified；SQL post_readback distinct_doc_nos=["GN26007207"]、row_count=3；主仓 scripts/windows/gr-worker/worker.mjs node --check FAIL（L132/133 字面 ***），worktree fix/pad-request-timeout-by-lines 的 e4f65f7 修复后 OK；npm run test 在 worktree 482/478 pass/4 fail（基线 472/464/8）。
 - [待核实] PO 录单超时按行数（base 180s+每行 90s、封顶 30min，commit c120db5）未经真机验证；GR req 新增 expires_at 字段 PAD 侧是否严格白名单未验；多行 GRN 逐行改数量仍无真机证据（066 全收、人工录）。
 - [待核实] 清 19 张测试收货单仅备份完成，删除未执行，库内仍是 35 张。
 - **已排除/勿重试**：登录框账号/密码框 set-value/type 无效，须物理点击+ctrl+a+逐字 press；勿单独重录 064/065；勿用标题栏/UIA 读账户；部署 worker.mjs 必须以在位版为底打补丁；worker .env 已是 sb_publishable；派单器 crontab 已恢复；勿重跑 PO-000061；勿重投 PO-000060；勿删 VITE_SUPABASE_SCHEMA=tj_preview；勿清空 tj_preview；勿碰 V2 Designer。
-- **对外简报**：机器人做收货单时选错采购单的毛病已修好并装进店里电脑；录入时间太短也改好装上了（3 行的单从 2 分钟放宽到 7.5 分钟）；机器人现在正常待命。接下来等下一张真实进货单，看它能不能从头到尾自己做完。
+- **对外简报**：那张单其实晚上 7:41 就自己做完了，收货也在 7:58 自己做完，采购单和收货单在 IRS 各一张、数量金额发票都核对过。今天修的两处毛病都真机验证通过了。接下来装晚上定时开机登录 + 网站白天累积晚上统一跑。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -30,6 +30,10 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
+- [机器铁证] 12-03 auto PO+auto GR 首次端到端：PO 账本 11:39:48 waiting_account→11:41:38 po_entered→11:42:17 readback_verified→11:42:19 verified；网站 tj_po_headers PO-000067 erp_status=saved_verified_queue_done/irs_po_no=PO26000823；收货 b4a8ecf6 invoice Inv649538→irs_grn_no=GN26007208/verified 11:58:37；sql post_readback PO26000823/4000/C05/1 → row_count=1、distinct_doc_nos=['GN26007208']、1010001000001 UNIT 1 @10.30、Reference INV649538。
+- [机器铁证] 12-03 新账号门部署：irs-session-gate.mjs（83 行/4724B，导出 createIrsSessionGate/writeSessionState/invalidateSessionState），worker.mjs 5 锚点 count=1、17815→17483B、请求头两行逐字节未变；npm test 472/466/6 → 501/495/6（新增 29 全绿）；manifest v18→19、21→22；日志 [irs-session-gate] local_window=20:00->03:00 enforce=true session_max_age_ms=43200000 keeper=paused；本地 commit 8f9d3aa。
+- [机器铁证] 12-03 GRN 选单 fix3（View PO 211,946）与超时按行数改造均经真机验证：worker 自己做出 GN26007208，PAD 未再报 PO_FIELD_MISMATCH；GR 请求新增 expires_at 字段 PAD 侧接受（不拒单）。仍未验：多行 GRN 逐行改数量（本单 1 行全收）。
+- [待核实] keeper 在新门部署时被暂停（worker 装配层 keeper=paused），IRS 自动重开+自动登录当前不工作；19:55 定时方案落地时必须一并恢复并真机验证。
 - [机器铁证] 12-03 账号门控诊断：isBotpLoggedInViaBridge 默认 timeoutMs=20000；实测 screenshot 对 w-15404944（1936x1056）4 次里 3 次 TIMEOUT、成功 1 次约 24s；对成功截图跑 hasBotpGlyph=true；vision 读状态栏 User=BOTP、Business Date=03/Dec/2026。UIA 路已实证关闭：snapshot 里 Status Bar 只有 button 'User'（value 空）+ 重名 statictext（get 报 AMBIGUOUS），find --text BOTP / --role textfield 均 0。
 - [机器铁证] 12-03 查库路调研（子代理只读）：桥 sql 是纯白名单（3 个 ps1 + sha256 钉死 + SqlParameter + ApplicationIntent=ReadOnly），无任意 SQL 入口；iReliance 286 张表全清单无 Login/Session/ActiveUser 类表；身份只在保存时写入单据字段（POH_User 实测=BOTP）。唯一未排除：Users 表是否有 LastLogin 列（需新增只读 schema 白名单模式才能定案），且即便有也只是「最近登录过」启发式，不等于「此刻是谁」。
 - [待核实] 备选方案改动面（子代理评估）：irs-keeper.mjs 写 logs/irs-session.json + worker.mjs 换 accountCheck + autologin=true，worker-core/po-worker-core 两处门控不用改；已知空洞=同进程内 Log Off 换人（pid 与 process_instance 都不变）。
