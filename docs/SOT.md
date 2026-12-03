@@ -3,12 +3,12 @@
 > 最后归档: 2026-12-03 05:56 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：等两路只读调查回报（PO-000064/065/066 卡因；IRS 桥+隧道开机自启/隐藏方案），按结论推进。
-- **当前焦点**：worker「只认 BOTP 才跑」已部署（manifest v14，pid 10788）：截 IRS 主窗图匹配左下角状态栏 BOTP 字形，GR 与 PO 两条线都门控；从 VPS 实测读到 BOTP=true，桥断=false。commit bdc6112（未 push）。
-- **下一步**：① PO-000064/065/066 推进（064/065 po_push pending 未派，066 合并单状态待查）② 桥+隧道开机自启+隐藏+断线重连 ③ 第一张真实单跑时核对账本无 waiting_account 误判 ④（排队）payroll：Ainul 迟到口径 + Sep2026.xls。
-- [待核实] 用户确认 IRS 左下角状态栏显示当前 user（现为 BOTP）；像素字形法在真实任务 claim 时尚未跑过。
-- **已排除/勿重试**：勿用主窗口标题栏/UIA 读账户（标题=公司名，状态栏 UIA 只给「User」）；部署 worker.mjs 勿用仓库脱敏版；勿重跑 PO-000061；勿对 PO-000061 重发 GRN（GN26007150 已存在）；勿重投 PO-000060；勿手动 start worker 后 watchdog 也 start；勿把 needs_review 当失败重投；勿删生产 env `VITE_SUPABASE_SCHEMA=tj_preview`；勿清空 tj_preview；勿碰 V2 Designer；勿改回 legacy eyJ 密钥。
-- **对外简报**：机器人现在会先看 IRS 左下角是不是 BOTP 账户，是才干活，店员用自己账户时不会去动界面，已上线。接着处理 64/65/66 三张采购单和 IRS 电脑开机自动连线。
+- **接续锚点**：等子代理交「合并单在 IRS 只录一张 PO+一张 GRN」改造方案（草案目录 cache/scratch/combined-plan/），审后实施。
+- **当前焦点**：用户 12-03 定：合并单在 IRS 只做一张 PO、一张 GRN，不拆来源单。PO-000064/065 已录入失败（IRS 窗口被缩小找不到 Vendor→Purchase Order 按钮，ROWS_ENTERED=0、未保存，已最大化），停在 NeedsReview，不再单独重录；改为推 PO-000066。
+- **下一步**：① 审方案→改 release/映射/GR 任务分组（Supabase）+ tj-po-dispatch 放行 combined + web 推送口径 → 部署 → 推 066 跑 PO+GRN ② 用户双击 IRS 机 C:\TJ_STAGE29\worker\INSTALL.bat（开机自启+隐藏+断线重连，文件已推）③ worker 部署 9ada0aa 重试许可（随合并单改造一起）④（排队）payroll。
+- [待核实] 合并单改造方案未定稿；IRS 窗口被缩小原因不明（可能 12-03 用户远程操作时还原）。
+- **已排除/勿重试**：勿单独重录 PO-000064/065（用户定合并单只录一张）；勿用主窗口标题栏/UIA 读账户；部署 worker.mjs 勿用仓库脱敏版；worker .env 已换 sb_publishable（勿回退 eyJ）；派单器 crontab 已恢复（每分钟+flock）；勿重跑 PO-000061；勿重投 PO-000060；勿把 needs_review 当失败重投；勿删生产 env VITE_SUPABASE_SCHEMA=tj_preview；勿清空 tj_preview；勿碰 V2 Designer。
+- **对外简报**：机器人只认 BOTP 已上线；送单程序和机器人登录钥匙都修好了。店里定合并单在 IRS 只做一张，正在改程序，改好后推 066。IRS 电脑开机自动连线的文件已放好，等你双击安装一次。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -28,6 +28,7 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
+- [PROGRESS] 12-03 派单器 crontab 恢复；worker .env 旧 eyJ→sb_publishable（manifest v15）；064/065 录入失败（IRS 窗口缩小），已最大化；重试许可 9ada0aa、隧道自启 8186e53 已 commit 未部署/待用户双击；用户定合并单 IRS 只录一张。
 - [PROGRESS] 12-03 BOTP 账户门控改用状态栏字形匹配并部署 v14（bdc6112），GR+PO 双线门控；bridge-v3.12（标题法）未部署已撤。
 ## CLI 自动交接状态
 
