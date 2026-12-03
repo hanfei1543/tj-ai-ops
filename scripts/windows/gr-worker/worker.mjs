@@ -23,7 +23,7 @@ import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
 import { createPadAdapter, probePoReadbackChannel } from './pad-adapter.mjs'
 import { createLedger } from './ledger.mjs'
 import { createPoLedger } from './po-ledger.mjs'
-import { createIrsKeeper, createBotpLogin } from './irs-keeper.mjs'
+import { createIrsSessionGate } from './irs-session-gate.mjs'
 import { createPoWorker, poItemToReadbackTask, isPoRealAuthorized } from './po-worker-core.mjs'
 import { createPoPadAdapter } from './po-pad-adapter.mjs'
 import { createPoAckAdapter } from './po-ack-adapter.mjs'
@@ -179,7 +179,9 @@ async function main() {
   const allowReal = env.TJ_GR_ALLOW_REAL === 'true'
   // IRS 登录账户检测：默认强制（true）。非 BOTP 不领取，绝不干扰店员正常使用。
   const requireBotpAccount = env.TJ_GR_REQUIRE_BOTP_ACCOUNT !== 'false'
-  const grWorker = createWorker({ rpc, pad, ledger, allowReal, requireBotpAccount, log: console })
+  const accountCheck = createIrsSessionGate({ env, bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000' })
+  console.log('[irs-session-gate]', accountCheck.summary())
+  const grWorker = createWorker({ rpc, pad: { ...pad, isBotpLoggedIn: accountCheck }, ledger, allowReal, requireBotpAccount, log: console })
 
   // —— PO 分支：默认关闭；只有显式配置 worker 自有队列目录才装配 ——
   // 不能指向 PAD Auto PO 正在扫描的 PO_Queue\Pending（两边会抢文件）。
@@ -250,7 +252,7 @@ async function main() {
       mappingAck,
       preflight: { check: (item) => poPreflight.check(item) },
       // 与 GR 同一开关：默认强制只在 IRS 登录 BOTP 时录 PO（TJ_GR_REQUIRE_BOTP_ACCOUNT=false 才跳过）。
-      accountCheck: requireBotpAccount ? () => pad.isBotpLoggedIn() : null,
+      accountCheck: requireBotpAccount ? accountCheck : null,
       ledger: poLedger,
       // 显式授权：能力就绪不等于授权；默认 false，只有 TJ_PO_ALLOW_REAL 字面量 'true' 才允许录入/保存。
       allowReal: isPoRealAuthorized(env),
@@ -338,23 +340,10 @@ async function main() {
   }
   // IRS 看护：BOTP 时保持全屏、记下 IRS 程序路径；没开时（TJ_IRS_AUTOLOGIN=true 才）自动打开登录 BOTP。
   // 只在两轮 runOnce 之间跑，不与 PAD 录单并发；非 BOTP / 登录框一律不碰。
-  const irsKeeper = createIrsKeeper({
-    bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000',
-    exeCacheFile: path.join(HERE, '..', '..', '..', 'logs', 'irs-exe-path.txt'),
-    autologin: env.TJ_IRS_AUTOLOGIN === 'true',
-    login: createBotpLogin({ userId: env.TJ_IRS_BOTP_USER || 'BOTP', password: env.TJ_IRS_BOTP_PASSWORD }),
-    log: console,
-  })
+  // Session-gate phase 1: keeper paused, regardless of legacy keeper/autologin env.
+  // No screenshots, maximization or automatic login; PAD is the only desktop writer.
   for (;;) {
     try {
-      if (env.TJ_IRS_KEEPER !== 'false') {
-        try {
-          const k = await irsKeeper.tick()
-          if (k && !k.skipped && k.action && k.action !== 'none' && k.action !== 'already_full') console.log('[irs-keeper]', JSON.stringify(k))
-        } catch (e) {
-          console.error('[irs-keeper]', e?.message)
-        }
-      }
       const summary = await runtime.runOnce()
       writeHeartbeat()
       if (summary.gr?.stopped || summary.po?.stopped) {
