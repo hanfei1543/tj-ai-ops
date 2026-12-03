@@ -1894,3 +1894,39 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/00a7677697b790cf6cd4.json`
 - 原会话：`20261203_044926_7d593c`；数据库消息数：251；末条消息：166434。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-12-03 06:43 — CLI自动交接前归档
+
+- 12-03 隧道自启安装 PASS（用户双击）；IRS 看护 971b4e1 部署 v17（自动登录开）；重试许可 9ada0aa 已随 v16 部署；关 IRS 实测自动打开中。
+- 12-03 派单器 crontab 恢复；worker .env 旧 eyJ→sb_publishable（manifest v15）；064/065 录入失败（IRS 窗口缩小），已最大化；重试许可 9ada0aa、隧道自启 8186e53 已 commit 未部署/待用户双击；用户定合并单 IRS 只录一张。
+- 12-03 BOTP 账户门控改用状态栏字形匹配并部署 v14（bdc6112），GR+PO 双线门控；bridge-v3.12（标题法）未部署已撤。
+- [机器铁证] git commit: 971b4e1 feat(irs-keeper): IRS 看护——BOTP 时保持全屏、记录程序路径、IRS 未开自动打开登录 BOTP；登录框在视为未登录
+- [机器铁证] git commit: 8186e53 feat(tunnel): IRS 桥+反向隧道开机自启（隐藏 supervisor+3分钟看门狗，断线自动重连），INSTALL.bat 一次安装
+- [机器铁证] git commit: 9ada0aa feat(po-worker): 远程重试许可（Pending/.retry 侧车，仅放行 entry 明确失败 skip_safe 且 sha 一致）
+- [机器铁证] git commit: bdc6112 feat(gr-auth): 读 IRS 账户改为截图匹配状态栏 BOTP 字形；PO worker 同样加账户门控；撤未部署的 bridge-v3.12
+- [机器铁证] git 未提交:  D scratch/fixed/po_entry_new_body5.txt (+0/-624)
+- [机器铁证] git 未提交:  D scratch/fixed/po_entry_new_body7.txt (+0/-626)
+- [机器铁证] git 未提交:  D scratch/pad_paste_v3.py (+0/-192)
+- [机器铁证] git 未提交:  D scratch/po-ack.ps1 (+0/-39)
+- [机器铁证] git 未提交:  D scratch/po-finish.ps1 (+0/-45)
+- [机器铁证] git 未提交:  D scratch/po_entry_new_body4.txt (+0/-624)
+- [机器铁证] git 未提交:  D scratch/test-loop-lock.ps1 (+0/-30)
+- [机器铁证] git 未提交:  D scratch/unhalt-po.ps1 (+0/-24)
+- [机器铁证] git 未提交:  D scratch/unhalt-po2.ps1 (+0/-24)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_GRN_COMMIT.txt (+0/-191)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_GRN_ENTRY.txt (+0/-581)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_PO_COMMIT.txt (+0/-129)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_PO_ENTRY.txt (+0/-492)
+- [机器铁证] git 未提交:  D scratch/v2_readback/IRS_Add_Item.txt (+0/-9)
+- [机器铁证] git 未提交:  D scratch/v2_readback/IRS_Select_UOM.txt (+0/-8)
+- [机器铁证] 另有 9 个改动文件折叠
+- [待核实] **下一步**：① 核实自动打开登录结果（list-windows + isBotpLoggedInViaBridge + 读 worker logs）② 审合并单方案→实施→推 066 ③ 064/065 不再单独录（NeedsReview 保留）④（排队）payroll。 <!-- work-event:focus-20261203_055626_7416f2-0 -->
+- [待核实] IRS 看护自动打开+登录在真机首次运行；IRS 关窗流程=Close→退回登录框→Cancel 才退出；Log Off 后主窗仍在+「- Login」框。 <!-- work-event:focus-20261203_055626_7416f2-1 -->
+- [待核实] **对外简报**：IRS 电脑开机自动连线已装好；机器人会自己保持 IRS 全屏，IRS 没开会自己打开登录 BOTP（正在实测）；合并单改成 IRS 只做一张，方案在出。 <!-- work-event:focus-20261203_055626_7416f2-2 -->
+
+## 2026-12-03 06:43 — CLI 自动交接留证
+
+<!-- cli-handover:26a092e1f8b355a969fc -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/26a092e1f8b355a969fc.json`
+- 原会话：`20261203_055626_7416f2`；数据库消息数：332；末条消息：168311。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
