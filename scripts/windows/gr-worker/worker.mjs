@@ -23,6 +23,7 @@ import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
 import { createPadAdapter, probePoReadbackChannel } from './pad-adapter.mjs'
 import { createLedger } from './ledger.mjs'
 import { createPoLedger } from './po-ledger.mjs'
+import { createIrsKeeper, createBotpLogin } from './irs-keeper.mjs'
 import { createPoWorker, poItemToReadbackTask, isPoRealAuthorized } from './po-worker-core.mjs'
 import { createPoPadAdapter } from './po-pad-adapter.mjs'
 import { createPoAckAdapter } from './po-ack-adapter.mjs'
@@ -335,8 +336,25 @@ async function main() {
   const writeHeartbeat = () => {
     try { writeFileSync(heartbeatFile, JSON.stringify({ ts: new Date().toISOString(), pid: process.pid }) + '\n') } catch {}
   }
+  // IRS 看护：BOTP 时保持全屏、记下 IRS 程序路径；没开时（TJ_IRS_AUTOLOGIN=true 才）自动打开登录 BOTP。
+  // 只在两轮 runOnce 之间跑，不与 PAD 录单并发；非 BOTP / 登录框一律不碰。
+  const irsKeeper = createIrsKeeper({
+    bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000',
+    exeCacheFile: path.join(HERE, '..', '..', '..', 'logs', 'irs-exe-path.txt'),
+    autologin: env.TJ_IRS_AUTOLOGIN === 'true',
+    login: createBotpLogin({ userId: env.TJ_IRS_BOTP_USER || 'BOTP', password: env.TJ_IRS_BOTP_PASSWORD }),
+    log: console,
+  })
   for (;;) {
     try {
+      if (env.TJ_IRS_KEEPER !== 'false') {
+        try {
+          const k = await irsKeeper.tick()
+          if (k && !k.skipped && k.action && k.action !== 'none' && k.action !== 'already_full') console.log('[irs-keeper]', JSON.stringify(k))
+        } catch (e) {
+          console.error('[irs-keeper]', e?.message)
+        }
+      }
       const summary = await runtime.runOnce()
       writeHeartbeat()
       if (summary.gr?.stopped || summary.po?.stopped) {

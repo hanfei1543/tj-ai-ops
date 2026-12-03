@@ -120,3 +120,8 @@ test('经桥：桥抛错 → false（fail-closed）', async () => {
   const fetchImpl = async () => { throw new Error('ECONNREFUSED') }
   assert.equal(await isBotpLoggedInViaBridge({ bridgeUrl: 'x', fetchImpl }), false)
 })
+
+test('经桥：有登录框（Log Off 后）→ false，即便状态栏仍画着 BOTP', async () => {
+  const { fetchImpl } = mockBridge({ windows: [MAIN, { id: 'w-L', title: 'THIONG JOO HARDWARE & MACHINERY S/B - Login', minimized: false }], png: botpPng })
+  assert.equal(await isBotpLoggedInViaBridge({ bridgeUrl: 'x', fetchImpl }), false)
+})

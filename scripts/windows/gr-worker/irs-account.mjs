@@ -133,6 +133,8 @@ export async function isBotpLoggedInViaBridge({ bridgeUrl, fetchImpl = fetch, ti
   try {
     const wins = await bridgeArgs(bridgeUrl, fetchImpl, ['list-windows', '--app', 'irsPOS.exe'], timeoutMs)
     if (!Array.isArray(wins)) return false
+    // 登录框还在（Log Off 后主窗口不关，状态栏可能仍显示上一个账户）→ 视为未登录。
+    if (wins.some((w) => /-\s*Login\s*$/i.test(String(w?.title || '')))) return false
     const cands = wins.filter((w) => w && w.minimized !== true && w.visible !== false)
     // 主窗口标题=公司名；优先选它，其余窗口（子窗口/对话框）不看。
     const main = cands.find((w) => /THIONG JOO/i.test(String(w.title || ''))) || null
