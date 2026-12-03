@@ -275,7 +275,14 @@ export function createUnifiedRuntime({
       try {
         const item = await readPo(path.join(poDirs.processing, f))
         processorStarted = true
-        const result = await poWorker.processItem(item)
+        // 远程重试许可：Pending 下同名 .retry（JSON {xlsx_sha256, reason}），一次性消费。
+        const retryFile = path.join(poDirs.pending, f.replace(/\.xlsx$/i, '.retry'))
+        let retryAuthorization = null
+        if (existsSync(retryFile)) {
+          try { retryAuthorization = JSON.parse(readFileSync(retryFile, 'utf8')) } catch { retryAuthorization = null }
+          try { unlinkSync(retryFile) } catch {}
+        }
+        const result = await poWorker.processItem(item, retryAuthorization ? { retryAuthorization } : undefined)
         renameSync(path.join(poDirs.processing, f), path.join(poDirs[routePo(result)], f))
         summary.processed.push({ po_id: item.po_id, ...result })
         // needs_review 分两类：明确失败（skip_safe=true，entry 阶段 draft 空、未留草稿）

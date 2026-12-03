@@ -259,6 +259,7 @@ test('verifyPoAckReceipt：响应身份（po_id / IRS 号）不符 → 抛 PO_AC
 
 // —— 切片 F：PO 队列状态机（能力门控 → 录入 → Save Intent → 单次 Save → 回查 → ACK → verified）——
 import { createLedger } from '../scripts/windows/gr-worker/ledger.mjs'
+import { createPoLedger } from '../scripts/windows/gr-worker/po-ledger.mjs'
 
 function poDraft(item) {
   return {
@@ -278,10 +279,11 @@ function makePoHarness({
   readBack = {},
   preflight = {},
   accountCheck = null,
+  ledgerImpl = null,
 } = {}) {
   const calls = { enter: 0, commit: 0, readBack: 0, preflight: 0, ack: [], mappingAck: [] }
   const item = validatePoItem(buildItem())
-  const ledger = createLedger({})
+  const ledger = ledgerImpl ?? createLedger({})
   const records = []
   const wrapped = {
     get: (id) => ledger.get(id),
@@ -1129,4 +1131,55 @@ test('缺口3：entry 超时/坏响应 → needs_review 且 skip_safe 非 true�
     assert.equal(r.status, 'needs_review')
     assert.equal(r.skip_safe, false, `${msg} 应为结果不明、不可跳过`)
   }
+})
+
+test('重试许可：entry 明确失败（skip_safe）+ 许可 sha 一致 → 记 retry_authorized 并重新录入', async () => {
+  let fail = true
+  const { worker, item, calls, records } = makePoHarness({
+    ledgerImpl: createPoLedger({}),
+    pad: { enterPo: async (it) => { if (fail) throw new Error('PAD_IPC_po_enter_FAILED: TJIPC_PO_ENTER_EVIDENCE_MISSING_FAILCLOSED'); return poDraft(it) } },
+  })
+  const r1 = await worker.processItem(item)
+  assert.equal(r1.skip_safe, true)
+  fail = false
+  // 无许可：仍 duplicate_skipped
+  const r2 = await worker.processItem(item)
+  assert.equal(r2.status, 'duplicate_skipped')
+  const r3 = await worker.processItem(item, { retryAuthorization: { xlsx_sha256: item.xlsx_sha256, reason: 'irs_window_restored' } })
+  assert.equal(r3.status, 'verified')
+  assert.ok(records.some((e) => e.status === 'retry_authorized'))
+  assert.equal(calls.enter, 2)
+})
+
+test('重试许可：sha 不一致 → 拒绝（duplicate_skipped, retry_rejected）', async () => {
+  const { worker, item } = makePoHarness({
+    ledgerImpl: createPoLedger({}),
+    pad: { enterPo: async () => { throw new Error('PAD_IPC_po_enter_FAILED: TJIPC_PO_ENTER_EVIDENCE_MISSING_FAILCLOSED') } },
+  })
+  await worker.processItem(item)
+  const r = await worker.processItem(item, { retryAuthorization: { xlsx_sha256: 'f'.repeat(64) } })
+  assert.equal(r.status, 'duplicate_skipped')
+  assert.equal(r.retry_rejected, true)
+})
+
+test('重试许可：结果不明（skip_safe=false）的 needs_review 不放行', async () => {
+  const { worker, item, calls } = makePoHarness({
+    ledgerImpl: createPoLedger({}),
+    pad: { enterPo: async () => { throw new Error('PAD_IPC_TIMEOUT: po_enter') } },
+  })
+  await worker.processItem(item)
+  const r = await worker.processItem(item, { retryAuthorization: { xlsx_sha256: item.xlsx_sha256 } })
+  assert.equal(r.status, 'duplicate_skipped')
+  assert.equal(calls.enter, 1)
+})
+
+test('重试许可：Save 之后的状态（save_intent 中断）绝不放行', async () => {
+  const { worker, item, calls } = makePoHarness({
+    ledgerImpl: createPoLedger({}),
+    pad: { commitPo: async () => { throw new Error('PAD_IPC_TIMEOUT: po_commit') } },
+  })
+  await worker.processItem(item)
+  const r = await worker.processItem(item, { retryAuthorization: { xlsx_sha256: item.xlsx_sha256 } })
+  assert.notEqual(r.status, 'verified')
+  assert.equal(calls.commit, 1)
 })

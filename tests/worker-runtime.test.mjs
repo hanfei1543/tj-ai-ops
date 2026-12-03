@@ -92,6 +92,21 @@ test('PO 非终态(waiting_capability) → 放回 Pending；needs_review → Nee
   }
 })
 
+test('重试许可侧车：Pending 下 PO-xxx.retry 传给 processItem 并一次性删除；无侧车不传', async () => {
+  const gr = mkQueue()
+  const po = mkQueue()
+  await writePoXlsx(po)
+  writeFileSync(path.join(po.pending, 'PO-123456.retry'), JSON.stringify({ xlsx_sha256: 'ab'.repeat(32), reason: 'test' }))
+  const seenOpts = []
+  const pw = { processItem: async (item, opts) => { seenOpts.push(opts); return { task_id: item.task_id, po_id: item.po_id, status: 'verified', terminal: true, ok: true } } }
+  await createUnifiedRuntime({ grWorker: null, poWorker: pw, dirs: { gr, po }, log: { log() {}, error() {} } }).runOnce()
+  assert.equal(seenOpts[0].retryAuthorization.reason, 'test')
+  assert.equal(existsSync(path.join(po.pending, 'PO-123456.retry')), false)
+  await writePoXlsx(po)
+  await createUnifiedRuntime({ grWorker: null, poWorker: pw, dirs: { gr, po }, log: { log() {}, error() {} } }).runOnce()
+  assert.equal(seenOpts[1], undefined)
+})
+
 test('损坏/非法 PO 文件 → Failed（不重复重试）；PO 分支未启用时文件原样不动', async () => {
   const gr = mkQueue()
   const po = mkQueue()

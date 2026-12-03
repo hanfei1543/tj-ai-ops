@@ -701,7 +701,12 @@ export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight =
     return { status: 'ok' }
   }
 
-  async function processItem(rawItem) {
+  /**
+   * opts.retryAuthorization：远程重试许可（队列 Pending 里同名 .retry 侧车文件，由运行时读入）。
+   * 只放行一种情形：账本最新记录是 entry 阶段 needs_review 且 skip_safe=true（PAD 明确未录入、未保存），
+   * 且许可里的 xlsx_sha256 与本单一致。其余终态一律仍 duplicate_skipped。放行后照常走预检（含 IRS 预存在查询）。
+   */
+  async function processItem(rawItem, opts = {}) {
     let item
     try {
       item = validatePoItem(rawItem)
@@ -761,7 +766,16 @@ export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight =
         return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.ACK, status: 'needs_review', terminal: true, ok: false, reason: 'ack_intent_interrupted' }
       }
       if (existing.terminal) {
-        return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.DELIVERY, status: 'duplicate_skipped', terminal: true, ok: existing.status === 'verified', prior_status: existing.status }
+        const ra = opts?.retryAuthorization
+        const retryOk = ra && typeof ra === 'object'
+          && existing.status === 'needs_review'
+          && existing.skip_safe === true
+          && existing.phase === PO_PHASE.ENTRY
+          && String(ra.xlsx_sha256 ?? '').toLowerCase() === item.xlsx_sha256
+        if (!retryOk) {
+          return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.DELIVERY, status: 'duplicate_skipped', terminal: true, ok: existing.status === 'verified', prior_status: existing.status, ...(ra ? { retry_rejected: true } : {}) }
+        }
+        await record(item, PO_PHASE.DELIVERY, 'retry_authorized', false, { reason: String(ra.reason ?? ''), prior_status: existing.status })
       }
     } else {
       await record(item, PO_PHASE.DELIVERY, 'received', false)
