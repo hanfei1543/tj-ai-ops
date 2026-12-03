@@ -1930,3 +1930,39 @@
 - 检查点：`/home/hermes/.hermes/control/cli-handovers/26a092e1f8b355a969fc.json`
 - 原会话：`20261203_055626_7416f2`；数据库消息数：332；末条消息：168311。
 - 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-12-03 10:35 — CLI 自动交接留证
+
+<!-- cli-handover:8f0854814d1978b28693 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/8f0854814d1978b28693.json`
+- 原会话：`20261203_084754_d65199`；数据库消息数：285；末条消息：173860。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
+
+## 2026-12-03 10:38 — 066 合并单收尾归档 + 记忆落盘
+
+- 12-03 066 全链收尾：IRS PO26000821 人工 F8 保存（PAD 超时 174s 判 needs_review 但 PAD 其实成功，差 58s）→ mapping_set 登记 → 自动出 1 个 3 行 GR 任务 → 子代理人工做出 GRN GN26007207 → 三步回调收尾 verified。[机器铁证]
+- 12-03 派子代理两件：① IRS 人工 GRN（deleg_56fe0136 task-0，报告含坐标/输入通道踩坑）② 超时按行数改造（task-1，worktree TJ-wt-timeout，commit e4f65f7+c120db5，未部署）。[机器铁证]
+- 已入项目记忆 worker-deploy-patch-base.md：仓库版 worker.mjs 第 132/133 行是字面 *** 占位 → 整文件 node --check 不通过，这是「必须以在位版为底打补丁」铁律的机械解释；4 个历史失败测试（--help/--once/桌面锁/常驻）就是被它拖累。
+- 已入项目记忆 irs-input-channel.md：agent-desktop 对 IRS 的输入通道：type --ref/set-value 报 AMBIGUOUS_TARGET（DevExpress 一框两同名子节点），可行解 find --native-id 取唯一 ref + type --headed；日期框不能连敲 03122026（会变 31/Dec/2026），要分两段 Tab 提交；桥不允许 clipboard-set；press 无 '-' 键名；同名按钮（两个 Close）语义 click 必报 AMBIGUOUS，关窗改 press escape --window-id。
+- IRS 看护自动重开+登录 BOTP+全屏真机通过 [待核实]
+- 合并单只录一张：DB 迁移+064/065 superseded+冻结守卫放行回写+派单器改造，已上线 preview [待核实]
+- 已入项目记忆 combined-po-freeze-guard.md：冻结合并单 header 会挡 po_ack 回写（整行 guard），改 guard 白名单 IRS 回写字段
+- [机器铁证] git 未提交:  D scratch/fixed/po_entry_new_body5.txt (+0/-624)
+- [机器铁证] git 未提交:  D scratch/fixed/po_entry_new_body7.txt (+0/-626)
+- [机器铁证] git 未提交:  D scratch/pad_paste_v3.py (+0/-192)
+- [机器铁证] git 未提交:  D scratch/po-ack.ps1 (+0/-39)
+- [机器铁证] git 未提交:  D scratch/po-finish.ps1 (+0/-45)
+- [机器铁证] git 未提交:  D scratch/po_entry_new_body4.txt (+0/-624)
+- [机器铁证] git 未提交:  D scratch/test-loop-lock.ps1 (+0/-30)
+- [机器铁证] git 未提交:  D scratch/unhalt-po.ps1 (+0/-24)
+- [机器铁证] git 未提交:  D scratch/unhalt-po2.ps1 (+0/-24)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_GRN_COMMIT.txt (+0/-191)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_GRN_ENTRY.txt (+0/-581)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_PO_COMMIT.txt (+0/-129)
+- [机器铁证] git 未提交:  D scratch/v2_modified/STAGE30_PO_ENTRY.txt (+0/-492)
+- [机器铁证] git 未提交:  D scratch/v2_readback/IRS_Add_Item.txt (+0/-9)
+- [机器铁证] git 未提交:  D scratch/v2_readback/IRS_Select_UOM.txt (+0/-8)
+- [机器铁证] 另有 9 个改动文件折叠
+- [待核实] **下一步**：① 清 19 张测试收货单（试跑→执行→回读）② 修 PAD GRN 选单（PO_FIELD_MISMATCH 真因与修法见 handoffs/grn-f6-po-select-recipe.md 第三节，坐标 View PO 改 211,946）③ 超时改动部署到 Windows（必须以在位版 worker.mjs 为底打补丁；仓库版含字面 *** 占位、node --check 不通过）④ 网页文案「已冻结·不可推送」待改（需部署授权）⑤（排队）payroll。 <!-- work-event:focus-20261203_084754_d65199-0 -->
+- [待核实] PO 录单超时按行数（base 180s+每行 90s、封顶 30min，commit c120db5）未经真机验证；GR req 新增 expires_at 字段 PAD 侧是否严格白名单未验；多行 GRN 逐行改数量仍无真机证据（066 全收、人工录）。 <!-- work-event:focus-20261203_084754_d65199-1 -->
+- [待核实] **对外简报**：那张三单合并的采购单今天已经全部做完——IRS 里采购单和收货单各一张，数量金额都核对过，网站上也显示完成了。收货单那一步是我人工在 IRS 代做的，机器人自己做会卡在选单那步，这个毛病下一步修。录入时间太短的问题已经改好代码，还没装到店里电脑。网站上那 19 张测试单已备份好，等我清。 <!-- work-event:focus-20261203_084754_d65199-2 -->
