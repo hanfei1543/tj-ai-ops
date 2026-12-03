@@ -277,6 +277,7 @@ function makePoHarness({
   ack = {},
   readBack = {},
   preflight = {},
+  accountCheck = null,
 } = {}) {
   const calls = { enter: 0, commit: 0, readBack: 0, preflight: 0, ack: [], mappingAck: [] }
   const item = validatePoItem(buildItem())
@@ -357,6 +358,7 @@ function makePoHarness({
     ack: ackAdapter,
     mappingAck: mappingAckAdapter,
     preflight: preflight === null ? null : preflightAdapter,
+    accountCheck,
     ledger: wrapped,
     allowReal,
     log: { log() {}, error() {} },
@@ -467,6 +469,28 @@ test('verifyPoReadBackEvidence：按 JSON tuple 多重集比较，字段内 "|" 
     ],
   })
   assert.equal(verifyPoReadBackEvidence(exact, item).irs_po_no, 'PO26000778')
+})
+
+test('IRS 账户门控：accountCheck=false → waiting_account 非终态，不录入/Save/ACK', async () => {
+  const { worker, item, calls, records } = makePoHarness({ accountCheck: async () => false })
+  const r = await worker.processItem(item)
+  assert.equal(r.status, 'waiting_account')
+  assert.equal(r.terminal, false)
+  assert.equal(calls.enter + calls.commit + calls.ack.length, 0)
+  assert.ok(records.some((e) => e.status === 'waiting_account'))
+})
+
+test('IRS 账户门控：accountCheck 抛错 → waiting_account（fail-closed）', async () => {
+  const { worker, item, calls } = makePoHarness({ accountCheck: async () => { throw new Error('bridge down') } })
+  const r = await worker.processItem(item)
+  assert.equal(r.status, 'waiting_account')
+  assert.equal(calls.enter + calls.commit, 0)
+})
+
+test('IRS 账户门控：accountCheck=true → 正常走完 verified', async () => {
+  const { worker, item } = makePoHarness({ accountCheck: async () => true })
+  const r = await worker.processItem(item)
+  assert.equal(r.status, 'verified')
 })
 
 test('预检：缺 preflight 适配器 → waiting_capability，不录入/Save', async () => {

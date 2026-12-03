@@ -248,6 +248,8 @@ async function main() {
       ack: { isReady: () => poAck.isReady(), send: (payload) => poAck.send(payload) },
       mappingAck,
       preflight: { check: (item) => poPreflight.check(item) },
+      // 与 GR 同一开关：默认强制只在 IRS 登录 BOTP 时录 PO（TJ_GR_REQUIRE_BOTP_ACCOUNT=false 才跳过）。
+      accountCheck: requireBotpAccount ? () => pad.isBotpLoggedIn() : null,
       ledger: poLedger,
       // 显式授权：能力就绪不等于授权；默认 false，只有 TJ_PO_ALLOW_REAL 字面量 'true' 才允许录入/保存。
       allowReal: isPoRealAuthorized(env),

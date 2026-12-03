@@ -19,6 +19,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync } from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { isBotpLoggedInViaBridge } from './irs-account.mjs'
 
 const DEFAULT_IPC_DIR = 'C:\\Users\\Administrator\\Desktop\\operation\\GR_Queue\\IPC'
 const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:9000'
@@ -334,27 +335,9 @@ export function createPadAdapter(config = {}) {
    * worker 在 claim 前调用：非 true 一律不领取（waiting_account），绝不干扰店员正常使用。
    */
   async function isBotpLoggedIn() {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 10000)
-    let r
-    try {
-      r = await fetch(bridgeUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ args: ['irs_user'] }),
-        signal: controller.signal,
-      })
-    } catch {
-      return false
-    } finally {
-      clearTimeout(timer)
-    }
-    let resp = null
-    try { resp = await r.json() } catch { return false }
-    if (resp?.ok !== true) return false
-    // 判定依据：主窗口标题栏文本含 BOTP（大小写不敏感）。标题不含用户时 fail-closed → false。
-    const title = String(resp.title ?? resp.out ?? '').toUpperCase()
-    return title.includes('BOTP')
+    // 读法：截 IRS 主窗口图，匹配左下角状态栏「User」框里的 BOTP 字形（UIA/标题栏都读不到账户值）。
+    // 只用桥已有只读命令 list-windows / screenshot；任何异常 → false（fail-closed）。
+    return isBotpLoggedInViaBridge({ bridgeUrl })
   }
 
   return { isConnected, isReady, isBotpLoggedIn, saveEntry, commitSave, readBack, readBackPo }

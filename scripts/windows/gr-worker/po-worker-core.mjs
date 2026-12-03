@@ -551,13 +551,14 @@ function isEntrySkipSafe(message) {
  *   ack: { isReady: () => boolean|Promise<boolean>, send: (payload) => Promise<object> },
  *   mappingAck: { isReady: () => boolean|Promise<boolean>, send: (payload) => Promise<object> },
  *   preflight?: { check: (item) => Promise<{ok:boolean, code?:string, intent?:object}> },
+ *   accountCheck?: () => Promise<boolean>,  // IRS 当前登录账户是否 BOTP；提供时非 true → waiting_account，不录入不碰界面
  *   ledger: { get: (taskId) => object|null, record: (entry) => any },
  *   allowReal?: boolean,  // 默认 false；能力就绪 != 授权，只有入口显式 true 才允许录入/Save/ACK
  *   log?: object,
  *   now?: () => Date,
  * }} deps
  */
-export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight = null, ledger, allowReal = false, log = console, now = () => new Date() } = {}) {
+export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight = null, accountCheck = null, ledger, allowReal = false, log = console, now = () => new Date() } = {}) {
   if (!padPo || typeof padPo.isReady !== 'function' || typeof padPo.enterPo !== 'function' || typeof padPo.commitPo !== 'function') {
     throw new Error('createPoWorker 需要 padPo.isReady / enterPo / commitPo')
   }
@@ -788,6 +789,20 @@ export function createPoWorker({ padPo, readBackPo, ack, mappingAck, preflight =
     if (!cap.ok) {
       await record(item, PO_PHASE.DELIVERY, 'capability_missing', false, { missing: cap.missing })
       return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.DELIVERY, status: 'waiting_capability', terminal: false, ok: true, missing: cap.missing }
+    }
+
+    // —— IRS 登录账户门控：店员用自己账户时绝不录入（非 BOTP / 读不到 / 异常 → waiting_account，留 Pending）——
+    if (typeof accountCheck === 'function') {
+      let accountOk = false
+      try {
+        accountOk = (await accountCheck()) === true
+      } catch {
+        accountOk = false
+      }
+      if (!accountOk) {
+        await record(item, PO_PHASE.DELIVERY, 'waiting_account', false, { reason: 'irs_user_not_botp' })
+        return { task_id: item.task_id, po_id: item.po_id, phase: PO_PHASE.DELIVERY, status: 'waiting_account', terminal: false, ok: true, reason: 'irs_user_not_botp' }
+      }
     }
 
     // —— C) 本单投递意图预检（delivered + 精确 xlsx_sha256）：缺失/不符禁止录入 Save ——
