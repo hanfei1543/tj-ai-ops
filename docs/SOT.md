@@ -3,7 +3,7 @@
 > 最后归档: 2026-12-03 10:38 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：auto PO + auto GR 三件修复已全部落地在店机（PAD 选单坐标 211,946 已粘并重开核对、超时按行数已部署且日志证明生效、worker 已 unhalt 并稳定 running pid 22752）。下一步只剩「等下一张真实进货单走全自动端到端验证」——网站推送采购单→IRS 自动录 PO→收货列表填 invoice 放行→worker 自动做 GRN→verified，全程不人工。无新单时不要造测试单去跑真实 IRS。
+- **接续锚点**：PO-000067（真实单，4000/C05）卡在 waiting_account，真因=账号门控靠桥 screenshot，而 screenshot 对最大化 IRS 4 次 3 次 TIMEOUT、成功那次 24s > 检测超时 20s，fail-closed。已核实账号确实是 BOTP、字形匹配逻辑对真图返回 true。用户定调「不能靠截图，要离线跑」。待他在三个方案里拍板（查库=基本死路、worker 自管登录+Login 窗反证、事后回读 POH_User 硬校验）。
 - **当前焦点**：用户 12-03 定焦只做 auto PO + auto GR（payroll、清库均降级）。本轮三件均 GREEN：① PAD STAGE30_GRN_ENTRY 第 353 行 View PO 坐标 107→211（真因：该点击在 ELSE 分支，历史单因 PO 面板已展开而跳过，坐标错一直被掩盖；066 走的是 IRS 看护自动重开后的全新表单才首次暴露）② worker 超时 base 180s+每行 90s/封顶 30min 已以在位版为底打补丁部署（manifest v18）③ worker 已恢复 running。
 - **下一步**：① 等下一张真实进货单做全自动端到端验证（首单盯一次日志：GR 请求新增 expires_at 字段 PAD 侧是否接受、多行 GRN 逐行改数量无真机证据）② 网页「已冻结·不可推送」文案待改（需部署授权）③（降级待办）清 19 张测试收货单、NeedsReview 里 task-2633fa1a 残留副本、payroll。
 - [机器铁证] 12-03 09:38 mapping_set PO26000821→10:32 task verified；SQL post_readback distinct_doc_nos=["GN26007207"]、row_count=3；主仓 scripts/windows/gr-worker/worker.mjs node --check FAIL（L132/133 字面 ***），worktree fix/pad-request-timeout-by-lines 的 e4f65f7 修复后 OK；npm run test 在 worktree 482/478 pass/4 fail（基线 472/464/8）。
@@ -30,6 +30,9 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
+- [机器铁证] 12-03 账号门控诊断：isBotpLoggedInViaBridge 默认 timeoutMs=20000；实测 screenshot 对 w-15404944（1936x1056）4 次里 3 次 TIMEOUT、成功 1 次约 24s；对成功截图跑 hasBotpGlyph=true；vision 读状态栏 User=BOTP、Business Date=03/Dec/2026。UIA 路已实证关闭：snapshot 里 Status Bar 只有 button 'User'（value 空）+ 重名 statictext（get 报 AMBIGUOUS），find --text BOTP / --role textfield 均 0。
+- [机器铁证] 12-03 查库路调研（子代理只读）：桥 sql 是纯白名单（3 个 ps1 + sha256 钉死 + SqlParameter + ApplicationIntent=ReadOnly），无任意 SQL 入口；iReliance 286 张表全清单无 Login/Session/ActiveUser 类表；身份只在保存时写入单据字段（POH_User 实测=BOTP）。唯一未排除：Users 表是否有 LastLogin 列（需新增只读 schema 白名单模式才能定案），且即便有也只是「最近登录过」启发式，不等于「此刻是谁」。
+- [待核实] 备选方案改动面（子代理评估）：irs-keeper.mjs 写 logs/irs-session.json + worker.mjs 换 accountCheck + autologin=true，worker-core/po-worker-core 两处门控不用改；已知空洞=同进程内 Log Off 换人（pid 与 process_instance 都不变）。
 - [机器铁证] 12-03 11:22-11:32 超时改造部署到店机：在位 pad-adapter/po-pad-adapter 与主仓基线 sha256 一致后整文件覆盖，worker.mjs 以在位版为底打 5 处补丁（每锚点 count=1，17314→17815B，请求头两行改前后一致）、manifest v17→v18/20→21 files、verify manifest_ok=true；.env 注掉 TJ_GR_PAD_REQUEST_TIMEOUT_MS。实测 1/3/10/18 行 = 270000/450000/1080000/1800000ms。
 - [机器铁证] 12-03 11:29 unhalt（顶层 {args:[unhalt]}，worker_ctl 无此子命令）归档 halt-archive-2026-12-03T11-29-29-573Z.json（reason=draft_failed@09:47）；start pid 22752，+70s/+2.5min 仍 running:true、worker.err.log 0B、out.log 两条 [pad-timeout] 策略日志；gr-ledger 167→168 行仅增 claim_rejected(GR_STATE)，服务端 task 2633fa1a 仍 verified/updated_at 未变 = 零业务写入。Pending 残留文件由 worker 按设计路由到 NeedsReview。
 - [待核实] View PO 坐标 107 的来源（疑早期非最大化窗口录制）及历史成功单确实走了「>> 已存在→跳过点击」分支，待下一张真实单或 PAD 诊断文件顺风车核对。
