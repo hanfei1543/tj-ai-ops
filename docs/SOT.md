@@ -3,12 +3,12 @@
 > 最后归档: 2026-12-02 11:58 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：payroll 任务——等用户回复 Ainul 迟到真实性 + 补 Sep2026.xls 算 10 月结转。
-- **当前焦点**：员工账号 5 人（Toh/Kat/KehLee/Sarah/Su，密码 6 位数字，staff+approver）已建好并逐个登录验证；生产网站登录已改用户名（main e60ba72 push、部署 e3fab89f success、bundle 已验证含「用户名」）。
-- **下一步**：①（接续）等用户回 Ainul 迟到口径 + 补 Sep2026.xls ②等用户确认 5 人放行权限是否收紧（现全 staff+approver，都能确认放行）。 ③（迁机前排队，从大脑 SOT 移入）用户登录生产收货页看列表 + 测异常路径（超收、重复发票是否被拦），交接单 /home/hermes/.hermes/handoffs/autonomy-v1.md
-- [待核实] Ainul 迟到 938/916min 系下午才打卡（Oct 13/14/20、Nov 3/17、11/25），是否请假/下午班未定。
-- **已排除/勿重试**：勿重跑 PO-000061（已入库已 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在，重跑=重复过账）；勿重投 PO-000060；勿手动 start worker 后再让 watchdog 也 start；勿直接把 needs_review 任务当失败重投（先查 IRS 真实单据）。；勿删生产 env `VITE_SUPABASE_SCHEMA=tj_preview`（删了收货页去 public 找表→空白）；勿把 tj_preview 当可清空的临时库（全部业务数据在此）；勿碰 V2 Designer。；勿把生产/预览 VITE_SUPABASE_ANON_KEY 改回 legacy eyJ 密钥（Supabase 2026-12-01 已禁用旧密钥=全站登录失败，须用 sb_publishable_ key）。
-- **对外简报**：生产网站登录修好了（Supabase 禁用旧密钥导致全员登录失败，已换新密钥并重新部署）。员工现在输名字+密码就能登录。还差 payroll 两件事：Ainul 迟到口径 + 补 9 月文件。
+- **接续锚点**：worker BOTP 检测——读账户手段失败需换（主窗标题=公司名，不含账户）；桥已恢复（9000 通）。
+- **当前焦点**：worker claim 前 BOTP 账户检测代码已实现未部署（worker-core requireBotpAccount + pad.isBotpLoggedIn + bridge-v3.12 irs_user，gr-worker 测试 59 全绿）；但读账户手段实测失败——IRS 主窗标题=「THIONG JOO HARDWARE & MACHINERY S/B」（公司名，非 frmMain，不含账户）。
+- **下一步**：① 换读 IRS 当前登录账户手段（候选：Log Off 确认框 Ctrl+O 触发读、状态栏字段、SQL 用户表；标题栏已排除）② start.bat 自启动+隐藏（用户 12-03 要求，未做）③ PO-000064/065 收货卡因=po_push pending（采购单未推 IRS）→ 推 IRS 录单→回填映射→放行→worker 跑 ④（排队）payroll：Ainul 迟到口径 + Sep2026.xls。
+- [待核实] IRS 当前登录账户的可靠读取手段；PO-000064/065 为何 po_push 停在 pending（2026-12-03T04:44 建，未 dispatched）。
+- **已排除/勿重试**：勿用主窗口标题栏判账户（实测=公司名 THIONG JOO，不含 BOTP）；勿重跑 PO-000061（已入库 ACK）；勿对 PO-000061 重发 GRN（GN26007150 已真实存在）；勿重投 PO-000060；勿手动 start worker 后 watchdog 也 start；勿把 needs_review 任务当失败重投（先查 IRS 真实单据）；勿删生产 env `VITE_SUPABASE_SCHEMA=tj_preview`；勿把 tj_preview 当可清空临时库；勿碰 V2 Designer；勿把 VITE_SUPABASE_ANON_KEY 改回 legacy eyJ 密钥。
+- **对外简报**：worker 已补「只认 BOTP 才跑」检查（代码测试全绿），但发现 IRS 窗口标题是公司名、读不到账户，要换个读法；桥已恢复。另外 PO-000064/065 收货卡在采购单还没推到 IRS。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -28,7 +28,10 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
-- (空)
+- [PROGRESS] worker BOTP 账户检测已实现未部署：worker-core claim 前加 requireBotpAccount（默认 true）+ isBotpLoggedIn 检测（非 BOTP→waiting_account 不 claim），pad-adapter 加 isBotpLoggedIn（经 bridge irs_user 读主窗标题），bridge-v3.12.js 加 irs_user 命令（PowerShell Get-Process MainWindowTitle），worker.mjs/config.example.env 加 TJ_GR_REQUIRE_BOTP_ACCOUNT。gr-worker 测试 59 全绿（新增 4 条检测测试）；npm test 435 pass/6 fail（6 fail 皆预先存在：worker-entry 脱敏 apikey:*** + gr-ui 文案）。
+- [PROGRESS] 读账户手段实测失败：bridge list-windows 读到 IRS 主窗（w-16911140, irsPOS.exe）标题=「THIONG JOO HARDWARE & MACHINERY S/B」（公司名），不含账户/BOTP；irs-pos-ui.md 记的「TitleBar: frmMain」实为 automation_id。故「读标题栏判含 BOTP」不成立，isBotpLoggedIn 会恒 false→worker 永不 claim（fail-closed）。须换手段。
+- [PROGRESS] 桥已恢复：用户双击 C:\irs\start.bat 后 9000 端口通，bridge version 返回 agent-desktop 1.2.0 windows。start.bat 前台 ssh 隧道留 cmd 黑窗（w-5048734）。
+- [PROGRESS] PO-000064/065 收货卡因定位：收货事件 GR-20261203-d0edf1e7（4000/S12 盛顺兴）waiting_mapping；outbox 显示 PO-000064(7869bc03)/065(722f6f87) 的 po_push 状态=pending（2026-12-03T04:44:30 建，未 dispatched），po_mappings 无此两单。即采购单还没推到 IRS 录单→无 IRS 单号→映射缺失→收货无法放行跑 worker。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00

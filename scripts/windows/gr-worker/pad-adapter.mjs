@@ -328,7 +328,36 @@ export function createPadAdapter(config = {}) {
     }
   }
 
-  return { isConnected, isReady, saveEntry, commitSave, readBack, readBackPo }
+  /**
+   * 读 IRS 当前登录账户（经 bridge 只读通道，不碰 PAD/IRS 界面）。
+   * 返回 true 仅当确认为机器人账户 BOTP；读不到/桥不可达/非 BOTP → false（fail-closed）。
+   * worker 在 claim 前调用：非 true 一律不领取（waiting_account），绝不干扰店员正常使用。
+   */
+  async function isBotpLoggedIn() {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 10000)
+    let r
+    try {
+      r = await fetch(bridgeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ args: ['irs_user'] }),
+        signal: controller.signal,
+      })
+    } catch {
+      return false
+    } finally {
+      clearTimeout(timer)
+    }
+    let resp = null
+    try { resp = await r.json() } catch { return false }
+    if (resp?.ok !== true) return false
+    // 判定依据：主窗口标题栏文本含 BOTP（大小写不敏感）。标题不含用户时 fail-closed → false。
+    const title = String(resp.title ?? resp.out ?? '').toUpperCase()
+    return title.includes('BOTP')
+  }
+
+  return { isConnected, isReady, isBotpLoggedIn, saveEntry, commitSave, readBack, readBackPo }
 }
 
 /**

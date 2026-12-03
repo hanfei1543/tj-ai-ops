@@ -68,6 +68,7 @@ function makeMocks({ ready = true, rpc, pad } = {}) {
   }
   const defaultPad = {
     isReady: () => ready,
+    isBotpLoggedIn: async () => true,
     isConnected: () => true,
     saveEntry: async (payload) => { calls.saveEntry.push(1); return draftFromPayload(payload) },
     commitSave: async () => { calls.commitSave.push(1); return { saved: true, irs_grn_no: 'GRN-MOCK-1', saved_at: '2026-11-13T02:00:00Z' } },
@@ -225,6 +226,7 @@ test('saveEntry（未保存录入）失败 → draft_failed 非终态，不碰 D
   const { worker } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async () => { throw new Error('PAD draft error') },
       commitSave: async () => ({ saved: true }),
       readBack: async () => ({}),
@@ -245,6 +247,7 @@ test('完整核对失败（草稿与 scope 不符）→ reconcile_failed 非终�
   const { worker } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p, (lines) => lines.map((l) => ({ ...l, qty: '999' }))),
       commitSave: async () => ({ saved: true }),
       readBack: async () => ({}),
@@ -275,6 +278,7 @@ test('commitSave 明确失败(saved:false) → needs_review，不回报 saved/ve
   const { worker } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => ({ saved: false, error: 'IRS 拒绝：单据已存在' }),
       readBack: async () => ({}),
@@ -295,6 +299,7 @@ test('commitSave 超时/断线（抛错）→ needs_review，绝不重试', asyn
   const { worker } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => { throw new Error('PAD 保存超时，结果不明') },
       readBack: async () => ({}),
@@ -315,6 +320,7 @@ test('readBack 失败 → needs_review（非 Failed），绝不伪造 verified',
   const { worker } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => ({ saved: true }),
       readBack: async () => { throw new Error('PAD_NOT_CONNECTED: readBack 未实现') },
@@ -368,6 +374,7 @@ test('save_attempted RPC 超时 → needs_review（不确定意图是否已持�
 function readyPad(track) {
   return {
     isReady: () => true,
+    isBotpLoggedIn: async () => true,
     isConnected: () => true,
     saveEntry: async (p) => draftFromPayload(p),
     commitSave: async () => { track.commit = (track.commit || 0) + 1; return { saved: true, irs_grn_no: 'GRN-MOCK-1' } },
@@ -564,6 +571,7 @@ test('readBack 返回 null → needs_review，绝不标 verified', async () => {
   const { worker, ledgerCalls } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => ({ saved: true }),
       readBack: async () => null,
@@ -579,6 +587,7 @@ test('readBack bridge_ok 非 true → needs_review，绝不标 verified', async 
   const { worker, ledgerCalls } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => ({ saved: true }),
       readBack: async () => ({ bridge_ok: 'yes', irs_grn_no: 'GRN-MOCK-1' }),
@@ -594,6 +603,7 @@ test('readBack 缺 GRN 号与证据来源 → needs_review，绝不标 verified'
   const { worker, ledgerCalls } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => ({ saved: true }),
       readBack: async () => ({ bridge_ok: true }),
@@ -733,6 +743,7 @@ test('commitSave 返回 helper 提交回执(submitted_unverified+身份) → 完
   const { worker, ledgerCalls } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => grCommitReceipt(payload),
       readBack: async () => ({ bridge_ok: true, irs_grn_no: 'GRN-MOCK-1' }),
@@ -756,6 +767,7 @@ test('commitSave 返回串单回执(irs_po_no 不符) → needs_review，不回�
   const { worker, ledgerCalls } = makeMocks({
     pad: {
       isReady: () => true,
+      isBotpLoggedIn: async () => true,
       saveEntry: async (p) => draftFromPayload(p),
       commitSave: async () => grCommitReceipt(payload, { irs_po_no: 'OTHER-PO' }),
       readBack: async () => ({ bridge_ok: true, irs_grn_no: 'GRN-MOCK-1' }),
@@ -771,4 +783,81 @@ test('commitSave 返回串单回执(irs_po_no 不符) → needs_review，不回�
   assert.equal(r.code, 'GR_COMMIT_RECEIPT_IDENTITY')
   assert.deepEqual(calls.result.map((a) => a.event_type), ['save_attempted', 'needs_review'])
   assert.ok(ledgerCalls.some((e) => e.phase === 'commit' && e.status === 'needs_review'))
+})
+
+// ===================== 新：IRS 登录账户检测（非 BOTP 不领取，不干扰店员） =====================
+test('IRS 账户检测：isBotpLoggedIn=false → waiting_account，不 claim 不碰界面', async () => {
+  const { worker, calls, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      isBotpLoggedIn: async () => false,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => ({}),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'waiting_account')
+  assert.equal(r.terminal, false)
+  assert.equal(calls.claim.length, 0)
+  assert.equal(calls.saveEntry.length, 0)
+  assert.deepEqual(ledgerCalls.map((e) => e.status), ['received', 'waiting_account'])
+})
+
+test('IRS 账户检测：读账户抛错（桥不可达）→ waiting_account（fail-closed，不 claim）', async () => {
+  const { worker, calls, ledgerCalls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      isBotpLoggedIn: async () => { throw new Error('bridge unreachable') },
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => ({}),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'waiting_account')
+  assert.equal(r.terminal, false)
+  assert.equal(r.reason, 'irs_user_read_failed')
+  assert.equal(calls.claim.length, 0)
+  assert.deepEqual(ledgerCalls.map((e) => e.status), ['received', 'waiting_account'])
+})
+
+test('IRS 账户检测：pad 缺 isBotpLoggedIn（强制模式）→ waiting_account（no_account_check_capability）', async () => {
+  const { worker, calls } = makeMocks({
+    pad: {
+      isReady: () => true,
+      // 刻意不提供 isBotpLoggedIn
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => ({}),
+    },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'waiting_account')
+  assert.equal(r.terminal, false)
+  assert.equal(r.reason, 'no_account_check_capability')
+  assert.equal(calls.claim.length, 0)
+})
+
+test('IRS 账户检测：requireBotpAccount=false 跳过检测，正常走 verified', async () => {
+  const calls = { claim: [] }
+  const ledger = createLedger({})
+  const worker = createWorker({
+    rpc: {
+      claim: async (taskId) => { calls.claim.push(taskId); return claimReceipt(taskId) },
+      result: async (a) => resultReceipt(a),
+    },
+    pad: {
+      isReady: () => true,
+      saveEntry: async (p) => draftFromPayload(p),
+      commitSave: async () => ({ saved: true }),
+      readBack: async () => ({ bridge_ok: true, irs_grn_no: 'GRN-MOCK-1' }),
+    },
+    ledger,
+    requireBotpAccount: false,
+    log: { log() {}, error() {} },
+  })
+  const r = await worker.processTask(makeEnvelope())
+  assert.equal(r.status, 'verified')
+  assert.equal(calls.claim.length, 1)
 })

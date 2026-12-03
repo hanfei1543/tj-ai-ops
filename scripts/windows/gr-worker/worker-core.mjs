@@ -342,7 +342,7 @@ export function verifyGrCommitReceipt(receipt, item) {
  *   now?: () => Date,
  * }} deps
  */
-export function createWorker({ rpc, pad, ledger, allowReal = false, log = console, now = () => new Date() } = {}) {
+export function createWorker({ rpc, pad, ledger, allowReal = false, requireBotpAccount = true, log = console, now = () => new Date() } = {}) {
   if (typeof rpc?.claim !== 'function' || typeof rpc?.result !== 'function') {
     throw new Error('createWorker 需要 rpc.claim / rpc.result')
   }
@@ -418,6 +418,27 @@ export function createWorker({ rpc, pad, ledger, allowReal = false, log = consol
     if (!pad.isReady()) {
       await record(item, PHASE.DELIVERY, 'waiting_pad', false, { ready: false })
       return { task_id: item.task_id, phase: PHASE.DELIVERY, status: 'waiting_pad', terminal: false, ok: true }
+    }
+
+    // —— 1.5) IRS 登录账户检测：非 BOTP 不领取（不干扰店员正常使用）——
+    // 默认强制（requireBotpAccount=true）。读不到账户/桥不可达/非 BOTP 一律不 claim，
+    // 账本记 waiting_account（非终态），留 Pending 等 BOTP 登录后下一轮再试。绝不碰 IRS 界面。
+    if (requireBotpAccount) {
+      if (typeof pad.isBotpLoggedIn !== 'function') {
+        await record(item, PHASE.DELIVERY, 'waiting_account', false, { reason: 'no_account_check_capability' })
+        return { task_id: item.task_id, phase: PHASE.DELIVERY, status: 'waiting_account', terminal: false, ok: true, reason: 'no_account_check_capability' }
+      }
+      let accountOk
+      try {
+        accountOk = await pad.isBotpLoggedIn()
+      } catch (e) {
+        await record(item, PHASE.DELIVERY, 'waiting_account', false, { reason: 'irs_user_read_failed', error: e?.message })
+        return { task_id: item.task_id, phase: PHASE.DELIVERY, status: 'waiting_account', terminal: false, ok: true, reason: 'irs_user_read_failed', error: e?.message }
+      }
+      if (accountOk !== true) {
+        await record(item, PHASE.DELIVERY, 'waiting_account', false, { irs_user: accountOk })
+        return { task_id: item.task_id, phase: PHASE.DELIVERY, status: 'waiting_account', terminal: false, ok: true, irs_user: accountOk }
+      }
     }
 
     // —— 2) claim（原子领取，lease 5 分钟）——

@@ -176,7 +176,9 @@ async function main() {
     bridgeUrl: env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000',
   })
   const allowReal = env.TJ_GR_ALLOW_REAL === 'true'
-  const grWorker = createWorker({ rpc, pad, ledger, allowReal, log: console })
+  // IRS 登录账户检测：默认强制（true）。非 BOTP 不领取，绝不干扰店员正常使用。
+  const requireBotpAccount = env.TJ_GR_REQUIRE_BOTP_ACCOUNT !== 'false'
+  const grWorker = createWorker({ rpc, pad, ledger, allowReal, requireBotpAccount, log: console })
 
   // —— PO 分支：默认关闭；只有显式配置 worker 自有队列目录才装配 ——
   // 不能指向 PAD Auto PO 正在扫描的 PO_Queue\Pending（两边会抢文件）。
