@@ -5,7 +5,7 @@
 ## 1 当前焦点与下一步
 - **接续锚点**：网站中英双语已上线生产（main 3f2a525，CF 部署 27923638 success，线上入口包含 tj_lang/英文词库且仍内联 tj_preview）。下一步=今晚 19:55 后验收开场重置 + 20:00 MYT 派单器开跑；i18n 待用户/店员目视反馈。
 - **当前焦点**：用户 12-03 定调「白天网站累积、每晚 20:00–03:00 无人自动跑」+ 网站加英文版。worker 侧开场重置/03:00 收尾已部署（manifest v21）；网站侧批量放行已通过 VPS crontab 运行窗实现（两条派单器只在 UTC 12–18 时＝马来 20:00–02:59 每分钟跑，备份 scratch/crontab.bak.20261204T0543）。i18n 待术语定稿后实施。
-- **下一步**：① 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json 验收重置序列，确认 12:00Z 起派单器日志恢复 ② 收集店员对英文界面反馈（未做真实账号登录后的浏览器验收）③ 工作分支 feature/stage28-gr-dispatch 不含 main 的 e60ba72/3f2a525，以后从工作分支推 main 前必须先合并 origin/main ④ 多行 GRN 逐行改数量仍无真机证据 ⑤ Hermes 换会话自动续设计待用户定。
+- **下一步**：① 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json 验收重置序列，确认 12:00Z 起派单器日志恢复 ② 收集店员对英文界面反馈（未做真实账号登录后的浏览器验收）③ 工作分支已合并 origin/main（8e07269，含 e60ba72 登录改动 + 3f2a525 双语），web/ 与线上一致 ④ 多行 GRN 逐行改数量仍无真机证据 ⑤ Hermes 换会话自动续设计待用户定。
 - [机器铁证] 12-03 09:38 mapping_set PO26000821→10:32 task verified；SQL post_readback distinct_doc_nos=["GN26007207"]、row_count=3；主仓 scripts/windows/gr-worker/worker.mjs node --check FAIL（L132/133 字面 ***），worktree fix/pad-request-timeout-by-lines 的 e4f65f7 修复后 OK；npm run test 在 worktree 482/478 pass/4 fail（基线 472/464/8）。
 - [待核实] PO 录单超时按行数（base 180s+每行 90s、封顶 30min，commit c120db5）未经真机验证；GR req 新增 expires_at 字段 PAD 侧是否严格白名单未验；多行 GRN 逐行改数量仍无真机证据（066 全收、人工录）。
 - [待核实] 清 19 张测试收货单仅备份完成，删除未执行，库内仍是 35 张。
