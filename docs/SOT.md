@@ -1,6 +1,6 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-12-04 05:42 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
+> 最后归档: 2026-12-04 09:59 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
 - **接续锚点**：网站中英双语已上线生产（main 3f2a525，CF 部署 27923638 success，线上入口包含 tj_lang/英文词库且仍内联 tj_preview）。下一步=今晚 19:55 后验收开场重置 + 20:00 MYT 派单器开跑；i18n 待用户/店员目视反馈。
@@ -31,10 +31,7 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
-- [PROGRESS] 2026-12-04 05:47Z 派单器 crontab 加运行窗（UTC 12-18），窗外 05:44/05:45 日志未增长；纠正原方案 CRON_TZ（本机 cron 不支持）。Gemini 术语回复已落盘 149 键，待审。
-- [PROGRESS] 2026-12-04 06:10Z i18n：Gemini 149 词采纳136/改13 定稿；子代理翻余下252条，我抽审116条修4处；401条入 docs/i18n/en.json，校验6项PASS。[待核实] 店员实际可读性未经真人验证
-- [PROGRESS] 2026-12-04 06:20Z 用户授权「装完直接上线不用预览」：在 worktree /home/hermes/worktrees/TJ-AI-Ops-i18n（分支 feature/i18n-en，基于 origin/main e60ba72）由子代理 deleg_3d2f1c4e 实装中英切换，默认中文；验收后 push main 触发 CF 部署。
-- [PROGRESS] 2026-12-04 09:45Z [机器铁证] 3f2a525 推 main（e60ba72 快进），CF production 27923638 deploy success；测试前后 429/8 一致；Excel 导出 tjPoExcel.ts 未改。worktree /home/hermes/worktrees/TJ-AI-Ops-i18n 保留。
+- (空)
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
