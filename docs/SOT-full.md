@@ -2006,3 +2006,7 @@
 - 2026-12-04 06:10Z i18n：Gemini 149 词采纳136/改13 定稿；子代理翻余下252条，我抽审116条修4处；401条入 docs/i18n/en.json，校验6项PASS。[待核实] 店员实际可读性未经真人验证
 - 2026-12-04 06:20Z 用户授权「装完直接上线不用预览」：在 worktree /home/hermes/worktrees/TJ-AI-Ops-i18n（分支 feature/i18n-en，基于 origin/main e60ba72）由子代理 deleg_3d2f1c4e 实装中英切换，默认中文；验收后 push main 触发 CF 部署。
 - 2026-12-04 09:45Z [机器铁证] 3f2a525 推 main（e60ba72 快进），CF production 27923638 deploy success；测试前后 429/8 一致；Excel 导出 tjPoExcel.ts 未改。worktree /home/hermes/worktrees/TJ-AI-Ops-i18n 保留。
+
+## 2026-12-04 10:59 — PO 搜索框、合并同供应商筛选、订货单抬头上线 b79c79d
+
+- 2026-12-04 10:41 UTC PO 列表加 Supplier 搜索框（名称/代码/单号）；合并模式勾第一张后只显示同 Supplier Code 可合并单；Copy for Vendor 抬头改 THIONG JOO HARDWARE & MACHINERY SDN BHD。main b79c79d，CF 部署 ae1a1f60 success，线上包已核对（含 tj_preview、新抬头，旧抬头已无）。[待核实] 未做登录后浏览器目视。
