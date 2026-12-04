@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -56,24 +57,24 @@ function fmtDate(iso: string): string {
 /** PO 状态徽章：区分普通单 / 合并单 / 合并占用 / 已合并 */
 function poStatusBadge(status: string, poType: string): { label: string; cls: string } {
   if (poType === 'combined') {
-    if (status === 'pending_approval') return { label: '合并单·待审批', cls: 'bg-amber-100 text-amber-700' }
-    if (status === 'exported') return { label: '合并单·已导出', cls: 'bg-emerald-100 text-emerald-700' }
-    if (status === 'pending_push') return { label: '合并单·推送中', cls: 'bg-blue-100 text-blue-700' }
-    return { label: '合并单', cls: 'bg-violet-100 text-violet-700' }
+    if (status === 'pending_approval') return { label: t('po.badge.merged_pending'), cls: 'bg-amber-100 text-amber-700' }
+    if (status === 'exported') return { label: t('po.badge.merged_exported'), cls: 'bg-emerald-100 text-emerald-700' }
+    if (status === 'pending_push') return { label: t('po.badge.merged_pushing'), cls: 'bg-blue-100 text-blue-700' }
+    return { label: t('po.badge.merged'), cls: 'bg-violet-100 text-violet-700' }
   }
   switch (status) {
     case 'exported':
-      return { label: '已导出', cls: 'bg-emerald-100 text-emerald-700' }
+      return { label: t('po.badge.exported'), cls: 'bg-emerald-100 text-emerald-700' }
     case 'pending_push':
-      return { label: '推送中…', cls: 'bg-blue-100 text-blue-700' }
+      return { label: t('po.badge.pushing'), cls: 'bg-blue-100 text-blue-700' }
     case 'combining':
-      return { label: '合并中', cls: 'bg-blue-100 text-blue-700' }
+      return { label: t('po.badge.combining'), cls: 'bg-blue-100 text-blue-700' }
     case 'combined':
-      return { label: '已合并', cls: 'bg-slate-200 text-slate-600' }
+      return { label: t('po.badge.combined'), cls: 'bg-slate-200 text-slate-600' }
     case 'pending_approval':
-      return { label: '待审批', cls: 'bg-amber-100 text-amber-700' }
+      return { label: t('po.badge.pending_approval'), cls: 'bg-amber-100 text-amber-700' }
     default:
-      return { label: '未导出', cls: 'bg-amber-100 text-amber-700' }
+      return { label: t('po.badge.not_exported'), cls: 'bg-amber-100 text-amber-700' }
   }
 }
 
@@ -215,7 +216,7 @@ function SupplierPicker({
             inputRef.current?.focus()
           }}
           className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-100 hover:text-slate-600"
-          aria-label="更换供应商"
+          aria-label={t('po.supplier.aria_change')}
         >
           <X className="h-4 w-4" />
         </button>
@@ -233,7 +234,7 @@ function SupplierPicker({
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
           onFocus={() => results.length > 0 && setOpen(true)}
-          placeholder="搜索供应商（编号或名称）…"
+          placeholder={t('po.supplier.placeholder')}
           className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
         />
         {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
@@ -259,7 +260,7 @@ function SupplierPicker({
             </li>
           ))}
           {results.length === 0 && !loading && (
-            <li className="px-4 py-3 text-sm text-slate-400">没有匹配的供应商</li>
+            <li className="px-4 py-3 text-sm text-slate-400">{t('po.supplier.empty')}</li>
           )}
         </ul>
       )}
@@ -349,7 +350,7 @@ function PoList({
       const r = await listPos()
       setPos(r)
     } catch (e: any) {
-      setError(e.message || '推送请求失败')
+      setError(e.message || t('po.list.err.push_failed'))
     } finally {
       setExportingId('')
     }
@@ -359,7 +360,7 @@ function PoList({
   function toggleSelect(p: PoHeader) {
     if (!isCombinableSource(p)) {
       setError(
-        `采购单 ${p.po_id} 不能作为合并来源：必须是未冻结的 standard confirmed 单（当前 ${p.po_type}/${p.status}${p.frozen ? '/已冻结' : ''}）`,
+        t('po.list.err.not_combinable', { po_id: p.po_id, po_type: p.po_type, status: p.status + (p.frozen ? t('po.badge.frozen_suffix') : '') }),
       )
       return
     }
@@ -371,7 +372,7 @@ function PoList({
     }
     const already = pos.find((x) => selected.has(x.id))
     if (already && already.supplier_code !== p.supplier_code) {
-      setError('只能合并相同 Supplier Code 的采购单')
+      setError(t('po.list.err.supplier_mismatch'))
       return
     }
     const next = new Set(selected)
@@ -382,7 +383,7 @@ function PoList({
 
   function handleCombine() {
     if (selected.size < 2) {
-      setError('请至少勾选两张尚未推送的采购单')
+      setError(t('po.list.err.select_two'))
       return
     }
     onCombine(Array.from(selected))
@@ -393,18 +394,18 @@ function PoList({
       <div className="mx-auto max-w-3xl">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold leading-tight text-slate-900">采购单</h1>
+            <h1 className="text-2xl font-bold leading-tight text-slate-900">{t('po.noun')}</h1>
             <p className="text-sm font-medium text-slate-500">Purchase Order</p>
-            <p className="mt-1 text-sm text-slate-500">建立采购单、导出 Excel 交给 PAD 录入 IRS</p>
+            <p className="mt-1 text-sm text-slate-500">{t('po.list.desc')}</p>
             {IS_PREVIEW_SCHEMA && (
               <p className="mt-1 text-xs text-amber-600">
-                预览环境：保存 PO / 登记收货需要登录身份 →
+                {t('po.list.preview_hint')}
                 <button
                   type="button"
                   onClick={() => navigate('/tj-po-system/receipts')}
                   className="ml-1 font-semibold underline"
                 >
-                  收货中心登录
+                  {t('po.list.receipt_login')}
                 </button>
               </p>
             )}
@@ -423,28 +424,28 @@ function PoList({
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              <Merge className="h-4 w-4" /> 合并采购单
+              <Merge className="h-4 w-4" /> {t('combine.title')}
             </button>
             <button
               type="button"
               onClick={onCreate}
               className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
             >
-              <Plus className="h-4 w-4" /> 新建采购单
+              <Plus className="h-4 w-4" /> {t('po.list.btn.new')}
             </button>
           </div>
         </header>
 
         {combineMode && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <span className="text-sm text-emerald-800">合并模式：勾选两张以上相同 Supplier、尚未推送的采购单</span>
+            <span className="text-sm text-emerald-800">{t('po.list.combine_mode_hint')}</span>
             <button
               type="button"
               onClick={handleCombine}
               disabled={selected.size < 2}
               className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
             >
-              合并 ({selected.size})
+              {t('po.list.btn.combine_count', { count: selected.size })}
             </button>
           </div>
         )}
@@ -455,17 +456,17 @@ function PoList({
 
         {loading ? (
           <div className="flex items-center justify-center py-20 text-slate-400">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中…
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('common.loading')}
           </div>
         ) : pos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
-            <p className="text-slate-500">还没有采购单</p>
+            <p className="text-slate-500">{t('po.list.empty')}</p>
             <button
               type="button"
               onClick={onCreate}
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
             >
-              <Plus className="h-4 w-4" /> 建立第一张采购单
+              <Plus className="h-4 w-4" /> {t('po.list.btn.create_first')}
             </button>
           </div>
         ) : (
@@ -512,18 +513,18 @@ function PoList({
                     </div>
                     <div className="mt-1 truncate text-sm text-slate-700">{p.supplier_name}</div>
                     <div className="mt-0.5 text-xs text-slate-400">
-                      {p.supplier_code} · {p.line_count ?? 0} 项 · {fmtDate(p.created_at)}
+                      {t('po.list.line_summary', { supplier_code: p.supplier_code, line_count: p.line_count ?? 0, created_at: fmtDate(p.created_at) })}
                       {p.source_po_ids && p.source_po_ids.length > 0 && (
-                        <span className="ml-1 text-slate-300">← 来源 {p.source_po_ids.join(', ')}</span>
+                        <span className="ml-1 text-slate-300">{t('po.list.source_from', { po_ids: p.source_po_ids.join(', ') })}</span>
                       )}
                     </div>
                   </button>
                   {!combineMode && p.po_type === 'combined' && p.status === 'confirmed' && (
                     <span
                       className="shrink-0 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-500"
-                      title="合并单永久冻结推送：只能在内部核对/导出 Excel"
+                      title={t('po.list.frozen_title')}
                     >
-                      已冻结·不可推送
+                      {t('po.list.frozen_badge')}
                     </span>
                   )}
                   {!combineMode && receivable && (
@@ -533,12 +534,13 @@ function PoList({
                       disabled={!IS_PREVIEW_SCHEMA}
                       title={
                         IS_PREVIEW_SCHEMA
-                          ? '登记本次收货（预览环境，需登录）'
-                          : '统一收货只在预览环境启用（生产 GR 入口硬禁用）'
+                          ? t('po.list.register_title_preview')
+                          : t('po.list.register_title_prod')
                       }
                       className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      登记本次收货
+                      {/* 登记本次收货：仅在预览环境启用。 */}
+                    {t('po.list.btn.register_receipt')}
                     </button>
                   )}
                   {!combineMode && p.status === 'confirmed' && p.po_type !== 'combined' && !combinedSourcePoNumbers.has(p.po_id) && !IS_PREVIEW_SCHEMA && (
@@ -549,7 +551,8 @@ function PoList({
                       className="flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                     >
                       {exportingId === p.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                      发送采购 PO 到电脑
+                      {/* 发送采购 PO 到电脑：保持现有推送流程。 */}
+                          {t('po.list.btn.push')}
                     </button>
                   )}
                 </li>
@@ -666,7 +669,7 @@ function PoEditor({
     // Preview：旧表直写（update line_no）已撤销；顺序在保存时随 po_save 一起落库
     if (savedPoId && next.every((l) => l.lineId) && !IS_PREVIEW_SCHEMA) {
       reorderLines(savedPoId, next.map((l) => l.lineId!)).catch((e) =>
-        setError(e.message || '排序保存失败')
+        setError(e.message || t('po.err.sort_save'))
       )
     }
   }
@@ -705,12 +708,12 @@ function PoEditor({
 
   function buildLines(): PoLineInput[] | null {
     if (!supplier) {
-      setError('请先选择供应商')
+      setError(t('po.err.need_supplier'))
       return null
     }
     const valid = lines.filter((l) => l.item)
     if (valid.length === 0) {
-      setError('请至少加入一个商品')
+      setError(t('po.err.need_item'))
       return null
     }
     try {
@@ -726,7 +729,7 @@ function PoEditor({
         })),
       )
     } catch (e) {
-      setError(e instanceof Error ? e.message : '商品明细不合法')
+      setError(e instanceof Error ? e.message : t('po.err.invalid_lines'))
       return null
     }
   }
@@ -735,7 +738,7 @@ function PoEditor({
 
   async function doSave(by?: string): Promise<PoHeader | null> {
     if (locked) {
-      setError('已批准冻结的合并单不能在普通编辑器保存：请用合并单页面按 ID 查看')
+      setError(t('po.err.locked_save'))
       return null
     }
     const parsed = buildLines()
@@ -755,7 +758,7 @@ function PoEditor({
       setPoStatus(po.status)
       return po
     } catch (e: any) {
-      setError(e.message || '保存失败')
+      setError(e.message || t('po.err.save_failed'))
       return null
     } finally {
       setSaving(false)
@@ -782,7 +785,7 @@ function PoEditor({
 
   async function handleCopy() {
     if (!supplier) {
-      setError('请先选择供应商')
+      setError(t('po.err.need_supplier'))
       return
     }
     const text = buildCopyText(lines)
@@ -791,25 +794,25 @@ function PoEditor({
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } else {
-      setError('复制失败，请手动复制')
+      setError(t('po.err.copy_failed'))
     }
   }
 
   async function handleDelete() {
     if (!savedPoId) return
-    if (!window.confirm('确定删除这张采购单吗？此操作不可恢复。')) return
+    if (!window.confirm(t('po.confirm.delete'))) return
     try {
       await deletePo(savedPoId)
       onSaved()
     } catch (e: any) {
-      setError(e.message || '删除失败')
+      setError(e.message || t('po.err.delete_failed'))
     }
   }
 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-400">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中…
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('common.loading')}
       </div>
     )
   }
@@ -824,10 +827,10 @@ function PoEditor({
             onClick={onBack}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"
           >
-            <ArrowLeft className="h-4 w-4" /> 返回
+            <ArrowLeft className="h-4 w-4" /> {t('common.back')}
           </button>
           <h1 className="whitespace-nowrap text-lg font-bold text-slate-900">
-            {savedPoId ? `编辑 ${savedPoId}` : '新建采购单'}
+            {savedPoId ? t('po.editor.title_edit', { po_id: savedPoId }) : t('po.list.btn.new')}
           </h1>
           <div className="w-16" />
         </div>
@@ -838,35 +841,36 @@ function PoEditor({
 
         {locked && (
           <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            该合并单已批准冻结：普通编辑器只读，不能在这里保存（会破坏冻结字段）。
+            {t('po.editor.locked_notice')}
             <button
               type="button"
               onClick={() => navigate(`/tj-po-system/combine?id=${savedPoId}`)}
               className="ml-2 font-semibold underline"
             >
-              打开合并单页面查看
+              {t('po.editor.locked_link')}
             </button>
           </div>
         )}
 
         {savedPoId && poStatus === 'confirmed' && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <span className="text-sm text-emerald-800">这张采购单已确认：收货请走「登记本次收货」，不要在这里改数量。</span>
+            <span className="text-sm text-emerald-800">{t('po.editor.confirmed_notice')}</span>
             <button
               type="button"
               onClick={() => navigate(`/tj-po-system/receipts/new?po_ids=${savedPoId}`)}
               disabled={!IS_PREVIEW_SCHEMA}
-              title={IS_PREVIEW_SCHEMA ? '' : '统一收货只在预览环境启用'}
+              title={IS_PREVIEW_SCHEMA ? '' : t('po.editor.confirmed_title_prod')}
               className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              登记本次收货
+              {/* 登记本次收货：仅在预览环境启用。 */}
+                    {t('po.list.btn.register_receipt')}
             </button>
           </div>
         )}
 
         {/* 供应商 */}
         <section className="mb-5">
-          <label className="mb-1.5 block text-sm font-medium text-slate-600">供应商</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-600">{t('po.form.supplier')}</label>
           <SupplierPicker
             value={supplier}
             autoFocus={!poId}
@@ -882,18 +886,18 @@ function PoEditor({
         {/* 商品行 */}
         <section className="mb-5">
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-600">商品明细</label>
-            <span className="text-xs text-slate-400">Tab 移动 · Enter 确认/下一行</span>
+            <label className="text-sm font-medium text-slate-600">{t('po.form.lines')}</label>
+            <span className="text-xs text-slate-400">{t('po.form.kbd_hint')}</span>
           </div>
 
           {/* 表头（桌面） */}
           <div className="hidden grid-cols-[28px_1fr_1.6fr_80px_90px_90px_40px] gap-2 px-2 pb-1 text-xs text-slate-400 md:grid">
             <span />
-            <span>商品编号</span>
-            <span>描述</span>
-            <span className="text-right">数量</span>
-            <span className="text-right">单价(RM)</span>
-            <span className="text-right">单位</span>
+            <span>{t('po.form.col.item_code')}</span>
+            <span>{t('po.form.col.description')}</span>
+            <span className="text-right">{t('po.form.qty')}</span>
+            <span className="text-right">{t('po.form.col.price_rm')}</span>
+            <span className="text-right">{t('po.form.uom')}</span>
             <span />
           </div>
 
@@ -935,17 +939,17 @@ function PoEditor({
             onClick={addLine}
             className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-emerald-600 hover:bg-emerald-50"
           >
-            <Plus className="h-4 w-4" /> 加一行商品
+            <Plus className="h-4 w-4" /> {t('po.form.add_line')}
           </button>
         </section>
 
         {/* 备注 */}
         <section className="mb-6">
-          <label className="mb-1.5 block text-sm font-medium text-slate-600">备注（可选）</label>
+          <label className="mb-1.5 block text-sm font-medium text-slate-600">{t('po.form.notes')}</label>
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="例如：本月补货"
+            placeholder={t('po.form.notes_placeholder')}
             className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           />
         </section>
@@ -960,7 +964,7 @@ function PoEditor({
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-              {copied ? '已复制' : '复制给Supplier'}
+              {copied ? t('po.form.copied') : t('po.form.copy')}
             </button>
             {savedPoId && !locked && (
               <button
@@ -968,7 +972,7 @@ function PoEditor({
                 onClick={handleDelete}
                 className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50"
               >
-                <Trash2 className="h-4 w-4" /> 删除
+                <Trash2 className="h-4 w-4" /> {t('common.delete')}
               </button>
             )}
           </div>
@@ -979,7 +983,7 @@ function PoEditor({
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            保存
+            {t('common.save')}
           </button>
         </div>
       </div>
@@ -988,7 +992,7 @@ function PoEditor({
       {showPersonPicker && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h3 className="mb-3 text-base font-semibold text-slate-900">谁开的单？</h3>
+            <h3 className="mb-3 text-base font-semibold text-slate-900">{t('po.form.picker.title')}</h3>
             <div className="space-y-2">
               {CREATED_BY_OPTIONS.map((name) => (
                 <button
@@ -1006,7 +1010,7 @@ function PoEditor({
               onClick={() => setShowPersonPicker(false)}
               className="mt-3 w-full rounded-xl px-4 py-2 text-sm text-slate-500 hover:bg-slate-100"
             >
-              取消
+              {t('common.cancel')}
             </button>
           </div>
         </div>
@@ -1134,7 +1138,7 @@ function LineRow({
       {/* 左把手栏：拖曳 + 上移/下移 */}
       <div className="flex w-8 shrink-0 flex-col items-center justify-center gap-1 rounded-l-xl border-r border-slate-100 bg-slate-50 py-2">
         {frozen ? (
-          <Lock className="h-4 w-4 text-slate-300" aria-label="已批准冻结，不可重新排序" />
+          <Lock className="h-4 w-4 text-slate-300" aria-label={t('po.aria.locked_sort')} />
         ) : (
           <>
             <button
@@ -1146,8 +1150,8 @@ function LineRow({
               }}
               onDragEnd={onDragEnd}
               className="cursor-grab rounded p-0.5 text-slate-300 hover:text-slate-500 active:cursor-grabbing"
-              aria-label="拖曳排序"
-              title="拖曳排序"
+              aria-label={t('po.aria.drag')}
+              title={t('po.aria.drag')}
             >
               <GripVertical className="h-4 w-4" />
             </button>
@@ -1156,8 +1160,8 @@ function LineRow({
               onClick={onMoveUp}
               disabled={index === 0}
               className="rounded p-0.5 text-slate-300 hover:bg-slate-100 hover:text-slate-500 disabled:opacity-30"
-              aria-label="上移"
-              title="上移"
+              aria-label={t('po.aria.move_up')}
+              title={t('po.aria.move_up')}
             >
               <ChevronUp className="h-3.5 w-3.5" />
             </button>
@@ -1165,8 +1169,8 @@ function LineRow({
               type="button"
               onClick={onMoveDown}
               className="rounded p-0.5 text-slate-300 hover:bg-slate-100 hover:text-slate-500"
-              aria-label="下移"
-              title="下移"
+              aria-label={t('po.aria.move_down')}
+              title={t('po.aria.move_down')}
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
@@ -1189,7 +1193,7 @@ function LineRow({
             }}
             onKeyDown={onItemKeyDown}
             onFocus={() => results.length > 0 && setOpen(true)}
-            placeholder={line.item ? '' : '搜商品（名称或编号）…'}
+            placeholder={line.item ? '' : t('po.form.item_search_placeholder')}
             className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 ${
               line.item
                 ? 'border-emerald-200 bg-emerald-50 font-medium text-slate-800'
@@ -1216,7 +1220,7 @@ function LineRow({
                 </li>
               ))}
               {results.length === 0 && !searching && (
-                <li className="px-3 py-2 text-xs text-slate-400">没有匹配的商品</li>
+                <li className="px-3 py-2 text-xs text-slate-400">{t('po.form.item_search_empty')}</li>
               )}
             </ul>
           )}
@@ -1241,7 +1245,7 @@ function LineRow({
                 onQtyEnter()
               }
             }}
-            placeholder="数量"
+            placeholder={t('po.form.qty')}
             inputMode="decimal"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           />
@@ -1261,7 +1265,7 @@ function LineRow({
                 onPriceEnter()
               }
             }}
-            placeholder="单价"
+            placeholder={t('po.form.price')}
             inputMode="decimal"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           />
@@ -1279,7 +1283,7 @@ function LineRow({
             onClick={onRemove}
             disabled={!canRemove}
             className="rounded-lg p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500 disabled:opacity-30"
-            aria-label="删除此行"
+            aria-label={t('po.aria.delete_row')}
           >
             <Trash2 className="h-4 w-4" />
           </button>

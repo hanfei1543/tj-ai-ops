@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 // 统一收货可信身份：Supabase Auth password 登录（仅预览工作流）。
 // 角色来自 tj_gr_api('session') 的服务端结果，前端不维护角色表、不硬编码凭据。
 import { useCallback, useEffect, useState } from 'react'
@@ -20,7 +21,7 @@ function displayNameOf(user: {
   user_metadata?: Record<string, unknown> | null
 }): string {
   const meta = user.user_metadata ?? {}
-  const fromMeta = [meta.full_name, meta.name, meta.display_name].find(
+  const fromMeta = [meta.username, meta.full_name, meta.name, meta.display_name].find(
     (v) => typeof v === 'string' && v.trim(),
   ) as string | undefined
   if (fromMeta) return fromMeta.trim()
@@ -28,27 +29,35 @@ function displayNameOf(user: {
   return email.includes('@') ? email.split('@')[0] : email
 }
 
-/** 密码登录（Supabase Auth）。仅预览环境启用；错误信息原样抛给界面 */
-export async function signInWithPassword(email: string, password: string): Promise<void> {
+/** 员工用户名 → 内部邮箱（大小写不敏感登录；显示名保留大小写，见 displayNameOf） */
+const USERNAME_DOMAIN = 'tj-preview.internal'
+
+export function usernameToEmail(username: string): string {
+  const u = username.trim().toLowerCase()
+  return u ? `${u}@${USERNAME_DOMAIN}` : ''
+}
+
+/** 用户名+密码登录（Supabase Auth）。仅预览环境启用；用户名大小写不敏感 */
+export async function signInWithUsername(username: string, password: string): Promise<void> {
   if (!IS_PREVIEW_SCHEMA) {
-    throw new Error('仅供预览环境登录：生产环境不使用新的可信身份界面')
+    throw new Error(t('auth.err.preview_only'))
   }
-  const e = email.trim()
-  if (!e || !password) throw new Error('请输入邮箱与密码')
-  const { error } = await supabase.auth.signInWithPassword({ email: e, password })
-  if (error) throw new Error(`登录失败：${error.message}`)
+  const email = usernameToEmail(username)
+  if (!email || !password) throw new Error(t('auth.err.missing_credentials'))
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(t('auth.err.login', { msg: error.message }))
 }
 
 export async function signOutGr(): Promise<void> {
   const { error } = await supabase.auth.signOut()
-  if (error) throw new Error(`退出失败：${error.message}`)
+  if (error) throw new Error(t('auth.err.logout', { msg: error.message }))
 }
 
 /** 读取当前 auth session + 服务端角色；没有登录返回 null */
 export async function loadGrIdentity(): Promise<GrIdentity | null> {
   if (!IS_PREVIEW_SCHEMA) return null
   const { data, error } = await supabase.auth.getSession()
-  if (error) throw new Error(`读取登录状态失败：${error.message}`)
+  if (error) throw new Error(t('auth.err.session', { msg: error.message }))
   const user = data.session?.user
   if (!user) return null
 
@@ -80,7 +89,7 @@ export function useGrIdentity() {
     try {
       setIdentity(await loadGrIdentity())
     } catch (e) {
-      setError(e instanceof Error ? e.message : '读取身份失败')
+      setError(e instanceof Error ? e.message : t('auth.err.identity'))
     } finally {
       setLoading(false)
     }

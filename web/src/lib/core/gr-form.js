@@ -1,3 +1,4 @@
+import { t } from '../../i18n/runtime.js'
 // 统一收货（GR）表单规则 —— 纯逻辑，无 IO、无 React。
 //
 // 冻结口径：
@@ -75,21 +76,21 @@ export function isValidDateOnly(value) {
  * 校验一个 decimal string（不转 Number）。
  * @returns {{ok: true, value: string} | {ok: false, error: string}}
  */
-export function parseDecimalString(raw, { field = '数量', allowZero = true } = {}) {
+export function parseDecimalString(raw, { field = t('po.form.qty'), allowZero = true } = {}) {
   if (isBlank(raw)) {
-    return { ok: false, error: `${field}不能为空（0 也必须明确填写）` }
+    return { ok: false, error: t('gr.dec.empty', { field: field }) }
   }
   const s = String(raw).trim()
   const normalized = s.replace(/^[−–—]/, '-')
   if (normalized.startsWith('-')) {
-    return { ok: false, error: `${field}不能为负数：${s}` }
+    return { ok: false, error: t('gr.dec.negative', { field: field, value: s }) }
   }
   if (!DECIMAL.test(normalized)) {
-    return { ok: false, error: `${field}不是有效数字：${s}` }
+    return { ok: false, error: t('gr.dec.invalid', { field: field, value: s }) }
   }
   const value = normalized.startsWith('+') ? normalized.slice(1) : normalized
   if (!allowZero && /^0+(\.0+)?$/.test(value)) {
-    return { ok: false, error: `${field}必须大于 0` }
+    return { ok: false, error: t('gr.dec.positive', { field: field }) }
   }
   return { ok: true, value }
 }
@@ -173,25 +174,25 @@ export function capabilities(identity) {
 export function receiptStatusBadge(status) {
   const raw = String(status ?? '').trim()
   const map = {
-    draft: ['草稿', 'bg-slate-100 text-slate-600'],
-    saved: ['草稿已保存', 'bg-slate-100 text-slate-600'],
-    submitted: ['已提交，等审批', 'bg-amber-100 text-amber-700'],
-    pending_approval: ['等审批', 'bg-amber-100 text-amber-700'],
-    approved: ['已批准，等待录入', 'bg-emerald-100 text-emerald-700'],
-    waiting_mapping: ['等待登记 IRS 采购单号', 'bg-amber-100 text-amber-700'],
-    released: ['已提交，等待录入', 'bg-emerald-100 text-emerald-700'],
-    in_progress: ['IRS 录入中', 'bg-blue-100 text-blue-700'],
-    saved_unverified: ['已录入，待核对', 'bg-blue-100 text-blue-700'],
-    verified: ['收货完成', 'bg-emerald-100 text-emerald-700'],
-    needs_review: ['需要人工核对', 'bg-red-100 text-red-700'],
-    failed_unsaved: ['处理失败（未写入）', 'bg-red-100 text-red-700'],
-    rejected: ['已拒绝', 'bg-slate-200 text-slate-600'],
-    cancelled: ['已取消', 'bg-slate-200 text-slate-600'],
+    draft: [t('gr.status.draft'), 'bg-slate-100 text-slate-600'],
+    saved: [t('gr.status.saved'), 'bg-slate-100 text-slate-600'],
+    submitted: [t('gr.status.submitted'), 'bg-amber-100 text-amber-700'],
+    pending_approval: [t('gr.status.pending_approval'), 'bg-amber-100 text-amber-700'],
+    approved: [t('gr.status.approved'), 'bg-emerald-100 text-emerald-700'],
+    waiting_mapping: [t('gr.status.waiting_mapping'), 'bg-amber-100 text-amber-700'],
+    released: [t('gr.status.released'), 'bg-emerald-100 text-emerald-700'],
+    in_progress: [t('gr.status.in_progress'), 'bg-blue-100 text-blue-700'],
+    saved_unverified: [t('gr.status.saved_unverified'), 'bg-blue-100 text-blue-700'],
+    verified: [t('gr.status.verified'), 'bg-emerald-100 text-emerald-700'],
+    needs_review: [t('gr.detail.review_title'), 'bg-red-100 text-red-700'],
+    failed_unsaved: [t('gr.status.failed_unsaved'), 'bg-red-100 text-red-700'],
+    rejected: [t('gr.status.rejected'), 'bg-slate-200 text-slate-600'],
+    cancelled: [t('gr.status.cancelled'), 'bg-slate-200 text-slate-600'],
   }
   const hit = map[raw]
   if (hit) return { label: hit[0], cls: hit[1], raw, known: true }
   return {
-    label: raw ? `状态：${raw}` : '状态未知',
+    label: raw ? t('gr.status.unknown_prefix', { raw: raw }) : t('gr.status.unknown'),
     cls: 'bg-slate-200 text-slate-600',
     raw,
     known: false,
@@ -202,25 +203,25 @@ export function receiptStatusBadge(status) {
 export function taskStatusBadge(status) {
   const raw = String(status ?? '').trim()
   const map = {
-    ready: '排队中',
-    planned: '排队中',
-    queued: '排队中',
-    pending: '排队中',
-    claimed: '正在录入',
-    save_attempted: '正在保存',
-    sent: '正在录入',
-    dispatched: '正在录入',
-    saved_unverified: '已录入，待核对',
-    verified: '收货完成',
-    done: '收货完成',
-    completed: '收货完成',
-    failed_unsaved: '处理失败，需人工处理',
-    failed: '处理失败，需人工核对',
-    needs_review: '需要人工核对',
-    cancelled: '已取消',
+    ready: t('gr.task.queued'),
+    planned: t('gr.task.queued'),
+    queued: t('gr.task.queued'),
+    pending: t('gr.task.queued'),
+    claimed: t('gr.task.running'),
+    save_attempted: t('gr.task.saving'),
+    sent: t('gr.task.running'),
+    dispatched: t('gr.task.running'),
+    saved_unverified: t('gr.status.saved_unverified'),
+    verified: t('gr.status.verified'),
+    done: t('gr.status.verified'),
+    completed: t('gr.status.verified'),
+    failed_unsaved: t('gr.task.failed_manual'),
+    failed: t('gr.task.failed_review'),
+    needs_review: t('gr.detail.review_title'),
+    cancelled: t('gr.status.cancelled'),
   }
   return {
-    label: map[raw] ?? `状态：${raw || '未知'}`,
+    label: map[raw] ?? t('gr.status.unknown_prefix', { raw: raw || t('gr.task.unknown_word') }),
     raw,
     // 前端永远不认定 IRS 已成功/已过账
     irs_confirmed: false,
@@ -239,7 +240,7 @@ export function receiptRedoLock(event) {
     return {
       code: 'VERIFIED_TERMINAL',
       terminal: true,
-      message: '证据核对已通过（verified，终态）：不能再次提交/批准/放行/编辑，需人工核对本机记录。',
+      message: t('gr.redo.verified'),
     }
   }
   const releasedAt = String(event.released_at ?? '').trim()
@@ -249,8 +250,7 @@ export function receiptRedoLock(event) {
       code: 'RELEASED_LOCKED',
       terminal: false,
       message:
-        '该事件已放行并生成本机任务：不能重新提交/批准/放行或改行（避免重复过账），' +
-        '请按本机回报人工核对。',
+        t('gr.redo.released'),
     }
   }
   return null
@@ -271,15 +271,15 @@ export function buildMappingEvidence({
   const by = String(checkedBy ?? '').trim()
   const ref = String(evidenceRef ?? '').trim()
   const how = String(method ?? '').trim()
-  if (!by) throw new Error('核验人缺失：映射证据必须记录登录身份')
+  if (!by) throw new Error(t('gr.map.err.by'))
   if (!ref) {
-    throw new Error('请填写可核查证据（IRS 采购单页面/截图文件名/纸单据编号），不能只写「页面登记」')
+    throw new Error(t('gr.map.err.evidence'))
   }
-  if (!how) throw new Error('请填写核验方式（例如 IRS 系统查询、纸质单据核对）')
-  if (confirmed !== true) throw new Error('请先勾选「已核对 IRS 采购单编号」再登记映射')
+  if (!how) throw new Error(t('gr.map.err.how'))
+  if (confirmed !== true) throw new Error(t('gr.map.err.confirm'))
   const at = now()
   const iso = at instanceof Date ? at.toISOString() : String(at)
-  if (Number.isNaN(new Date(iso).getTime())) throw new Error('核验时间不可解析，拒绝登记映射证据')
+  if (Number.isNaN(new Date(iso).getTime())) throw new Error(t('gr.map.err.time'))
   return { checked_by: by, checked_at: iso, evidence_ref: ref, method: how, confirmed: true }
 }
 
@@ -289,7 +289,7 @@ function pushError(errors, path_, message) {
 
 function lineLabel(l, i) {
   const n = l?.line_no ?? i + 1
-  return `第 ${n} 行${l?.item_code ? `（${l.item_code}）` : ''}`
+  return t('gr.label.line', { n }) + (l?.item_code ? `（${l.item_code}）` : '')
 }
 
 /**
@@ -313,38 +313,38 @@ export function validateReceiptForm({ header, lines, identity = null } = {}) {
 
   // 身份自动来自登录（checked_by 由调用方从 session 带入，不允许空）
   if (isBlank(h.checked_by)) {
-    pushError(errors, 'checked_by', '核对人缺失：请先登录（身份自动来自登录）')
+    pushError(errors, 'checked_by', t('gr.val.checked_by'))
   }
   if (isBlank(h.receive_date)) {
-    pushError(errors, 'receive_date', '收货日期必填：必须明确选择收货日期，不能用提交时间代替')
+    pushError(errors, 'receive_date', t('gr.val.receive_date_required'))
   } else if (!isValidDateOnly(h.receive_date)) {
-    pushError(errors, 'receive_date', `收货日期必须是真实存在的 yyyy-MM-dd：${String(h.receive_date)}`)
+    pushError(errors, 'receive_date', t('gr.val.receive_date_format', { value: String(h.receive_date) }))
   }
   if (!isBlank(h.invoice_date) && !isValidDateOnly(h.invoice_date)) {
-    pushError(errors, 'invoice_date', `发票日期必须是 yyyy-MM-dd 或留空：${String(h.invoice_date)}`)
+    pushError(errors, 'invoice_date', t('gr.val.invoice_date', { value: String(h.invoice_date) }))
   }
   if (String(h.note ?? '').length > 2000) {
-    pushError(errors, 'note', '备注过长（最多 2000 字）')
+    pushError(errors, 'note', t('gr.val.note_too_long'))
   }
 
   list.forEach((l, i) => {
     const label = lineLabel(l, i)
     const path_ = `lines[${i}]`
 
-    const ordered = parseDecimalString(l?.ordered_qty, { field: `${label} 订购数量` })
+    const ordered = parseDecimalString(l?.ordered_qty, { field: t('gr.label.ordered_qty', { line: label }) })
     if (!ordered.ok) pushError(errors, `${path_}.ordered_qty`, ordered.error)
 
-    const price = parseDecimalString(l?.unit_price, { field: `${label} 单价` })
+    const price = parseDecimalString(l?.unit_price, { field: t('gr.label.unit_price', { line: label }) })
     if (!price.ok) pushError(errors, `${path_}.unit_price`, price.error)
 
-    const accepted = parseDecimalString(l?.accepted_qty, { field: `${label} 实收数量` })
+    const accepted = parseDecimalString(l?.accepted_qty, { field: t('gr.label.received_qty', { line: label }) })
     if (!accepted.ok) {
       pushError(errors, `${path_}.accepted_qty`, accepted.error)
     } else if (ordered.ok && compareDecimalStrings(accepted.value, ordered.value) > 0) {
       exceptions.push({
         code: 'OVER_DELIVERY',
         line_no: l?.line_no ?? i + 1,
-        message: `${label} 实收 ${accepted.value} 超过订购 ${ordered.value}：需审批复核`,
+        message: t('gr.val.over', { line: label, accepted: accepted.value, ordered: ordered.value }),
       })
     }
 
@@ -354,23 +354,22 @@ export function validateReceiptForm({ header, lines, identity = null } = {}) {
         code: 'EXTRA_LINE',
         line_no: l?.line_no ?? i + 1,
         message:
-          `${label} 没有对应的采购单来源（多出的行）：可以保存/提交，` +
-          '但这类行不会自动入账，需要人工处理',
+          t('gr.val.extra_line', { line: label }),
       })
     } else {
       const allocValues = []
       allocs.forEach((a, ai) => {
-        const r = parseDecimalString(a?.accepted_qty, { field: `${label} 来源分配${ai + 1}` })
+        const r = parseDecimalString(a?.accepted_qty, { field: t('gr.label.allocation', { line: label, n: ai + 1 }) })
         if (!r.ok) {
           pushError(errors, `${path_}.source_allocations[${ai}].accepted_qty`, r.error)
         } else {
           allocValues.push(r.value)
         }
         if (!isUuid(a?.po_header_id)) {
-          pushError(errors, `${path_}.source_allocations[${ai}].po_header_id`, `${label} 缺少来源 PO UUID`)
+          pushError(errors, `${path_}.source_allocations[${ai}].po_header_id`, t('gr.val.no_source_po', { line: label }))
         }
         if (!isUuid(a?.po_line_id)) {
-          pushError(errors, `${path_}.source_allocations[${ai}].po_line_id`, `${label} 缺少来源行 UUID`)
+          pushError(errors, `${path_}.source_allocations[${ai}].po_line_id`, t('gr.val.no_source_line', { line: label }))
         }
       })
       if (accepted.ok && allocValues.length === allocs.length) {
@@ -379,7 +378,7 @@ export function validateReceiptForm({ header, lines, identity = null } = {}) {
           pushError(
             errors,
             `${path_}.source_allocations`,
-            `${label} 来源分配合计 ${sum} 与实收 ${accepted.value} 不一致：请核对每条来源数量`,
+            t('gr.val.alloc_mismatch', { line: label, sum, accepted: accepted.value }),
           )
         }
       }
@@ -391,11 +390,11 @@ export function validateReceiptForm({ header, lines, identity = null } = {}) {
   const canSubmit = ok && list.length > 0 && hasDocumentNumber
   const requiresExceptionApproval = canSubmit && exceptions.length > 0
   let submitBlockedReason = ''
-  if (!ok) submitBlockedReason = '请先修正表单错误'
-  else if (list.length === 0) submitBlockedReason = '没有收货行：只能保存草稿，不会形成正式 GR'
+  if (!ok) submitBlockedReason = t('gr.val.fix_first')
+  else if (list.length === 0) submitBlockedReason = t('gr.val.no_lines')
   else if (!hasDocumentNumber) {
     submitBlockedReason =
-      'Invoice No. 与 Delivery Order No. 至少填写一项才能提交/放行（两者都空只能保存草稿）'
+      t('gr.val.doc_numbers')
   }
 
   return {

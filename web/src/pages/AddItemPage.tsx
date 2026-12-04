@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -23,12 +24,12 @@ import type { ItemRequest } from '@/types/tjPo'
 const CREATED_BY_OPTIONS = ['Ms Toh', 'Ngam Cheng Jye', 'Keh Lee', 'Ms Teow', 'Ah Huat']
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
-  pending: { label: '待审批', cls: 'bg-amber-100 text-amber-700' },
-  approved: { label: '已批准', cls: 'bg-blue-100 text-blue-700' },
-  exported: { label: '已导出', cls: 'bg-emerald-100 text-emerald-700' },
-  created: { label: '已建立', cls: 'bg-green-100 text-green-700' },
-  needs_review: { label: '需复核', cls: 'bg-red-100 text-red-700' },
-  rejected: { label: '已拒绝', cls: 'bg-slate-200 text-slate-600' },
+  pending: { label: t('po.badge.pending_approval'), cls: 'bg-amber-100 text-amber-700' },
+  approved: { label: t('item.status.approved'), cls: 'bg-blue-100 text-blue-700' },
+  exported: { label: t('po.badge.exported'), cls: 'bg-emerald-100 text-emerald-700' },
+  created: { label: t('item.status.created'), cls: 'bg-green-100 text-green-700' },
+  needs_review: { label: t('item.status.needs_review'), cls: 'bg-red-100 text-red-700' },
+  rejected: { label: t('gr.status.rejected'), cls: 'bg-slate-200 text-slate-600' },
 }
 
 interface FormState {
@@ -101,14 +102,14 @@ export default function AddItemPage() {
 
   function blocked(): boolean {
     if (ADD_ITEM_WRITES_ENABLED) return false
-    setError('Add New Item 已停用：写入通道关闭（IRS Item Master 字段未验收），只能查看历史申请')
+    setError(t('item.err.disabled'))
     return true
   }
 
   async function handleSubmit() {
     if (blocked()) return
     if (!form.item_code.trim() || !form.description.trim()) {
-      setError('Item Code 和 Description 为必填')
+      setError(t('item.err.required'))
       return
     }
     setSaving(true)
@@ -132,7 +133,7 @@ export default function AddItemPage() {
       setShowForm(false)
       setRequests(await listItemRequests())
     } catch (e: any) {
-      setError(e.message || '提交失败')
+      setError(e.message || t('item.err.submit'))
     } finally {
       setSaving(false)
     }
@@ -145,18 +146,18 @@ export default function AddItemPage() {
       await approveItemRequest(r.id, createdBy)
       setRequests(await listItemRequests())
     } catch (e: any) {
-      setError(e.message || '批准失败')
+      setError(e.message || t('combine.err.approve_failed'))
     }
   }
 
   async function handleReject(r: ItemRequest) {
     if (blocked()) return
-    if (!window.confirm('确定拒绝此商品申请？')) return
+    if (!window.confirm(t('item.confirm.reject'))) return
     try {
       await rejectItemRequest(r.id)
       setRequests(await listItemRequests())
     } catch (e: any) {
-      setError(e.message || '操作失败')
+      setError(e.message || t('item.err.operation'))
     }
   }
 
@@ -171,7 +172,7 @@ export default function AddItemPage() {
       }
       setRequests(await listItemRequests())
     } catch (e: any) {
-      setError(e.message || '导出失败')
+      setError(e.message || t('item.err.export'))
     }
   }
 
@@ -182,7 +183,7 @@ export default function AddItemPage() {
       await updateItemRequestStatus(r.id, status, status === 'created' ? 'irs_created' : 'failed', result)
       setRequests(await listItemRequests())
     } catch (e: any) {
-      setError(e.message || '更新失败')
+      setError(e.message || t('item.err.update'))
     }
   }
 
@@ -199,15 +200,14 @@ export default function AddItemPage() {
             onClick={() => navigate('/tj-po-system')}
             className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"
           >
-            <ArrowLeft className="h-4 w-4" /> 返回采购单
+            <ArrowLeft className="h-4 w-4" /> {t('shell.nav.back_to_po')}
           </button>
           <div className="rounded-2xl border border-slate-200 bg-white p-6">
-            <h1 className="text-lg font-bold text-slate-900">新增商品（Item Master）功能已暂停</h1>
+            <h1 className="text-lg font-bold text-slate-900">{t('item.paused_title')}</h1>
             <p className="mt-2 text-sm text-slate-600">
-              IRS Item Master 实际必填字段尚未验收，本功能已停用：页面直链不可用，写操作（新建/批准/拒绝/回写）
-              在 API 层一律拒绝。
+              {t('item.paused_body')}
             </p>
-            <p className="mt-2 text-sm text-slate-500">如需核对历史申请，请联系管理员使用内部入口。</p>
+            <p className="mt-2 text-sm text-slate-500">{t('item.paused_contact')}</p>
           </div>
         </div>
       </div>
@@ -223,20 +223,20 @@ export default function AddItemPage() {
             onClick={() => navigate('/tj-po-system')}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"
           >
-            <ArrowLeft className="h-4 w-4" /> 返回
+            <ArrowLeft className="h-4 w-4" /> {t('common.back')}
           </button>
-          <h1 className="whitespace-nowrap text-lg font-bold text-slate-900">新增商品（Item Master）</h1>
+          <h1 className="whitespace-nowrap text-lg font-bold text-slate-900">{t('item.title')}</h1>
           <div className="w-16" />
         </div>
 
         <p className="mb-4 text-sm text-slate-500">
-          当 Supplier 有新商品、IRS 尚未建立 Item Code 时，先在此提交申请。审批通过后导出独立 Item Master 数据包，由 Windows/PAD 核对 IRS 后建立。与「把已有商品加进采购单」是两个独立流程。
+          {t('item.intro')}
         </p>
 
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {ADD_ITEM_WRITES_ENABLED
-            ? '功能可用'
-            : '只读模式：Add New Item 写入已停用（IRS 字段未验收），所有写操作会被拒绝。'}
+            ? t('item.flag.on')
+            : t('item.flag.readonly')}
         </div>
 
         {error && (
@@ -251,7 +251,7 @@ export default function AddItemPage() {
               onClick={() => setShowForm(true)}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
             >
-              <Plus className="h-4 w-4" /> 新增商品申请
+              <Plus className="h-4 w-4" /> {t('item.btn.new')}
             </button>
           )}
           {approved.length > 0 && (
@@ -260,7 +260,7 @@ export default function AddItemPage() {
               onClick={() => handleExport(approved)}
               className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
             >
-              <Download className="h-4 w-4" /> 导出已批准 ({approved.length})
+              <Download className="h-4 w-4" /> {t('item.btn.export_approved', { count: approved.length })}
             </button>
           )}
         </div>
@@ -269,7 +269,7 @@ export default function AddItemPage() {
         {showForm && (
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">商品资料</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('item.form.title')}</h2>
               <button type="button" onClick={() => setShowForm(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
                 <X className="h-4 w-4" />
               </button>
@@ -283,12 +283,12 @@ export default function AddItemPage() {
                     setForm({ ...form, item_code: e.target.value })
                     checkDup(e.target.value)
                   }}
-                  placeholder="前导零安全，如 1050006000025"
+                  placeholder={t('item.form.item_code_placeholder')}
                   className={inputCls}
                 />
                 {dup && (dup.in_items || dup.pending_request) && (
                   <p className="mt-1 text-xs text-red-600">
-                    {dup.in_items ? 'IRS 已存在此 Item Code' : '已有待处理申请'}——请勿重复提交
+                    {dup.in_items ? t('item.form.dup_in_items') : t('item.form.dup_pending')}
                   </p>
                 )}
               </Field>
@@ -298,8 +298,8 @@ export default function AddItemPage() {
               <Field label="Description *">
                 <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} />
               </Field>
-              <Field label="UOM（单位）">
-                <input value={form.uom} onChange={(e) => setForm({ ...form, uom: e.target.value })} placeholder="如 PCS / SET / BOX" className={inputCls} />
+              <Field label={t('item.form.uom')}>
+                <input value={form.uom} onChange={(e) => setForm({ ...form, uom: e.target.value })} placeholder={t('item.form.uom_placeholder')} className={inputCls} />
               </Field>
               <Field label="Category / Item Group">
                 <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inputCls} />
@@ -316,13 +316,13 @@ export default function AddItemPage() {
               <Field label="Tax Rate (%)">
                 <input value={form.tax_rate} onChange={(e) => setForm({ ...form, tax_rate: e.target.value })} inputMode="decimal" className={inputCls} />
               </Field>
-              <Field label="SST 资料">
+              <Field label={t('item.form.sst')}>
                 <input value={form.sst_info} onChange={(e) => setForm({ ...form, sst_info: e.target.value })} className={inputCls} />
               </Field>
             </div>
 
             <div className="mt-4">
-              <label className="mb-1.5 block text-sm font-medium text-slate-600">建立人</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-600">{t('item.form.created_by')}</label>
               <select value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-emerald-500 md:w-64">
                 {CREATED_BY_OPTIONS.map((n) => (
                   <option key={n} value={n}>
@@ -334,7 +334,7 @@ export default function AddItemPage() {
 
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setShowForm(false)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
-                取消
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -343,7 +343,7 @@ export default function AddItemPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                提交申请
+                {t('item.btn.submit')}
               </button>
             </div>
           </div>
@@ -352,11 +352,11 @@ export default function AddItemPage() {
         {/* 申请列表 */}
         {loading ? (
           <div className="flex items-center justify-center py-16 text-slate-400">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中…
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('common.loading')}
           </div>
         ) : requests.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-slate-500">
-            还没有商品申请
+            {t('item.empty')}
           </div>
         ) : (
           <ul className="space-y-2">
@@ -374,34 +374,34 @@ export default function AddItemPage() {
                       <div className="mt-0.5 text-xs text-slate-400">
                         {r.uom && <span>{r.uom} · </span>}
                         {r.supplier_code && <span>{r.supplier_code} · </span>}
-                        建立 {r.created_by ?? '—'}
-                        {r.approved_at && <span> · 审批 {r.approved_by ?? '—'}</span>}
+                        {t('item.meta.created', { name: r.created_by ?? '—' })}
+                        {r.approved_at && <span> · {t('item.meta.approved', { name: r.approved_by ?? '—' })}</span>}
                       </div>
-                      {r.erp_result && <div className="mt-0.5 text-xs text-slate-500">IRS 回写：{r.erp_result}</div>}
+                      {r.erp_result && <div className="mt-0.5 text-xs text-slate-500">{t('item.meta.erp_result', { erp_result: r.erp_result })}</div>}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {r.status === 'pending' && (
                         <>
                           <button type="button" onClick={() => handleApprove(r)} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
-                            批准
+                            {t('item.btn.approve')}
                           </button>
                           <button type="button" onClick={() => handleReject(r)} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100">
-                            拒绝
+                            {t('item.btn.reject')}
                           </button>
                         </>
                       )}
                       {r.status === 'approved' && (
                         <button type="button" onClick={() => handleExport([r])} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
-                          <Download className="h-3.5 w-3.5" /> 导出
+                          <Download className="h-3.5 w-3.5" /> {t('item.btn.export')}
                         </button>
                       )}
                       {r.status === 'exported' && (
                         <>
                           <button type="button" onClick={() => handleMarkResult(r, 'created', 'IRS 已建立并核对一致')} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
-                            <Check className="h-3.5 w-3.5" /> 标记已建立
+                            <Check className="h-3.5 w-3.5" /> {t('item.btn.mark_created')}
                           </button>
                           <button type="button" onClick={() => handleMarkResult(r, 'needs_review', 'IRS 建立失败或结果不确定')} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50">
-                            需复核
+                            {t('item.status.needs_review')}
                           </button>
                         </>
                       )}
