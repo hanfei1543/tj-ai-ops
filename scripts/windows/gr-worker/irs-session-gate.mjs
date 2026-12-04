@@ -78,6 +78,6 @@ export function createIrsSessionGate({ env = {}, bridgeUrl, now = () => new Date
         w.minimized === false && w.visible !== false)
     } catch { return false }
   }
-  gate.summary = () => `local_window=${startText}->${endText} enforce=${enforce} session_max_age_ms=${maxAgeMs} keeper=paused`
+  gate.summary = () => `local_window=${startText}->${endText} enforce=${enforce} session_max_age_ms=${maxAgeMs} keeper=enabled(reset owns close/launch/login)`
   return gate
 }

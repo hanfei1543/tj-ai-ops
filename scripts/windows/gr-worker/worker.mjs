@@ -16,7 +16,7 @@
 //   * PAD 未就绪（pad.isReady()=false）→ 不 claim，留 Pending，账本记 waiting_pad。
 //   * 实际 Save 前回报 save_attempted；保存超时/结果不明 → needs_review，绝不重试。
 //   * 不触发真实 IRS Save/Post（那是 PAD 适配器接入并授权后的职责）。
-import { readFileSync, existsSync, writeFileSync, mkdirSync, openSync, closeSync, writeSync, fsyncSync, unlinkSync } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync, mkdirSync, openSync, closeSync, writeSync, fsyncSync, unlinkSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createWorker, WorkerError, WORKER_VERSION } from './worker-core.mjs'
@@ -24,6 +24,8 @@ import { createPadAdapter, probePoReadbackChannel } from './pad-adapter.mjs'
 import { createLedger } from './ledger.mjs'
 import { createPoLedger } from './po-ledger.mjs'
 import { createIrsSessionGate } from './irs-session-gate.mjs'
+import { createIrsKeeper } from './irs-keeper.mjs'
+import { createWindowReset } from './irs-window-reset.mjs'
 import { createPoWorker, poItemToReadbackTask, isPoRealAuthorized } from './po-worker-core.mjs'
 import { createPoPadAdapter } from './po-pad-adapter.mjs'
 import { createPoAckAdapter } from './po-ack-adapter.mjs'
@@ -260,6 +262,31 @@ async function main() {
     })
   }
 
+  // —— IRS 看护 + 运行窗开场重置（v20）——
+  // 账号判定只走 session gate（不截图识字）；关 IRS / 重开 / 登录 BOTP 只在 irs-window-reset 里发生。
+  const bridgeUrl = env.TJ_GR_BRIDGE_URL || 'http://127.0.0.1:9000'
+  const keeper = createIrsKeeper({
+    bridgeUrl,
+    exeCacheFile: path.join(HERE, '..', '..', '..', 'logs', 'irs-exe-path.txt'),
+    autologin: false, // 启动/登录交给 irs-window-reset；看护只负责保持全屏
+    isBotp: () => accountCheck(),
+    log: console,
+  })
+  // 「没有在跑的任务」判据：两条分支的 Processing 都为空。runtime 顺序执行，看到非空即说明
+  // 有单被 claim 过还没走完；判不出来一律按「忙」→ 收尾不关 IRS（宁可不关）。
+  const queueIdle = async () => {
+    try {
+      for (const d of [grDirs?.processing, poDirs?.processing].filter(Boolean)) {
+        if (existsSync(d) && readdirSync(d).length > 0) return false
+      }
+      return true
+    } catch { return false }
+  }
+  const windowReset = createWindowReset({ env, bridgeUrl, gate: accountCheck, keeper, isIdle: queueIdle, log: console })
+  console.log('[irs-window-reset]', windowReset.summary())
+  // 启动时打一行当前相位（按机器本地时钟算），部署后读日志即可证明窗口判定生效、跨午夜没错。
+  console.log('[irs-window-reset] startup', JSON.stringify(windowReset.windowPlan()))
+
   const runtime = createUnifiedRuntime({
     grWorker,
     poWorker,
@@ -344,6 +371,12 @@ async function main() {
   // No screenshots, maximization or automatic login; PAD is the only desktop writer.
   for (;;) {
     try {
+      // 运行窗开场重置/收尾：只在本轮之前做，绝不与 PAD 录单并发。
+      try {
+        const resetResult = await windowReset.runOnce()
+        if (resetResult?.action && resetResult.action !== 'none') console.log('[irs-window-reset] action', JSON.stringify(resetResult))
+      } catch (e) { console.error('[irs-window-reset]', e?.message || e) }
+      try { await keeper.tick() } catch (e) { console.error('[irs-keeper]', e?.message || e) }
       const summary = await runtime.runOnce()
       writeHeartbeat()
       if (summary.gr?.stopped || summary.po?.stopped) {

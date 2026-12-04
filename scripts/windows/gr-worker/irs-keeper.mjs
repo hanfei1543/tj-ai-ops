@@ -1,12 +1,12 @@
 // IRS 看护（worker 常驻循环里每分钟一次，只在两轮任务之间运行，不与 PAD 录单并发）：
-//   * IRS 开着且是 BOTP 登录、窗口没全屏 → 最大化（窗口缩小会让 PAD 找不到 Vendor→Purchase Order 按钮）。
-//   * IRS 开着但不是 BOTP（店员在用）或停在登录框 → 什么都不做。
-//   * IRS 没开 → 若启用自动登录（TJ_IRS_AUTOLOGIN=true）且已知程序路径 → 打开 IRS、登录 BOTP、最大化。
-//   * IRS 开着时顺便记下 irsPOS.exe 路径（写缓存文件），供以后 IRS 被关掉时重新打开。
+//   * IRS 开着且账号门判定当前会话可用、窗口没全屏 → 最大化（窗口缩小会让 PAD 找不到 Vendor→Purchase Order 按钮）。
+//   * 账号判定一律由装配层注入（ir-session-gate）；本模块不再截图识字、不再自行登录。
+//   * 是登录框 / 其他窗口 / 非运行窗 → 什么都不做。
+//   * 关 IRS / 重开 / 登录 BOTP 已移交 irs-window-reset（运行窗开场重置），本模块的启动/登录分支仅为历史兼容保留。
+//   * IRS 开着时顺便记下 irsPOS.exe 路径（写缓存文件），供 irs-window-reset 重新打开时使用。
 // UI 读写全部经桥（agent-desktop）；读进程路径/启动程序用本机 PowerShell/spawn（worker 本就跑在 IRS 机）。
 import { execFile, spawn } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { isBotpLoggedInViaBridge } from './irs-account.mjs'
 
 const MAIN_TITLE = /THIONG JOO/i
 const LOGIN_TITLE = /-\s*Login\s*$/i
@@ -63,7 +63,7 @@ export function createIrsKeeper({
   intervalMs = 60000,
   execImpl = execFile,
   spawnImpl = spawn,
-  isBotp = (opts) => isBotpLoggedInViaBridge(opts),
+  isBotp = null, // 账号判定由装配层注入（irs-session-gate）；不再默认截图识字
   login = null, // async ({ call }) => boolean：打开 IRS 后的登录动作（填 BOTP 账号密码），实测登录框结构后提供
   log = console,
   now = () => Date.now(),
@@ -112,8 +112,10 @@ export function createIrsKeeper({
     if (c.state === 'main') {
       await learnExePath()
       if (c.main.minimized === true) return { state: 'main', action: 'none', reason: 'minimized' }
+      // 账号判定必须由装配层注入（session gate）。没配就什么都不做——fail-closed，绝不猜。
+      if (typeof isBotp !== 'function') return { state: 'main', action: 'none', reason: 'account_check_not_configured' }
       const botp = await isBotp({ bridgeUrl, fetchImpl })
-      if (!botp) return { state: 'main', botp: false, action: 'none' } // 店员在用：不碰
+      if (!botp) return { state: 'main', botp: false, action: 'none' } // 账号门不放行（如非运行窗/会话无证据）：不碰
       return { state: 'main', botp: true, action: await ensureMaximized(c.main) }
     }
     if (c.state === 'login' || c.state === 'other') return { state: c.state, action: 'none' } // 登录框/其他窗口：可能有人正要登录，不碰
