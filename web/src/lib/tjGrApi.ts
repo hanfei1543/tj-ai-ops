@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 // 统一收货 service：唯一允许调用 tj_gr_api 的地方（页面/组件不直接拼 RPC）。
 // 返回直接 JSON；每个写动作都读回 event 并校验关键字段，避免「界面成功、库里没动」。
 import { callGrApi } from './grRpc'
@@ -6,14 +7,14 @@ import type { ReceiptSavePayload } from './core/gr-form.js'
 import type { GrReceiptEvent, GrRole, GrSessionInfo, GrTask } from '@/types/tjGr'
 
 function fail(action: string, detail: string): never {
-  throw new Error(`${action} 返回格式异常：${detail}`)
+  throw new Error(t('gr.api.err.format', { action: action, detail }))
 }
 
 function asEvent(res: unknown, action: string): GrReceiptEvent {
   const ev = (res as { event?: GrReceiptEvent })?.event ?? (res as GrReceiptEvent)
-  if (!ev || typeof ev !== 'object') fail(action, '缺少 event 对象')
-  if (typeof ev.id !== 'string' || !ev.id) fail(action, 'event 缺少 id')
-  if (typeof ev.status !== 'string' || !ev.status) fail(action, 'event 缺少 status')
+  if (!ev || typeof ev !== 'object') fail(action, t('gr.api.format.event'))
+  if (typeof ev.id !== 'string' || !ev.id) fail(action, t('gr.api.format.event_id'))
+  if (typeof ev.status !== 'string' || !ev.status) fail(action, t('gr.api.format.event_status'))
   return ev
 }
 
@@ -21,7 +22,7 @@ function asEvent(res: unknown, action: string): GrReceiptEvent {
 export async function getSessionInfo(): Promise<GrSessionInfo> {
   const res = await callGrApi<GrSessionInfo>('session')
   if (!res || typeof res !== 'object' || !Array.isArray(res.roles)) {
-    fail('session', '缺少 roles 数组')
+    fail('session', t('gr.api.format.roles'))
   }
   return {
     roles: normalizeRoles(res.roles) as GrRole[],
@@ -35,7 +36,7 @@ export async function listReceipts(input: { po_id?: string } = {}): Promise<GrRe
   const data: Record<string, unknown> = {}
   if (input.po_id) data.po_id = input.po_id
   const res = await callGrApi<GrReceiptEvent[]>('receipt_list', data)
-  if (!Array.isArray(res)) fail('receipt_list', '期望 event 数组')
+  if (!Array.isArray(res)) fail('receipt_list', t('gr.api.format.events'))
   return res.map((ev) => asEvent(ev, 'receipt_list'))
 }
 
@@ -43,8 +44,8 @@ export async function listReceipts(input: { po_id?: string } = {}): Promise<GrRe
 export async function getReceipt(id: string): Promise<GrReceiptEvent> {
   const res = await callGrApi<GrReceiptEvent>('receipt_get', { id })
   const ev = asEvent(res, 'receipt_get')
-  if (ev.lines !== undefined && !Array.isArray(ev.lines)) fail('receipt_get', 'lines 不是数组')
-  if (ev.tasks !== undefined && !Array.isArray(ev.tasks)) fail('receipt_get', 'tasks 不是数组')
+  if (ev.lines !== undefined && !Array.isArray(ev.lines)) fail('receipt_get', t('gr.api.format.lines'))
+  if (ev.tasks !== undefined && !Array.isArray(ev.tasks)) fail('receipt_get', t('gr.api.format.tasks'))
   return ev
 }
 
@@ -61,7 +62,7 @@ export async function submitReceipt(input: { id: string; revision: number }): Pr
   const ev = asEvent(await callGrApi('receipt_submit', { id: input.id, revision: input.revision }), 'receipt_submit')
   if (ev.revision === undefined || ev.revision === null) {
     // 服务端必须返回新版本，否则下一次提交无法防并发
-    fail('receipt_submit', 'event 缺少 revision')
+    fail('receipt_submit', t('gr.api.format.revision'))
   }
   return ev
 }

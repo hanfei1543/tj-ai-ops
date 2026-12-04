@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
@@ -31,7 +32,7 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
     try {
       setEvents(await listReceipts())
     } catch (e) {
-      setError(e instanceof Error ? e.message : '读取收货列表失败')
+      setError(e instanceof Error ? e.message : t('gr.list.err.load'))
     } finally {
       setLoading(false)
     }
@@ -45,10 +46,10 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
     <div>
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">收货记录</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('gr.list.title')}</h1>
           <p className="text-sm text-slate-500">
-            这里列出每一次收货。{caps.canApprove ? '审批人可以批准并发任务；' : ''}
-            日常只需填写数量、发票号/送货单号、收货日期和差异备注。
+            {t('gr.list.intro_1')}{caps.canApprove ? t('gr.list.intro_approver') : ''}
+            {t('gr.list.intro_2')}
           </p>
         </div>
         <button
@@ -57,7 +58,7 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} 刷新
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {t('common.refresh')}
         </button>
       </header>
 
@@ -70,11 +71,11 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
 
       {loading && events.length === 0 ? (
         <div className="flex items-center justify-center py-20 text-slate-400">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中…
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('common.loading')}
         </div>
       ) : events.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center text-slate-500">
-          还没有收货记录。请到采购单列表，对已确认的采购单点「登记本次收货」。
+          {t('gr.list.empty')}
         </div>
       ) : (
         <ul className="space-y-2">
@@ -90,19 +91,19 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">
-                        {ev.supplier_name || '供应商未知'}
-                        {ev.invoice_no ? ` · 发票 ${ev.invoice_no}` : ''}
+                        {ev.supplier_name || t('gr.list.unknown_supplier')}
+                        {ev.invoice_no ? ' ' + t('gr.list.invoice_suffix', { invoice_no: ev.invoice_no }) : ''}
                       </span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.cls}`}>{badge.label}</span>
                       {/* receipt_list 摘要只返回 warnings/exception_count；review_required 只在详情返回 */}
                       {Array.isArray(ev.warnings) && ev.warnings.length > 0 && (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                          警告 {ev.warnings.length}
+                          {t('gr.list.warning_count', { count: ev.warnings.length })}
                         </span>
                       )}
                       {typeof ev.exception_count === 'number' && ev.exception_count > 0 && (
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                          异常 {ev.exception_count}
+                          {t('gr.list.exception_count', { count: ev.exception_count })}
                         </span>
                       )}
                     </div>
@@ -110,18 +111,18 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
                       {((ev.po_numbers && ev.po_numbers.length > 0
                         ? ev.po_numbers
                         : (ev.po_ids ?? []).map(shortId)
-                      ).join(' + ') || '（无采购单号）')}
-                      {ev.irs_grn_no ? ` · IRS 收货单 ${ev.irs_grn_no}` : ' · IRS 收货单待生成'}
+                      ).join(' + ') || t('gr.list.no_po_number'))}
+                      {ev.irs_grn_no ? ' ' + t('gr.list.grn', { grn_no: ev.irs_grn_no }) : ' ' + t('gr.list.grn_pending')}
                     </div>
                     <div className="mt-0.5 text-xs text-slate-400">
-                      收 {ev.receive_date ?? '—'}
-                      {ev.delivery_order_no ? ` · 送货单 ${ev.delivery_order_no}` : ''}
-                      {ev.invoice_no ? ` · 发票 ${ev.invoice_no}` : ''}
-                      {ev.checked_by ? ` · 登记 ${ev.checked_by}` : ''}
+                      {t('gr.list.receive_date', { receive_date: ev.receive_date ?? '—' })}
+                      {ev.delivery_order_no ? ' ' + t('gr.list.do_suffix', { do_no: ev.delivery_order_no }) : ''}
+                      {ev.invoice_no ? ' ' + t('gr.list.invoice_suffix', { invoice_no: ev.invoice_no }) : ''}
+                      {ev.checked_by ? ' ' + t('gr.list.checked_by', { name: ev.checked_by }) : ''}
                       {ev.updated_at ? ` · ${fmt(ev.updated_at)}` : ''}
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-emerald-700">查看详情 →</span>
+                  <span className="text-xs font-semibold text-emerald-700">{t('gr.list.view_detail')}</span>
                 </button>
               </li>
             )

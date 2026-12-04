@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Loader2, LogIn, LogOut, ShieldCheck } from 'lucide-react'
@@ -8,10 +9,10 @@ import type { GrCapabilities } from '@/lib/core/gr-form.js'
 import { IS_PREVIEW_SCHEMA } from '@/lib/supabaseClient'
 
 const ROLE_LABELS: Record<string, string> = {
-  staff: '员工',
-  approver: '审批人',
-  executor: '电脑执行',
-  admin: '管理员',
+  staff: t('shell.role.staff'),
+  approver: t('shell.role.approver'),
+  executor: t('shell.role.executor'),
+  admin: t('shell.role.admin'),
 }
 
 /** 生产环境（public）：统一收货是预览功能，入口与页面一律硬禁用（旧界面不受影响） */
@@ -19,13 +20,12 @@ function PreviewDisabled() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6">
-        <h1 className="text-xl font-bold text-slate-900">统一收货（预览环境专用）</h1>
+        <h1 className="text-xl font-bold text-slate-900">{t('shell.gate.preview_title')}</h1>
         <p className="mt-2 text-sm text-slate-600">
-          该界面只在预览库（tj_preview）启用，并依赖登录身份与服务器强制权限。
-          生产环境（public）不启用统一收货，采购单与推送流程保持原样。
+          {t('shell.gate.preview_body')}
         </p>
         <Link to="/tj-po-system" className="mt-4 inline-block text-sm font-semibold text-emerald-700 hover:underline">
-          返回采购单
+          {t('shell.nav.back_to_po')}
         </Link>
       </div>
     </div>
@@ -47,7 +47,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
       await signInWithUsername(username, password)
       onDone()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登录失败')
+      setError(err instanceof Error ? err.message : t('shell.login.failed'))
     } finally {
       setBusy(false)
     }
@@ -56,25 +56,25 @@ function LoginCard({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-bold text-slate-900">统一收货登录</h1>
+        <h1 className="text-lg font-bold text-slate-900">{t('shell.login.title')}</h1>
         <p className="mt-1 text-xs text-slate-500">
-          用你的用户名 + 密码登录（用户名不分大小写）。核对人身份自动来自登录，不需要员工手填。
+          {t('shell.login.username_hint')}
         </p>
         {error && (
           <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>
         )}
-        <label className="mt-4 block text-xs font-medium text-slate-600">用户名</label>
+        <label className="mt-4 block text-xs font-medium text-slate-600">{t('shell.login.username')}</label>
         <input
           type="text"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="例如 TohGL"
+          placeholder={t('shell.login.username_example')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
         />
-        <label className="mt-3 block text-xs font-medium text-slate-600">密码</label>
+        <label className="mt-3 block text-xs font-medium text-slate-600">{t('shell.login.password')}</label>
         <input
           type="password"
           autoComplete="current-password"
@@ -88,10 +88,10 @@ function LoginCard({ onDone }: { onDone: () => void }) {
           className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-          登录
+          {t('shell.login.submit')}
         </button>
         <Link to="/tj-po-system" className="mt-3 block text-center text-xs text-slate-500 hover:underline">
-          返回采购单
+          {t('shell.nav.back_to_po')}
         </Link>
       </form>
     </div>
@@ -107,16 +107,16 @@ export default function GrAuthGate({ children }: { children: (identity: GrIdenti
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-400">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 正在确认登录身份…
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('shell.gate.checking')}
       </div>
     )
   }
   if (error) {
     return (
       <div className="mx-auto mt-10 max-w-xl rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        身份读取失败：{error}
+        {t('shell.gate.identity_failed', { error })}
         <button type="button" onClick={() => void refresh()} className="ml-3 font-semibold underline">
-          重试
+          {t('shell.gate.retry')}
         </button>
       </div>
     )
@@ -134,17 +134,17 @@ export default function GrAuthGate({ children }: { children: (identity: GrIdenti
               to="/tj-po-system/receipts"
               className={`font-semibold ${location.pathname.startsWith('/tj-po-system/receipts') ? 'text-emerald-700' : 'text-slate-600 hover:text-slate-900'}`}
             >
-              收货列表
+              {t('shell.nav.receipts')}
             </Link>
             <Link to="/tj-po-system" className="text-slate-500 hover:text-slate-900">
-              采购单
+              {t('po.noun')}
             </Link>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <span className="font-medium text-slate-800">{identity.displayName || identity.email}</span>
             <span className="text-slate-400">·</span>
             {identity.roles.length === 0 ? (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-700">无角色</span>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-700">{t('shell.user.no_role')}</span>
             ) : (
               identity.roles.map((r) => (
                 <span key={r} className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">
@@ -157,7 +157,7 @@ export default function GrAuthGate({ children }: { children: (identity: GrIdenti
               onClick={() => void signOutGr().then(() => refresh())}
               className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
             >
-              <LogOut className="h-3.5 w-3.5" /> 退出
+              <LogOut className="h-3.5 w-3.5" /> {t('shell.user.logout')}
             </button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Save, Send } from 'lucide-react'
@@ -73,7 +74,7 @@ function draftStorage(): Storage {
   try {
     return window.sessionStorage
   } catch {
-    throw new Error('浏览器禁用了 sessionStorage：无法安全保存草稿身份，已停止（避免重复建单）')
+    throw new Error(t('gr.form.err.session_storage'))
   }
 }
 
@@ -173,13 +174,13 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
           }
           if (mounted) setTargets(headers)
         } else {
-          if (requestedPoIds.length === 0) throw new Error('未选择要收货的采购单')
+          if (requestedPoIds.length === 0) throw new Error(t('gr.form.err.no_po'))
           const headers: PoWithLines[] = []
           for (const id of requestedPoIds) headers.push(await getPo(id))
           const bad = headers.filter((p) => !isReceivablePoStatus(p.status))
           if (bad.length > 0) {
             throw new Error(
-              `采购单 ${bad.map((p) => `${p.po_id}（${p.status}）`).join('、')} 当前状态不能登记收货`,
+              t('gr.form.err.po_status', { po_list: bad.map((p) => `${p.po_id}（${p.status}）`).join('、') }),
             )
           }
 
@@ -222,7 +223,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
           )
         }
       } catch (e) {
-        if (mounted) setError(e instanceof Error ? e.message : '加载失败')
+        if (mounted) setError(e instanceof Error ? e.message : t('gr.form.err.load'))
       } finally {
         if (mounted) setLoading(false)
       }
@@ -303,7 +304,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
 
   function currentPayload() {
     const session = sessionRef.current
-    if (!session) throw new Error('草稿会话尚未就绪，请刷新后重试（不会重复建单）')
+    if (!session) throw new Error(t('gr.form.err.session_busy'))
     const payload = buildReceiptSavePayload({
       receiptId: session.receiptId,
       revision: session.revision,
@@ -336,7 +337,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
   const saveDraft = useCallback(async (): Promise<GrReceiptEvent | null> => {
     const session = sessionRef.current
     if (!session) {
-      setError('草稿会话尚未就绪')
+      setError(t('gr.form.err.session_missing'))
       return null
     }
     if (redoLock) {
@@ -357,15 +358,15 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
       session.saveResult(ev)
       setRevision(session.revision)
       setEvent(ev)
-      const prefix = restored ? '已恢复之前保存的草稿。' : ''
+      const prefix = restored ? t('gr.form.notice.restored') : ''
       setNotice(
         ev.review_required
-          ? `${prefix}草稿已保存，但有几处需要人工核对：请核对后再提交。`
-          : `${prefix}草稿已保存。`,
+          ? t('gr.form.notice.saved_review', { prefix: prefix })
+          : t('gr.form.notice.saved', { prefix: prefix }),
       )
       return ev
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败（保存未读回，不能当作成功）')
+      setError(e instanceof Error ? e.message : t('gr.form.err.save'))
       return null
     } finally {
       session.end()
@@ -386,21 +387,21 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
       return
     }
     if (release && !caps.canApprove) {
-      setError('当前身份没有审批角色：不能放行')
+      setError(t('gr.form.err.no_approver_role'))
       return
     }
     if (release && !documentNumbersPresent(header)) {
       setError(
-        '放行前必须至少填写 Invoice No. 或 Delivery Order No.（IRS 发票号以 Invoice No. 为准，号码原样保存；两者都空只能存草稿）',
+        t('gr.form.err.doc_before_release'),
       )
       return
     }
     if (v.requires_exception_approval && release && !allowExceptions) {
-      setError('存在超收/额外行：请先勾选「确认例外」再放行（正常收货不需要）')
+      setError(t('gr.form.err.exceptions_unchecked'))
       return
     }
     if (v.requires_exception_approval && release && !reviewNote.trim()) {
-      setError('存在超收/额外行：放行必须填写复核说明（review_note）')
+      setError(t('gr.form.err.review_note_required'))
       return
     }
     if (!session.begin('submit')) return
@@ -418,18 +419,18 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
       setEvent(submitted)
 
       if (submitted.status === 'waiting_mapping') {
-        throw new Error('还缺 IRS 采购单号，填上后才能提交')
+        throw new Error(t('gr.form.err.missing_irs_po'))
       }
 
       if (release) {
         if (submitted.review_required && !allowExceptions) {
-          throw new Error('有几处需要核对：请勾选「确认例外」并填写复核说明后再提交')
+          throw new Error(t('gr.form.err.recheck_exceptions'))
         }
         if (submitted.review_required && !reviewNote.trim()) {
-          throw new Error('有异常：提交前请填写复核说明')
+          throw new Error(t('gr.form.err.review_note_before_submit'))
         }
         if (!documentNumbersPresent(header)) {
-          throw new Error('提交前必须至少填写发票号或送货单号')
+          throw new Error(t('gr.form.err.doc_before_submit'))
         }
         const approved = await approveReceipt({
           id: submitted.id,
@@ -446,16 +447,16 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
         setRevision(released.event.revision)
         if (released.missing_mappings.length > 0) {
           setNotice(
-            `已提交，但还有 ${released.missing_mappings.length} 张采购单缺 IRS 采购单号，填上后会自动继续。`,
+            t('gr.form.notice.released_partial', { count: released.missing_mappings.length }),
           )
         } else {
-          setNotice('已提交，系统正在 IRS 录入；完成后这里会显示收货单号。')
+          setNotice(t('gr.form.notice.released'))
         }
       } else {
-        setNotice('已提交，等审批。')
+        setNotice(t('gr.form.notice.submitted'))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '提交失败，请刷新后再试（不要重复提交）')
+      setError(e instanceof Error ? e.message : t('gr.form.err.submit'))
     } finally {
       session.end()
       setBusy('')
@@ -465,7 +466,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20 text-slate-400">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载采购单…
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('gr.form.loading_po')}
       </div>
     )
   }
@@ -474,7 +475,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
     return (
       <div className="mx-auto max-w-3xl">
         <Link to="/tj-po-system/receipts" className="text-sm text-slate-500 hover:underline">
-          ← 返回收货列表
+          {t('gr.form.back_to_list')}
         </Link>
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       </div>
@@ -492,12 +493,12 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             onClick={() => navigate(-1)}
             className="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> 返回
+            <ArrowLeft className="h-3.5 w-3.5" /> {t('common.back')}
           </button>
-          <h1 className="text-2xl font-bold text-slate-900">登记本次收货</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('po.list.btn.register_receipt')}</h1>
           <p className="text-sm text-slate-500">
-            {targets.length > 0 ? targets.map((p) => p.po_id).join(' + ') : '收货事件'}
-            {targets[0]?.po_type === 'combined' ? '（合并单）' : ''}
+            {targets.length > 0 ? targets.map((p) => p.po_id).join(' + ') : t('gr.form.event_fallback')}
+            {targets[0]?.po_type === 'combined' ? t('gr.form.combined_suffix') : ''}
           </p>
         </div>
       </header>
@@ -516,22 +517,22 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
       )}
       {redoLock && (
         <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <div className="font-semibold">人工核对，不可重做</div>
+          <div className="font-semibold">{t('gr.redo.title')}</div>
           <p className="mt-1 text-xs">{redoLock.message}</p>
         </div>
       )}
       {!editable && !redoLock && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          该收货事件状态为 {receiptStatusBadge(event?.status).label}，已不能在此编辑。
+          {t('gr.form.not_editable', { status: receiptStatusBadge(event?.status).label })}
           <Link to={`/tj-po-system/receipts/${event?.id}`} className="ml-2 font-semibold underline">
-            查看详情
+            {t('gr.form.view_details')}
           </Link>
         </div>
       )}
 
       {/* 来源采购单 */}
       <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="text-xs font-medium text-slate-500">来源采购单（冻结字段只读，不在收货时改写）</div>
+        <div className="text-xs font-medium text-slate-500">{t('gr.form.source_section')}</div>
         <ul className="mt-2 space-y-1 text-sm text-slate-700">
           {targets.map((p) => {
             const badge = receiptStatusBadge(p.status)
@@ -541,30 +542,30 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                 <span className="text-slate-500">{p.supplier_code} · {p.supplier_name}</span>
                 <span className={`rounded-full px-2 py-0.5 text-xs ${badge.cls}`}>{badge.label}</span>
                 {p.po_type === 'combined' && (
-                  <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-700">合并单</span>
+                  <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-700">{t('po.badge.merged')}</span>
                 )}
                 {secondBatchPoIds.includes(p.id) && (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
-                    已有收货记录 · 本批不预填
+                    {t('gr.form.second_batch_badge')}
                   </span>
                 )}
               </li>
             )
           })}
-          {targets.length === 0 && <li className="text-slate-400">（事件来源未返回）</li>}
+          {targets.length === 0 && <li className="text-slate-400">{t('gr.form.event_source_missing')}</li>}
         </ul>
         {anySecondBatch && (
           <p className="mt-2 text-xs text-amber-700">
-            该采购单已有历史收货：实收数量默认留空，请按本次实际到货逐行填写（累计余量由服务端批准时按来源行校验）。
+            {t('gr.form.second_batch_hint')}
           </p>
         )}
       </section>
 
-      {/* 收货资料：员工只填这些 */}
+      {/* 收货资料：员工只填这些，可保存草稿。 */}
       <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="grid gap-3 md:grid-cols-3">
           <label className="block text-xs font-medium text-slate-600">
-            Invoice No.（IRS 发票号，原样保存）
+            {t('gr.form.invoice_no')}
             <input
               value={header.invoice_no}
               onChange={(e) => updateHeader({ invoice_no: e.target.value })}
@@ -573,17 +574,17 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             />
           </label>
           <label className="block text-xs font-medium text-slate-600">
-            Delivery Order No.
+            {t('gr.form.do_no')}
             <input
               value={header.delivery_order_no}
               onChange={(e) => updateHeader({ delivery_order_no: e.target.value })}
               disabled={!editable}
-              placeholder="例如 D-021660"
+              placeholder={t('combine.do_placeholder')}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
             />
           </label>
           <label className="block text-xs font-medium text-slate-600">
-            收货日期（必选，不用提交时间代替）
+            {t('gr.form.receive_date')}
             <input
               type="date"
               value={header.receive_date}
@@ -593,7 +594,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             />
           </label>
           <label className="block text-xs font-medium text-slate-600">
-            发票日期（可选）
+            {t('gr.form.invoice_date')}
             <input
               type="date"
               value={header.invoice_date ?? ''}
@@ -603,7 +604,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             />
           </label>
           <label className="block text-xs font-medium text-slate-600">
-            核对人（自动来自登录）
+            {t('gr.form.checked_by')}
             <input
               value={header.checked_by}
               readOnly
@@ -611,7 +612,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             />
           </label>
           <label className="block text-xs font-medium text-slate-600">
-            备注（差异说明）
+            {t('gr.form.note')}
             <input
               value={header.note}
               onChange={(e) => updateHeader({ note: e.target.value })}
@@ -621,25 +622,24 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
           </label>
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
-          Invoice No. 与 Delivery Order No. 至少填写一项才能提交/放行；两者都空只能保存草稿。
-          号码按原样保存（trim 只用于判空，不改写发票/送货单号）。
+          {t('gr.form.doc_rule')}
         </p>
       </section>
 
       {/* 明细 */}
       <section className="mb-4">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-700">收货明细（只需填实收数量）</h2>
-          <span className="text-xs text-slate-400">不同 Item / UOM / 单价不合并；单价只读</span>
+          <h2 className="text-sm font-semibold text-slate-700">{t('gr.form.lines_title')}</h2>
+          <span className="text-xs text-slate-400">{t('gr.form.lines_hint')}</span>
         </div>
         <div className="hidden grid-cols-[1.2fr_1.6fr_70px_90px_90px_1fr_1.2fr] gap-2 px-2 pb-1 text-xs text-slate-400 md:grid">
-          <span>商品编号</span>
-          <span>描述</span>
-          <span>UOM</span>
-          <span className="text-right">订购</span>
-          <span className="text-right">实收</span>
-          <span className="text-right">单价</span>
-          <span>差异备注</span>
+          <span>{t('po.form.col.item_code')}</span>
+          <span>{t('po.form.col.description')}</span>
+          <span>{t('gr.form.col.uom')}</span>
+          <span className="text-right">{t('common.ordered')}</span>
+          <span className="text-right">{t('common.accepted')}</span>
+          <span className="text-right">{t('common.col.price')}</span>
+          <span>{t('gr.form.col.diff_note')}</span>
         </div>
         <div className="space-y-2">
           {lines.map((l) => {
@@ -657,8 +657,8 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                       onChange={(e) => updateAccepted(l, e.target.value)}
                       disabled={!editable || l.source_allocations.length > 1}
                       inputMode="decimal"
-                      placeholder={editable ? '本批实收' : ''}
-                      title={l.source_allocations.length > 1 ? '多来源行：实收 = 下方来源分配合计' : ''}
+                      placeholder={editable ? t('gr.form.accepted_placeholder') : ''}
+                      title={l.source_allocations.length > 1 ? t('gr.form.multi_source_title') : ''}
                       className={`w-full rounded-lg border px-2 py-1.5 text-right text-sm outline-none ${
                         over ? 'border-amber-300 bg-amber-50' : 'border-slate-300 focus:border-emerald-500'
                       } ${l.source_allocations.length > 1 ? 'bg-slate-50' : ''}`}
@@ -669,7 +669,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                     value={l.note}
                     onChange={(e) => updateLine(l.id, { note: e.target.value })}
                     disabled={!editable}
-                    placeholder={over > 0 ? `超出订购 ${l.accepted_qty}` : '短缺/损坏/替代'}
+                    placeholder={over > 0 ? t('gr.form.over_placeholder', { qty: l.accepted_qty }) : t('gr.form.note_placeholder')}
                     className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -677,7 +677,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                 {/* 多来源行：逐条来源分配，合计必须等于实收 */}
                 {l.source_allocations.length > 1 && (
                   <div className="mt-2 rounded-lg bg-slate-50 p-2">
-                    <div className="mb-1 text-[11px] font-medium text-slate-500">来源分配（合计必须等于实收）</div>
+                    <div className="mb-1 text-[11px] font-medium text-slate-500">{t('gr.form.allocation_title')}</div>
                     <div className="space-y-1">
                       {l.source_allocations.map((a, ai) => (
                         <div key={`${a.po_header_id}:${a.po_line_id}`} className="flex items-center gap-2 text-xs text-slate-500">
@@ -689,7 +689,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                             onChange={(e) => updateAllocation(l, ai, e.target.value)}
                             disabled={!editable}
                             inputMode="decimal"
-                            placeholder="本批"
+                            placeholder={t('gr.form.allocation_placeholder')}
                             className="w-20 rounded border border-slate-300 px-2 py-1 text-right"
                           />
                         </div>
@@ -699,8 +699,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                 )}
                 {l.source_allocations.length === 0 && (
                   <div className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
-                    无可核实的原 PO 来源分配：可先保存/提交，但放行会被服务端阻止
-                    （GR_EXTRA_ASSIGNMENT_REQUIRED），需人工指定来源。
+                    {t('gr.form.extra_no_source')}
                   </div>
                 )}
               </div>
@@ -708,7 +707,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
           })}
           {lines.length === 0 && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white py-8 text-center text-sm text-slate-500">
-              没有可收货行：可以保存草稿，但不会形成正式 GR，也不能提交。
+              {t('gr.form.no_lines')}
             </div>
           )}
         </div>
@@ -716,7 +715,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
 
       {validation.exceptions.length > 0 && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <div className="font-semibold">需要审批复核的例外</div>
+          <div className="font-semibold">{t('gr.form.exceptions_title')}</div>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
             {validation.exceptions.map((x) => (
               <li key={`${x.code}-${x.line_no ?? ''}`}>{x.message}</li>
@@ -725,10 +724,10 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
         </div>
       )}
 
+      {/* GR_EXTRA_ASSIGNMENT_REQUIRED：无来源的额外行不能放行。 */}
       {extraLines.length > 0 && (
         <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          有 {extraLines.length} 行没有可核实的原 PO 来源：审批可保留这些行，但服务端放行时会以
-          GR_EXTRA_ASSIGNMENT_REQUIRED 阻止（需人工指定来源/确认无法自动过账），界面不会把漏行当作成功。
+          {t('gr.form.extra_lines_warn', { count: extraLines.length })}
         </div>
       )}
 
@@ -741,24 +740,24 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
               onChange={(e) => setAllowExceptions(e.target.checked)}
               className="h-4 w-4 accent-emerald-600"
             />
-            确认例外（超收/额外行）并允许放行
+            {t('gr.form.allow_exceptions')}
           </label>
           <label className="mt-2 block text-xs font-medium text-slate-600">
-            复核说明（审批记录）
+            {t('gr.form.review_note')}
             <input
               value={reviewNote}
               onChange={(e) => setReviewNote(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
             />
           </label>
-          <p className="mt-1 text-[11px] text-slate-400">审批只代表这张单可以提交，实际录入结果以 IRS 为准。</p>
+          <p className="mt-1 text-[11px] text-slate-400">{t('gr.form.approval_scope')}</p>
         </section>
       )}
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:mx-0">
         <div className="text-xs text-slate-500">
-          {validation.canSubmit ? `共 ${lines.length} 行` : validation.submit_blocked_reason}
-          {sessionReady ? '' : ' · 正在准备草稿身份…'}
+          {validation.canSubmit ? t('gr.form.line_count', { count: lines.length }) : validation.submit_blocked_reason}
+          {sessionReady ? '' : t('gr.form.draft_preparing')}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -767,7 +766,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             disabled={!editable || busy !== '' || !sessionReady}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            {busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} 保存草稿
+            {busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t('gr.form.btn.save_draft')}
           </button>
           {!caps.canApprove && (
             <button
@@ -776,7 +775,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
               disabled={!editable || busy !== '' || !validation.canSubmit || !sessionReady}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              {busy === 'submit' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} 提交
+              {busy === 'submit' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {t('gr.form.btn.submit')}
             </button>
           )}
           {caps.canApprove && (
@@ -787,7 +786,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                 disabled={!editable || busy !== '' || !validation.canSubmit || !sessionReady}
                 className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
               >
-                仅提交待审批
+                {t('gr.form.btn.submit_only')}
               </button>
               <button
                 type="button"
@@ -795,7 +794,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                 disabled={!editable || busy !== '' || !validation.canSubmit || !sessionReady}
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
-                {busy === 'submit' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} 提交并放行
+                {busy === 'submit' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {t('gr.form.btn.submit_release')}
               </button>
             </>
           )}
@@ -804,10 +803,10 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
 
       {event && (
         <p className="mt-3 text-xs text-slate-500">
-          当前事件状态：{receiptStatusBadge(event.status).label}
+          {t('gr.form.current_status')}{receiptStatusBadge(event.status).label}
           {' · '}
           <Link to={`/tj-po-system/receipts/${event.id}`} className="font-semibold text-emerald-700 hover:underline">
-            查看事件详情
+            {t('gr.form.view_event')}
           </Link>
         </p>
       )}

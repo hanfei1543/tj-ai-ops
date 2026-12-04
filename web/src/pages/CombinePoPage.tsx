@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -107,7 +108,7 @@ export default function CombinePoPage() {
         .then((po) => {
           if (!mounted) return
           if (po.po_type !== 'combined') {
-            setError(`${po.po_id} 不是合并单，不能按合并单打开`)
+            setError(t('combine.err.not_combined', { po_id: po.po_id }))
             return
           }
           setSourcePos([po])
@@ -145,7 +146,7 @@ export default function CombinePoPage() {
       }
     }
     if (ids.length === 0) {
-      setError('未选择要合并的采购单')
+      setError(t('combine.err.no_selection'))
       setLoading(false)
       return
     }
@@ -155,7 +156,7 @@ export default function CombinePoPage() {
         // 校验相同供应商
         const codes = new Set(pos.map((p) => p.supplier_code))
         if (codes.size !== 1) {
-          setError('只能合并相同 Supplier Code 的采购单')
+          setError(t('po.list.err.supplier_mismatch'))
           setLoading(false)
           return
         }
@@ -163,9 +164,9 @@ export default function CombinePoPage() {
         const bad = pos.filter((p) => !isCombinableSource(p))
         if (bad.length) {
           setError(
-            `采购单 ${bad
-              .map((p) => `${p.po_id}（${p.po_type}/${p.status}${p.frozen ? '/已冻结' : ''}）`)
-              .join('、')} 不能作为合并来源：仅未冻结的 standard confirmed 单可合并`,
+            t('combine.err.bad_sources', { list: bad
+              .map((p) => `${p.po_id}（${p.po_type}/${p.status}${p.frozen ? t('po.badge.frozen_suffix') : ''}）`)
+              .join('、') }),
           )
           setLoading(false)
           return
@@ -249,7 +250,7 @@ export default function CombinePoPage() {
   function validLines(): { input: Parameters<typeof createCombinedPo>[2]; ok: boolean } {
     const bad = lines.filter((l) => !l.item_code.trim() || !l.description.trim())
     if (bad.length) {
-      setError('存在缺少商品编号或描述的行，请补全或删除')
+      setError(t('combine.err.missing_fields'))
       return { input: [], ok: false }
     }
     const input = lines.map((l) => {
@@ -274,12 +275,13 @@ export default function CombinePoPage() {
     const { input, ok } = validLines()
     if (!ok) return
     const date = websitePoDate.trim()
+    // Website PO Date 必填：不能默认当天或跳过选择。
     if (!date) {
-      setError('Website PO Date 必填：请由开单/核对人显式选择业务日期后再提交审批；系统不默认当天。')
+      setError(t('combine.err.date_required'))
       return
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setError('Website PO Date 必须是 yyyy-MM-dd（例如 2026-11-12），不猜日期')
+      setError(t('combine.err.date_format'))
       return
     }
     setBusy(true)
@@ -300,7 +302,7 @@ export default function CombinePoPage() {
       setCombinedPoNumber(header.po_id)
       setPhase('pending_approval')
     } catch (e: any) {
-      setError(e.message || '提交审批失败')
+      setError(e.message || t('combine.err.submit_failed'))
     } finally {
       setBusy(false)
     }
@@ -317,7 +319,7 @@ export default function CombinePoPage() {
       await approveCombinedPo(combinedPoId, approver)
       setPhase('confirmed')
     } catch (e: any) {
-      setError(e.message || '批准失败')
+      setError(e.message || t('combine.err.approve_failed'))
     } finally {
       setBusy(false)
     }
@@ -328,14 +330,14 @@ export default function CombinePoPage() {
       navigate('/tj-po-system')
       return
     }
-    if (!window.confirm('确定取消合并吗？来源采购单将恢复为可单独推送。')) return
+    if (!window.confirm(t('combine.confirm.cancel'))) return
     setBusy(true)
     setError('')
     try {
       await cancelCombinedPo(combinedPoId)
       navigate('/tj-po-system')
     } catch (e: any) {
-      setError(e.message || '取消失败')
+      setError(e.message || t('combine.err.cancel_failed'))
       setBusy(false)
     }
   }
@@ -345,7 +347,7 @@ export default function CombinePoPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-400">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中…
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('common.loading')}
       </div>
     )
   }
@@ -359,7 +361,7 @@ export default function CombinePoPage() {
             onClick={() => navigate('/tj-po-system')}
             className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"
           >
-            <ArrowLeft className="h-4 w-4" /> 返回
+            <ArrowLeft className="h-4 w-4" /> {t('common.back')}
           </button>
           <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
         </div>
@@ -377,9 +379,9 @@ export default function CombinePoPage() {
             onClick={() => navigate('/tj-po-system')}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"
           >
-            <ArrowLeft className="h-4 w-4" /> 返回
+            <ArrowLeft className="h-4 w-4" /> {t('common.back')}
           </button>
-          <h1 className="whitespace-nowrap text-lg font-bold text-slate-900">合并采购单</h1>
+          <h1 className="whitespace-nowrap text-lg font-bold text-slate-900">{t('combine.title')}</h1>
           <div className="w-16" />
         </div>
 
@@ -395,7 +397,7 @@ export default function CombinePoPage() {
               <div className="text-xs text-slate-400">{supplierCode}</div>
             </div>
             <div className="text-right">
-              <div className="text-xs text-slate-400">来源采购单</div>
+              <div className="text-xs text-slate-400">{t('combine.source_pos')}</div>
               <div className="font-mono text-sm font-semibold text-slate-700">
                 {sourceLabels.join(' + ') || '—'}
               </div>
@@ -403,12 +405,12 @@ export default function CombinePoPage() {
           </div>
           {combinedPoNumber && (
             <div className="mt-2 border-t border-slate-100 pt-2 text-sm">
-              合并单编号：<span className="font-mono font-semibold text-emerald-700">{combinedPoNumber}</span>
-              {phase === 'confirmed' && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">已批准冻结</span>}
-              {phase === 'pending_approval' && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">待审批</span>}
+              {t('combine.no_label')}<span className="font-mono font-semibold text-emerald-700">{combinedPoNumber}</span>
+              {phase === 'confirmed' && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">{t('combine.badge.frozen')}</span>}
+              {phase === 'pending_approval' && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">{t('po.badge.pending_approval')}</span>}
               <div className="mt-2 text-slate-700">
-                Website PO Date（正式采购业务日期）：<span className="font-mono font-semibold">{websitePoDate}</span>
-                {phase === 'confirmed' && <span className="ml-2 text-xs text-slate-500">已随明细冻结</span>}
+                {t('combine.website_po_date')}<span className="font-mono font-semibold">{websitePoDate}</span>
+                {phase === 'confirmed' && <span className="ml-2 text-xs text-slate-500">{t('combine.frozen_with_lines')}</span>}
               </div>
             </div>
           )}
@@ -416,35 +418,34 @@ export default function CombinePoPage() {
 
         {isRestored && (
           <div className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-600">
-            已按 ID 从数据库恢复合并单 {combinedPoNumber}：冻结字段只读，不通过普通编辑器改写；
-            合并行内容以数据库为准（合同无 combine_update）。
+            {t('combine.restored_notice', { po_id: combinedPoNumber })}
           </div>
         )}
 
         {/* 明细表 */}
         <section className="mb-5">
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-600">合并明细（可调整顺序与实收数量）</label>
+            <label className="text-sm font-medium text-slate-600">{t('combine.lines_title')}</label>
             {canEditLines && (
               <button
                 type="button"
                 onClick={addExtraLine}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-600 hover:bg-emerald-50"
               >
-                <Plus className="h-3.5 w-3.5" /> 加一行（替代/额外）
+                <Plus className="h-3.5 w-3.5" /> {t('combine.add_extra')}
               </button>
             )}
           </div>
 
           <div className="hidden grid-cols-[28px_1fr_1.6fr_70px_80px_80px_90px_1.2fr_36px] gap-2 px-2 pb-1 text-xs text-slate-400 md:grid">
             <span />
-            <span>商品编号</span>
-            <span>描述</span>
-            <span className="text-right">单价</span>
-            <span className="text-right">订购</span>
-            <span className="text-right">实收</span>
-            <span>来源 PO</span>
-            <span>备注</span>
+            <span>{t('po.form.col.item_code')}</span>
+            <span>{t('po.form.col.description')}</span>
+            <span className="text-right">{t('common.col.price')}</span>
+            <span className="text-right">{t('common.ordered')}</span>
+            <span className="text-right">{t('common.accepted')}</span>
+            <span>{t('combine.col.source_po')}</span>
+            <span>{t('common.remark')}</span>
             <span />
           </div>
 
@@ -490,8 +491,8 @@ export default function CombinePoPage() {
                             setDropIndex(null)
                           }}
                           className="cursor-grab rounded p-0.5 text-slate-300 hover:text-slate-500 active:cursor-grabbing"
-                          aria-label="拖曳排序"
-                          title="拖曳排序"
+                          aria-label={t('po.aria.drag')}
+                          title={t('po.aria.drag')}
                         >
                           <GripVertical className="h-4 w-4" />
                         </button>
@@ -500,7 +501,7 @@ export default function CombinePoPage() {
                           onClick={() => moveLine(idx, idx - 1)}
                           disabled={idx === 0}
                           className="rounded p-0.5 text-slate-300 hover:bg-slate-100 hover:text-slate-500 disabled:opacity-30"
-                          aria-label="上移"
+                          aria-label={t('po.aria.move_up')}
                         >
                           <ChevronUp className="h-3.5 w-3.5" />
                         </button>
@@ -508,7 +509,7 @@ export default function CombinePoPage() {
                           type="button"
                           onClick={() => moveLine(idx, idx + 1)}
                           className="rounded p-0.5 text-slate-300 hover:bg-slate-100 hover:text-slate-500"
-                          aria-label="下移"
+                          aria-label={t('po.aria.move_down')}
                         >
                           <ChevronDown className="h-3.5 w-3.5" />
                         </button>
@@ -560,7 +561,7 @@ export default function CombinePoPage() {
                         value={l.accepted_qty}
                         onChange={(e) => updateLine(l.key, { accepted_qty: e.target.value })}
                         inputMode="decimal"
-                        placeholder="实收"
+                        placeholder={t('common.accepted')}
                         className={`w-full rounded-lg border px-2 py-1.5 text-right text-sm outline-none focus:ring-2 ${
                           shortage > 0 ? 'border-amber-300 bg-amber-50 focus:border-amber-500' : 'border-slate-300 focus:border-emerald-500'
                         }`}
@@ -579,17 +580,17 @@ export default function CombinePoPage() {
                       <input
                         value={l.note}
                         onChange={(e) => updateLine(l.key, { note: e.target.value })}
-                        placeholder={shortage > 0 ? `未交货 ${shortage}` : '备注'}
+                        placeholder={shortage > 0 ? t('combine.undelivered', { shortage: shortage }) : t('common.remark')}
                         className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-emerald-500"
                       />
                     ) : (
-                      <div className="truncate text-xs text-slate-500">{l.note || (shortage > 0 ? `未交货 ${shortage}` : '')}</div>
+                      <div className="truncate text-xs text-slate-500">{l.note || (shortage > 0 ? t('combine.undelivered', { shortage: shortage }) : '')}</div>
                     )}
 
                     {/* 删除（仅额外行可删） */}
                     {canEditLines && l.is_extra ? (
                       <div className="flex justify-end">
-                        <button type="button" onClick={() => removeLine(l.key)} className="rounded-lg p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500" aria-label="删除">
+                        <button type="button" onClick={() => removeLine(l.key)} className="rounded-lg p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500" aria-label={t('common.delete')}>
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
@@ -608,7 +609,7 @@ export default function CombinePoPage() {
           <section className="mb-6 space-y-3">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-600">
-                Website PO Date（正式采购业务日期，提交审批前必填）
+                {t('combine.website_po_date_label')}
               </label>
               <input
                 type="date"
@@ -618,26 +619,26 @@ export default function CombinePoPage() {
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50"
               />
               <p className="mt-1 text-xs text-slate-500">
-                由开单人或核对人选择日期（yyyy-MM-dd），不是创建、收货或审批日期，不默认当天；批准后随明细冻结。
+                {t('combine.website_po_date_hint')}
                 {!dateColumnReady && (
                   <span className="font-medium text-amber-600">
                     {' '}
-                    当前数据库尚未启用该日期列（迁移待应用），不能提交审批。
+                    {t('combine.date_column_missing')}
                   </span>
                 )}
               </p>
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-600">Delivery Order No.（送货单号，可选）</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-600">{t('combine.do_label')}</label>
               <input
                 value={deliveryOrderNo}
                 onChange={(e) => setDeliveryOrderNo(e.target.value)}
-                placeholder="例如 D-021660"
+                placeholder={t('combine.do_placeholder')}
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-600">核对人（前台）</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-600">{t('combine.checked_by')}</label>
               <div className="flex flex-wrap gap-2">
                 {CREATED_BY_OPTIONS.map((name) => (
                   <button
@@ -666,7 +667,7 @@ export default function CombinePoPage() {
                 disabled={busy}
                 className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50 disabled:opacity-50"
               >
-                取消合并
+                {t('combine.btn.cancel')}
               </button>
             )}
           </div>
@@ -679,7 +680,7 @@ export default function CombinePoPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                保存并提交审批
+                {t('combine.btn.submit_approval')}
               </button>
             )}
             {phase === 'pending_approval' && (
@@ -690,7 +691,7 @@ export default function CombinePoPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                批准并冻结
+                {t('combine.btn.approve')}
               </button>
             )}
             {phase === 'confirmed' && (
@@ -699,17 +700,18 @@ export default function CombinePoPage() {
                   type="button"
                   onClick={() => navigate(`/tj-po-system/receipts/new?po_ids=${combinedPoId}`)}
                   disabled={!IS_PREVIEW_SCHEMA || !combinedPoId}
-                  title={IS_PREVIEW_SCHEMA ? '登记本次收货（预览环境，需登录）' : '统一收货只在预览环境启用'}
+                  title={IS_PREVIEW_SCHEMA ? t('po.list.register_title_preview') : t('po.editor.confirmed_title_prod')}
                   className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                 >
-                  登记本次收货
+                  {/* 登记本次收货：仅在预览环境启用。 */}
+                    {t('po.list.btn.register_receipt')}
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/tj-po-system')}
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
                 >
-                  完成，返回列表
+                  {t('combine.btn.done')}
                 </button>
               </>
             )}
@@ -720,7 +722,7 @@ export default function CombinePoPage() {
       {/* 开单人选择 */}
       {showCreatorPicker && (
         <PickerModal
-          title="谁发起的合并？"
+          title={t('combine.picker.creator')}
           options={CREATED_BY_OPTIONS}
           onPick={(n) => handleSubmitForApproval(n)}
           onCancel={() => setShowCreatorPicker(false)}
@@ -728,7 +730,7 @@ export default function CombinePoPage() {
       )}
       {showApproverPicker && (
         <PickerModal
-          title="审批人"
+          title={t('shell.role.approver')}
           options={CREATED_BY_OPTIONS}
           onPick={(n) => handleApprove(n)}
           onCancel={() => setShowApproverPicker(false)}
@@ -766,7 +768,7 @@ function PickerModal({
           ))}
         </div>
         <button type="button" onClick={onCancel} className="mt-3 w-full rounded-xl px-4 py-2 text-sm text-slate-500 hover:bg-slate-100">
-          取消
+          {t('common.cancel')}
         </button>
       </div>
     </div>

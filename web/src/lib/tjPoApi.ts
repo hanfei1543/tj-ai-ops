@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 // TJ PO 系统数据访问层：独立 Supabase client（内部工具，匿名访问，RLS 已放行 anon）
 // Preview（tj_preview）下旧 PO 修复路径改走 tj_gr_api 的 po_save / combine_* RPC（事务稳定行 id）；
 // 生产 public 路径保持原 REST 写法不变。
@@ -96,17 +97,18 @@ export async function getPo(id: string): Promise<PoWithLines> {
     const res = (await poGet(id)) as Record<string, any> | null
     const header = res?.po ?? res?.po_header ?? res?.header ?? res?.data ?? res
     if (!header || typeof header.id !== 'string' || !header.id) {
-      throw new Error('po_get 未返回 PO id：拒绝当作读取成功')
+      throw new Error(t('po.api.err.po_get_id'))
     }
     if (header.id !== id) {
-      throw new Error(`po_get 返回了不同的 PO id（${header.id} ≠ ${id}）：拒绝覆盖原单`)
+      throw new Error(t('po.api.err.po_get_mismatch', { actual: header.id, expected: id }))
     }
     const lines = Array.isArray(res?.lines)
       ? res.lines
       : Array.isArray(header?.lines)
         ? header.lines
         : null
-    if (!lines) throw new Error('po_get 未返回 lines 数组：拒绝以不完整数据继续')
+    // po_get 未返回 lines 数组时，不能把不完整的单据当作成功。
+    if (!lines) throw new Error(t('po.api.err.po_get_lines'))
     const { lines: _ignored, ...rest } = header as Record<string, any>
     return { ...(rest as PoHeader), lines: lines as PoLine[] }
   }
@@ -142,7 +144,7 @@ export async function getPosByIds(ids: string[]): Promise<PoWithLines[]> {
 function legacyNumber(raw: string | number, field: string): number {
   const n = typeof raw === 'number' ? raw : Number(String(raw))
   if (!Number.isFinite(n) || n < 0) {
-    throw new Error(`旧生产路径需要数值型${field}：${String(raw)}`)
+    throw new Error(t('po.api.err.numeric', { field: t(field === '数量' ? 'po.form.qty' : 'po.form.price'), raw }))
   }
   return n
 }
@@ -153,10 +155,10 @@ function poHeaderFromRpc(res: unknown, expectedId: string | null): PoHeader {
   const header = r?.po ?? r?.po_header ?? r?.event ?? r?.header ?? r?.data ?? r
   const id = header?.id
   if (typeof id !== 'string' || !id) {
-    throw new Error('po_save 未返回 PO id：拒绝当作保存成功（请刷新核对，勿重复保存）')
+    throw new Error(t('po.api.err.po_save_id'))
   }
   if (expectedId && id !== expectedId) {
-    throw new Error(`po_save 返回了不同的 PO id（${id} ≠ ${expectedId}）：拒绝覆盖原单`)
+    throw new Error(t('po.api.err.po_save_mismatch', { actual: id, expected: expectedId }))
   }
   return header as PoHeader
 }
@@ -297,7 +299,7 @@ export async function reorderLines(poHeaderId: string, orderedLineIds: string[])
 export async function deletePo(id: string): Promise<void> {
   if (IS_PREVIEW_SCHEMA) {
     // Preview：旧表直写（delete）已撤销，避免出现「界面删了、库里还在」的假成功
-    throw new Error('预览环境不支持直接删除 PO（旧表直写已撤销）：请使用取消/状态流程')
+    throw new Error(t('po.api.err.delete_preview'))
   }
   const { error } = await db.from('tj_po_headers').delete().eq('id', id).limit(1)
   if (error) throw error
@@ -315,13 +317,14 @@ export async function markExported(id: string, poId: string, filename: string): 
 /** 请求 VPS 推送到目标电脑：status confirmed -> pending_push（VPS 推送器轮询后生成 Excel 经桥写入目标机）
  *
  * 上线前冻结口径（与推送器 scripts/lib/po-push-core.mjs 同源规则）：
- *   * 合并单（po_type=combined）永久拒绝，不看 frozen/status。
+ *   * 合并单永久冻结推送（po_type=combined），不看 frozen/status。
+ *   * 预览环境（tj_preview）禁止推送。
  *   * 已并入某合并单的来源单永久拒绝——按来源关系判定，状态被改回 confirmed 也不能绕过。
  *   * 普通 standard 单保持原有 queue/bridge 路径。
  */
 export async function requestPush(id: string): Promise<void> {
   if (IS_PREVIEW_SCHEMA) {
-    throw new Error('预览环境（tj_preview）禁止推送：推送只允许在生产 public 环境发起')
+    throw new Error(t('po.api.err.push_preview'))
   }
   const { data: hdr, error: he } = await db
     .from('tj_po_headers')
@@ -330,9 +333,9 @@ export async function requestPush(id: string): Promise<void> {
     .single()
   if (he) throw he
   if (hdr?.po_type === 'combined') {
-    throw new Error('合并单永久冻结推送（po_type=combined），只能在内部核对/导出 Excel')
+    throw new Error(t('po.api.err.push_combined'))
   }
-  // 关系拦截：该单是否被任一合并单引用为来源单
+  // 关系拦截：来源单已并入合并单时不得单独推送。
   const { data: owners, error: ce } = await db
     .from('tj_po_headers')
     .select('po_id')
@@ -342,7 +345,7 @@ export async function requestPush(id: string): Promise<void> {
   if (ce) throw ce
   if (owners && owners.length > 0) {
     const list = owners.map((o: { po_id: string }) => o.po_id).join(', ')
-    throw new Error(`该采购单已并入合并单 ${list}，不能单独推送`)
+    throw new Error(t('po.api.err.push_absorbed', { list: list }))
   }
   const { error } = await db
     .from('tj_po_headers')
@@ -397,7 +400,7 @@ function combineEventFromRpc(res: unknown, action: string): Record<string, any> 
   const r = res as Record<string, any> | null
   const ev = r?.event ?? r?.po ?? r?.po_header ?? r?.header ?? r?.data ?? r
   if (!ev || typeof ev !== 'object' || typeof ev.id !== 'string' || !ev.id) {
-    throw new Error(`${action} 未返回事件 id：拒绝当作成功（请刷新核对，勿重复提交）`)
+    throw new Error(t('po.api.err.missing_event', { action }))
   }
   return ev as Record<string, any>
 }
@@ -422,8 +425,7 @@ export async function createCombinedPo(
   const date = formatWebsitePoDate(websitePoDate)
   if (!date) {
     throw new Error(
-      'Website PO Date 必填：必须由开单/核对人显式选择业务日期后才能提交审批；' +
-        '系统不默认当天，也不用创建/收货/审批时间代替。'
+      t('po.api.err.website_po_date')
     )
   }
   if (IS_PREVIEW_SCHEMA) {
@@ -447,11 +449,10 @@ export async function createCombinedPo(
     return combineEventFromRpc(res, 'combine_create') as unknown as PoHeader
   }
 
-  // 迁移未应用时不能保存日期：直接阻止合并，不允许"跳过日期继续审批"
+  // 迁移未应用时日期无法保存（合并已阻止），不能跳过日期继续审批。
   if (!(await probeWebsitePoDateColumn())) {
     throw new Error(
-      '数据库未启用 website_po_date 列（迁移待应用）：无法保存 Website PO Date，合并已阻止。' +
-        '请先由管理员应用迁移，不能无日期继续提交审批。'
+      t('po.api.err.date_column')
     )
   }
 
@@ -564,7 +565,7 @@ const combinedApproveIo = {
       if ((error as { code?: string }).code === 'PGRST116') return null
       if (/approval_snapshot_version/.test(error.message ?? '')) {
         throw new Error(
-          '数据库未启用 approval_snapshot_version 列（迁移待应用）：不能写入 v2 批准快照，批准已阻止。'
+          t('po.api.err.snapshot_column')
         )
       }
       throw error
@@ -602,7 +603,7 @@ export async function submitCombinedForApproval(
     )
     if (ev.status !== 'pending_approval') {
       throw new Error(
-        `combine_submit 返回状态 ${ev.status ?? '未知'}（不是 pending_approval）：请刷新核对，勿重复提交`
+        t('po.api.err.combine_submit', { status: ev.status ?? t('gr.task.unknown_word') })
       )
     }
     return
@@ -630,8 +631,7 @@ export async function approveCombinedPo(id: string, approvedBy: string): Promise
     )
     if (ev.status !== 'confirmed' || ev.frozen !== true) {
       throw new Error(
-        `combine_approve 返回 status=${ev.status ?? '未知'} / frozen=${String(ev.frozen)}：` +
-          '不是已批准冻结，请立即人工核对（不要重复批准）'
+        t('po.api.err.combine_approve', { status: ev.status ?? t('gr.task.unknown_word'), frozen: ev.frozen })
       )
     }
     return
@@ -653,7 +653,7 @@ export async function cancelCombinedPo(id: string): Promise<void> {
     .single()
   if (he) throw he
   if (hdr?.status === 'confirmed' && hdr?.frozen) {
-    throw new Error('已批准冻结的合并单不能取消')
+    throw new Error(t('po.api.err.combine_cancel_frozen'))
   }
   await setSourcePosStatus((hdr?.source_po_ids as string[]) ?? [], 'confirmed', ['combining'])
   const { error } = await db.from('tj_po_headers').delete().eq('id', id).limit(1)
@@ -682,13 +682,13 @@ export interface ItemRequestInput {
 function assertAddItemWritable(action: string): void {
   if (!ADD_ITEM_WRITES_ENABLED) {
     throw new Error(
-      `Add New Item 已停用：${action} 被拒绝（IRS Item Master 字段未验收，写入通道关闭）`
+      t('po.api.err.add_item_disabled', { action: action })
     )
   }
 }
 
 export async function createItemRequest(input: ItemRequestInput): Promise<ItemRequest> {
-  assertAddItemWritable('新建商品申请')
+  assertAddItemWritable(t('item.action.create'))
   const { data, error } = await db
     .from('tj_item_requests')
     .insert({ ...input, status: 'pending', erp_status: 'none' })
@@ -725,7 +725,7 @@ export async function checkItemCodeDuplicate(
 }
 
 export async function approveItemRequest(id: string, approvedBy: string): Promise<void> {
-  assertAddItemWritable('批准商品申请')
+  assertAddItemWritable(t('item.action.approve'))
   const { error } = await db
     .from('tj_item_requests')
     .update({ status: 'approved', approved_by: approvedBy, approved_at: new Date().toISOString() })
@@ -734,7 +734,7 @@ export async function approveItemRequest(id: string, approvedBy: string): Promis
 }
 
 export async function rejectItemRequest(id: string): Promise<void> {
-  assertAddItemWritable('拒绝商品申请')
+  assertAddItemWritable(t('item.action.reject'))
   const { error } = await db.from('tj_item_requests').update({ status: 'rejected' }).eq('id', id)
   if (error) throw error
 }
@@ -746,7 +746,7 @@ export async function updateItemRequestStatus(
   erpStatus: string,
   erpResult?: string
 ): Promise<void> {
-  assertAddItemWritable('回写商品申请状态')
+  assertAddItemWritable(t('item.action.update'))
   const { error } = await db
     .from('tj_item_requests')
     .update({ status, erp_status: erpStatus, erp_result: erpResult ?? null })
