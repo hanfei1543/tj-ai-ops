@@ -1,16 +1,17 @@
 # TJ-AI-Ops 状态面板
 
-> 最后归档: 2026-12-04 05:39 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
+> 最后归档: 2026-12-04 05:42 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：三件并行中——① 网站侧「白天累积、20:00 批量放行」已定方案但未实施：VPS crontab 两个每分钟派单器（tj-po-dispatch.mjs / tj-gr-dispatch.mjs --once）改为只在运行窗内跑，写法 `CRON_TZ=Asia/Kuala_Lumpur` + `* 20-23 * * *` 与 `* 0-2 * * *`（cron 是 Vixie 3.0pl1，支持 CRON_TZ；VPS 时区 UTC，马来=UTC+8）② 开场重置真机验收要等今晚 19:55 自动跑（白天不可验，见排除项）③ Gemini 英文术语裁定子代理在跑（deleg_0e966a09）。
-- **当前焦点**：用户 12-03 定调新运行模式「白天网站累积、每晚 20:00–03:00 无人自动跑」，并要求网站加英文版（术语与 IRS 一致、通俗易懂）。worker 侧已实现窗口开场重置（19:55 直接关 IRS→重开→自动登录 BOTP→最大化→写 self-login 会话）+ 03:00 收尾关 IRS + keeper 恢复（截图识字已删），manifest v21/23 files、worker pid 13004、测试 529/523/6。网站侧批量放行与 i18n 实施尚未动工。
-- **下一步**：① 改 VPS crontab 加运行窗（方案见接续锚点）② 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json + list-windows 验收重置序列，注意残余风险「close-app --force 杀掉带未保存草稿的 IRS 后若弹恢复单据模态框→登录框不出现→login_failed 每 120s 重试」③ 审 Gemini 术语裁定（落盘 docs/reviews/i18n-terms-reply.md + scratch/tj-i18n/gemini_terms.json，149 键）→ 定稿术语表 → 派子代理按表翻 401 条 → 脚本校验术语一致性 + 我抽审 169 条关键词 → 实施 i18n（web/ 无任何现成 i18n 框架，全部中文硬编码在 JSX）④ 多行 GRN 逐行改数量仍无真机证据。
+- **接续锚点**：派单器运行窗已生效（12-04 05:47Z）。下一个动作＝审 Gemini 英文术语裁定（已回：docs/reviews/i18n-terms-reply.md + scratch/tj-i18n/gemini_terms.json 149 键），逐条采纳/修正/坚持后定稿术语表；今晚 19:55 后验收开场重置。
+- **当前焦点**：用户 12-03 定调「白天网站累积、每晚 20:00–03:00 无人自动跑」+ 网站加英文版。worker 侧开场重置/03:00 收尾已部署（manifest v21）；网站侧批量放行已通过 VPS crontab 运行窗实现（两条派单器只在 UTC 12–18 时＝马来 20:00–02:59 每分钟跑，备份 scratch/crontab.bak.20261204T0543）。i18n 待术语定稿后实施。
+- **下一步**：① 审 Gemini 术语裁定 → 定稿术语表 → 派子代理按表翻 401 条 → 脚本校验术语一致性 + 抽审 169 条关键词 → 实施 i18n（web/ 无 i18n 框架）② 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json 验收重置序列，并确认 20:00 起派单器日志恢复（残余风险：close-app --force 后若弹恢复单据框→login_failed 每 120s 重试）③ 多行 GRN 逐行改数量仍无真机证据。
 - [机器铁证] 12-03 09:38 mapping_set PO26000821→10:32 task verified；SQL post_readback distinct_doc_nos=["GN26007207"]、row_count=3；主仓 scripts/windows/gr-worker/worker.mjs node --check FAIL（L132/133 字面 ***），worktree fix/pad-request-timeout-by-lines 的 e4f65f7 修复后 OK；npm run test 在 worktree 482/478 pass/4 fail（基线 472/464/8）。
 - [待核实] PO 录单超时按行数（base 180s+每行 90s、封顶 30min，commit c120db5）未经真机验证；GR req 新增 expires_at 字段 PAD 侧是否严格白名单未验；多行 GRN 逐行改数量仍无真机证据（066 全收、人工录）。
 - [待核实] 清 19 张测试收货单仅备份完成，删除未执行，库内仍是 35 张。
-- **已排除/勿重试**：登录框账号/密码框 set-value/type 无效，须物理点击+ctrl+a+逐字 press；勿单独重录 064/065；勿用标题栏/UIA 读账户；部署 worker.mjs 必须以在位版为底打补丁；worker .env 已是 sb_publishable；派单器 crontab 已恢复；勿重跑 PO-000061；勿重投 PO-000060；勿删 VITE_SUPABASE_SCHEMA=tj_preview；勿清空 tj_preview；勿碰 V2 Designer。
-- **对外简报**：晚上自动跑那套已经装好（19:55 自己关掉 IRS 重开登录、凌晨 3 点收尾），今晚会第一次自己跑，我明早看日志验收。网站英文版正在问 Gemini 定词，回来我逐条审再换上去。还差一步：网站白天先攒单、晚上 8 点统一放行。
+- [待核实] 派单器运行窗：本机 cron 3.0pl1 不认 CRON_TZ（man 5 crontab 原文），已改用 UTC 小时 12-18；20:00 MYT 是否准时开跑待今晚核对。
+- **已排除/勿重试**：登录框账号/密码框 set-value/type 无效，须物理点击+ctrl+a+逐字 press；勿单独重录 064/065；勿用标题栏/UIA 读账户；部署 worker.mjs 必须以在位版为底打补丁；worker .env 已是 sb_publishable；派单器 crontab 勿写 CRON_TZ（本机 cron 不支持，会按 UTC 解读偏 8 小时）；勿重跑 PO-000061；勿重投 PO-000060；勿删 VITE_SUPABASE_SCHEMA=tj_preview；勿清空 tj_preview；勿碰 V2 Designer。
+- **对外简报**：网站现在白天只攒单，每晚 8 点到凌晨 3 点才自动送进 IRS，已生效。英文版的用词 Gemini 已经回来，我接着逐条审。今晚是晚间自动跑第一次，明早看结果。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -30,7 +31,7 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
-- (空)
+- [PROGRESS] 2026-12-04 05:47Z 派单器 crontab 加运行窗（UTC 12-18），窗外 05:44/05:45 日志未增长；纠正原方案 CRON_TZ（本机 cron 不支持）。Gemini 术语回复已落盘 149 键，待审。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
@@ -41,12 +42,12 @@
 <!-- cli-handover-current:end -->
 
 <!-- cli-handover-current:start -->
-<!-- cli-handover:8f0854814d1978b28693 -->
+<!-- cli-handover:1bf29f15557ab61ed375 -->
 ## CLI 自动交接状态
 
-- 时间：2026-12-03T10:35:09+00:00
-- 检查点：`/home/hermes/.hermes/control/cli-handovers/8f0854814d1978b28693.json`
-- 原会话：`20261203_084754_d65199`；安全回合结束，历史已持久化。
+- 时间：2026-12-04T05:42:54+00:00
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/1bf29f15557ab61ed375.json`
+- 原会话：`20261203_103509_57e75a`；安全回合结束，历史已持久化。
 - 下一步：新会话先读本文件及检查点，再按原始用户授权接续；不重放已完成外部操作。
 - 这是机器交接索引，不替代上面的业务状态/待办，不把助手回复自动认定为已验证。
 <!-- cli-handover-current:end -->

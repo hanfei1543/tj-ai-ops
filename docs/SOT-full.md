@@ -1985,3 +1985,17 @@
 - [待核实] View PO 坐标 107 的来源（疑早期非最大化窗口录制）及历史成功单确实走了「>> 已存在→跳过点击」分支，待下一张真实单或 PAD 诊断文件顺风车核对。
 - [机器铁证] 12-03 11:18 PAD STAGE30_GRN_ENTRY 已粘 fix3 并落盘：剪切前 593→空 0→粘后 593，clip_set sha256 12219445...50c8ed/35369B，重开核对 593 Actions+Errors 0，第 353 行读回 'Send a Left click event at 211, 946 (Screen)'，Main 已 Run（heartbeat 11:18:25→11:18:53）。
 - [机器铁证] 12-03 子代理逐行读回现网 PAD STAGE30_GRN_ENTRY（593 动作/Errors 0/无断点）：与本地 v3_grn_entry_fix2.txt 零差异，SOT 原记「现网=fix1」为误。fix2 已含时序修复，唯一缺口是 353 行 View PO 坐标 X 107→211（fix3，sha 12219445b6ae5a5f）。
+
+## 2026-12-04 05:42 — CLI自动交接前归档
+
+- [机器铁证] git commit: 8f44426 feat(worker): 运行窗开场重置（关IRS→重开→登录BOTP→最大化→写self-login）+ 03:00 收尾关IRS；keeper 恢复且不再截图识字
+- [机器铁证] git commit: 8f9d3aa Replace IRS screenshot gate with night-window session evidence
+- [待核实] **下一步**：① 改 VPS crontab 加运行窗（方案见接续锚点）② 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json + list-windows 验收重置序列，注意残余风险「close-app --force 杀掉带未保存草稿的 IRS 后若弹恢复单据模态框→登录框不出现→login_failed 每 120s 重试」③ 审 Gemini 术语裁定（落盘 docs/reviews/i18n-terms-reply.md + scratch/tj-i18n/gemini_terms.json，149 键）→ 定稿术语表 → 派子代理按表翻 401 条 → 脚本校验术语一致性 + 我抽审 169 条关键词 → 实施 i18n（web/ 无任何现成 i18n 框架，全部中文硬编码在 JSX）④ 多行 GRN 逐行改数量仍无真机证据。 <!-- work-event:focus-20261203_103509_57e75a-0 -->
+- [待核实] **对外简报**：晚上自动跑那套已经装好（19:55 自己关掉 IRS 重开登录、凌晨 3 点收尾），今晚会第一次自己跑，我明早看日志验收。网站英文版正在问 Gemini 定词，回来我逐条审再换上去。还差一步：网站白天先攒单、晚上 8 点统一放行。 <!-- work-event:focus-20261203_103509_57e75a-1 -->
+
+## 2026-12-04 05:42 — CLI 自动交接留证
+
+<!-- cli-handover:1bf29f15557ab61ed375 -->
+- 检查点：`/home/hermes/.hermes/control/cli-handovers/1bf29f15557ab61ed375.json`
+- 原会话：`20261203_103509_57e75a`；数据库消息数：203；末条消息：183657。
+- 只记录安全边界和历史入口；业务完成与否仍查既有SOT、git和原会话工具证据。
