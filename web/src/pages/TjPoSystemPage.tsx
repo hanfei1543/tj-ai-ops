@@ -92,7 +92,7 @@ function emptyLine(): EditableLine {
 }
 
 /** 订货方（朋友五金店）署名 */
-const ORDER_FROM = 'THIONG JOO (M) SDN BHD'
+const ORDER_FROM = 'THIONG JOO HARDWARE & MACHINERY SDN BHD'
 
 /** 开单人员名单（保存时选择记录谁开的单） */
 const CREATED_BY_OPTIONS = ['Ms Toh', 'Ngam Cheng Jye', 'Keh Lee', 'Ms Teow', 'Ah Huat']
@@ -317,6 +317,24 @@ function PoList({
   const [exportingId, setExportingId] = useState('')
   const [combineMode, setCombineMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [search, setSearch] = useState('')
+
+  // 合并模式下勾了第一张后：列表只显示同一 Supplier Code、可合并的单，免得逐张翻找。
+  const selectedSupplierCode = combineMode
+    ? (pos.find((x) => selected.has(x.id))?.supplier_code ?? null)
+    : null
+  const searchQ = search.trim().toLowerCase()
+  const visiblePos = pos.filter((p) => {
+    if (selectedSupplierCode !== null) {
+      return selected.has(p.id) || (p.supplier_code === selectedSupplierCode && isCombinableSource(p))
+    }
+    if (!searchQ) return true
+    return (
+      (p.supplier_name ?? '').toLowerCase().includes(searchQ) ||
+      (p.supplier_code ?? '').toLowerCase().includes(searchQ) ||
+      (p.po_id ?? '').toLowerCase().includes(searchQ)
+    )
+  })
 
   // Add New Item 暂停：界面不显示入口，旧快捷键入口也已移除（直链进入只看到停用说明，
   // 写 API 同样被拒绝），避免任何隐藏路径绕过暂停。
@@ -450,6 +468,34 @@ function PoList({
           </div>
         )}
 
+        {selectedSupplierCode !== null ? (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-800">
+            {t('po.list.same_supplier_hint', { supplier_code: selectedSupplierCode })}
+          </div>
+        ) : (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 focus-within:border-emerald-400">
+            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('po.list.search_placeholder')}
+              aria-label={t('po.list.search_placeholder')}
+              className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label={t('po.list.search_clear')}
+                className="shrink-0 rounded p-0.5 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
         )}
@@ -469,9 +515,13 @@ function PoList({
               <Plus className="h-4 w-4" /> {t('po.list.btn.create_first')}
             </button>
           </div>
+        ) : visiblePos.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500">
+            {t('po.list.search_empty')}
+          </div>
         ) : (
           <ul className="space-y-2">
-            {pos.map((p) => {
+            {visiblePos.map((p) => {
               const s = poStatusBadge(p.status, p.po_type)
               const combinable = isCombinableSource(p)
               const notCombinable = combineMode && !combinable
