@@ -30,6 +30,10 @@
 | 需人工核对 | Manual Check | |
 | 异常 / 警告 | Exception / Warning | |
 | 差异备注 | Variance Note | |
+| 复核说明 | Review Note | 与差异备注区分 |
+| 确认例外 | Allow Exceptions | 全站统一（勾选框与报错同词） |
+| 来源分配 | Source PO Allocation | |
+| 本机（IRS 那台电脑） | IRS PC | 不译 this PC |
 | 短缺 / 损坏 / 替代 / 超收 / 额外行 | Short / Damaged / Substitute / Over-received / Extra Item | |
 | 前台核对人 | Checked By (Counter) | 前台=Counter |
 | 退出 / 登录 | Log Off / Log In | IRS 用 Log Off |
@@ -53,3 +57,7 @@ po.form.picker.title Created By→Who created this PO?；combine.picker.creator 
 combine.add_extra Add Line (Sub / Extra)→Add Line (Substitute/Extra)；gr.detail.field.receive_date→Received Date；
 gr.detail.allow_exceptions Over-delivered→Over-received。
 （gr.detail.btn.release 原文已是 Release to IRS，未变，计入核对。）
+
+## 四、全量 401 条
+英文成品：docs/i18n/en.json（401 键，校验 6 项全 PASS）；中文源：docs/i18n/zh-source.json；翻译备注：docs/i18n/notes.md。
+实施注意：po.form.price 同一 id 既用于输入框（Unit Price）又用于三个表头（应显示 Price (RM)），实装时拆成两个 key。

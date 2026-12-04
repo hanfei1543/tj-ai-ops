@@ -1,0 +1,6112 @@
+{
+  "meta": {
+    "generated_at": "2026-12-04",
+    "scope": "web/src 中会渲染到界面的中文文案（不含译文、不含注释/console/后端字段名）",
+    "source_files": [
+      "web/src/App.tsx",
+      "web/src/components/GrAuthGate.tsx",
+      "web/src/pages/*.tsx",
+      "web/src/lib/core/gr-form.js",
+      "web/src/lib/grRpc.ts",
+      "web/src/lib/tjPoApi.ts",
+      "web/src/lib/tjGrApi.ts",
+      "web/src/lib/grAuth.ts"
+    ],
+    "conventions": {
+      "zh": "中文原文；{name} 为运行时插值占位",
+      "occurrences": "同一文案的全部出现位置（file,line）",
+      "kind": "button|label|header|status|error|hint|toast|placeholder|title|other"
+    },
+    "total": 401,
+    "groups": [
+      {
+        "module": "shell",
+        "title": "外壳 / 登录与身份（GrAuthGate）",
+        "count": 19
+      },
+      {
+        "module": "po.list",
+        "title": "采购单列表（PoList）",
+        "count": 35
+      },
+      {
+        "module": "po.editor",
+        "title": "采购单编辑器（PoEditor / LineRow）",
+        "count": 40
+      },
+      {
+        "module": "po.combine",
+        "title": "合并采购单页（CombinePoPage）",
+        "count": 35
+      },
+      {
+        "module": "item",
+        "title": "新增商品申请（AddItemPage）",
+        "count": 38
+      },
+      {
+        "module": "gr.list",
+        "title": "收货记录列表（ReceiptListPage）",
+        "count": 18
+      },
+      {
+        "module": "gr.form",
+        "title": "收货登记表单（ReceiptFormPage）",
+        "count": 64
+      },
+      {
+        "module": "gr.detail",
+        "title": "收货详情（ReceiptDetailPage）",
+        "count": 64
+      },
+      {
+        "module": "shared.status",
+        "title": "共用：状态与任务徽章文案（lib/core/gr-form.js）",
+        "count": 21
+      },
+      {
+        "module": "shared.validation",
+        "title": "共用：表单校验/门禁提示（lib/core/gr-form.js）",
+        "count": 23
+      },
+      {
+        "module": "shared.errorcode",
+        "title": "共用：服务端错误码中文（lib/grRpc.ts）",
+        "count": 22
+      },
+      {
+        "module": "shared.api",
+        "title": "共用：API/登录层抛出的提示（tjPoApi / tjGrApi / grAuth）",
+        "count": 22
+      }
+    ]
+  },
+  "groups": [
+    {
+      "module": "shell",
+      "title": "外壳 / 登录与身份（GrAuthGate）",
+      "count": 19,
+      "entries": [
+        {
+          "id": "shell.gate.preview_title",
+          "zh": "统一收货（预览环境专用）",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 22,
+          "context": "生产环境访问 /receipts 时 PreviewDisabled 的标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "id": "shell.gate.preview_body",
+          "zh": "该界面只在预览库（tj_preview）启用，并依赖登录身份与服务器强制权限。生产环境（public）不启用统一收货，采购单与推送流程保持原样。",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 24,
+          "context": "PreviewDisabled 说明正文",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "id": "shell.nav.back_to_po",
+          "zh": "返回采购单",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 28,
+          "context": "PreviewDisabled 底部链接；登录卡片底部同文案",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 28
+            },
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 91
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 202
+            }
+          ]
+        },
+        {
+          "id": "shell.role.staff",
+          "zh": "员工",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 11,
+          "context": "ROLE_LABELS 身份条角色徽章 staff",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "id": "shell.role.executor",
+          "zh": "电脑执行",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 13,
+          "context": "ROLE_LABELS 角色徽章 executor",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "id": "shell.role.admin",
+          "zh": "管理员",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 14,
+          "context": "ROLE_LABELS 角色徽章 admin",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "id": "shell.login.title",
+          "zh": "统一收货登录",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 59,
+          "context": "LoginCard 标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "id": "shell.login.hint",
+          "zh": "预览环境使用 Supabase Auth 账号登录。核对人身份自动来自登录，不需要员工手填。",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 61,
+          "context": "LoginCard 副标题说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 61
+            }
+          ]
+        },
+        {
+          "id": "shell.login.email",
+          "zh": "邮箱",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 66,
+          "context": "登录表单 email 字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "id": "shell.login.password",
+          "zh": "密码",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 74,
+          "context": "登录表单 password 字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 74
+            }
+          ]
+        },
+        {
+          "id": "shell.login.submit",
+          "zh": "登录",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 88,
+          "context": "登录按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 88
+            }
+          ]
+        },
+        {
+          "id": "shell.login.failed",
+          "zh": "登录失败",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 50,
+          "context": "登录异常时的错误前缀（err.message 兜底）",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 50
+            }
+          ]
+        },
+        {
+          "id": "shell.gate.checking",
+          "zh": "正在确认登录身份…",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 107,
+          "context": "身份加载中提示",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 107
+            }
+          ]
+        },
+        {
+          "id": "shell.gate.identity_failed",
+          "zh": "身份读取失败：{error}",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 114,
+          "context": "读取身份失败的错误条",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 114
+            }
+          ]
+        },
+        {
+          "id": "shell.gate.retry",
+          "zh": "重试",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 116,
+          "context": "身份读取失败后的重试按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 116
+            }
+          ]
+        },
+        {
+          "id": "shell.nav.receipts",
+          "zh": "收货列表",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 134,
+          "context": "顶部身份条导航链接",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 134
+            }
+          ]
+        },
+        {
+          "id": "shell.user.no_role",
+          "zh": "无角色",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 144,
+          "context": "身份没有角色时的徽章",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 144
+            }
+          ]
+        },
+        {
+          "id": "shell.user.logout",
+          "zh": "退出",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 157,
+          "context": "身份条退出按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 157
+            }
+          ]
+        },
+        {
+          "id": "shell.role.approver",
+          "zh": "审批人",
+          "file": "web/src/components/GrAuthGate.tsx",
+          "line": 12,
+          "context": "ROLE_LABELS 身份条角色徽章 approver；合并单「审批人」选择弹窗标题、收货详情「审批人」字段标签同文案",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 12
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 731
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 338
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "po.list",
+      "title": "采购单列表（PoList）",
+      "count": 35,
+      "entries": [
+        {
+          "id": "po.noun",
+          "zh": "采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 396,
+          "context": "PO 列表页大标题（h1）；身份条导航链接同文案",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 396
+            },
+            {
+              "file": "web/src/components/GrAuthGate.tsx",
+              "line": 137
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 483
+            }
+          ]
+        },
+        {
+          "id": "po.list.desc",
+          "zh": "建立采购单、导出 Excel 交给 PAD 录入 IRS",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 398,
+          "context": "PO 列表页标题下说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 398
+            }
+          ]
+        },
+        {
+          "id": "po.list.preview_hint",
+          "zh": "预览环境：保存 PO / 登记收货需要登录身份 →",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 401,
+          "context": "预览 schema 下标题区提示",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 401
+            }
+          ]
+        },
+        {
+          "id": "po.list.receipt_login",
+          "zh": "收货中心登录",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 407,
+          "context": "预览提示里的登录入口按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 407
+            }
+          ]
+        },
+        {
+          "id": "po.list.btn.new",
+          "zh": "新建采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 433,
+          "context": "PO 列表右上主按钮；编辑器新建态标题同文案",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 433
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 830
+            }
+          ]
+        },
+        {
+          "id": "po.list.combine_mode_hint",
+          "zh": "合并模式：勾选两张以上相同 Supplier、尚未推送的采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 440,
+          "context": "进入合并模式后的提示条",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 440
+            }
+          ]
+        },
+        {
+          "id": "po.list.btn.combine_count",
+          "zh": "合并（{count}）",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 447,
+          "context": "合并模式下的执行按钮，带已选张数",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 447
+            }
+          ]
+        },
+        {
+          "id": "common.loading",
+          "zh": "加载中…",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 458,
+          "context": "列表/编辑器加载态文案，多页共用",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 458
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 812
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 348
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 355
+            },
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 73
+            }
+          ]
+        },
+        {
+          "id": "po.list.empty",
+          "zh": "还没有采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 462,
+          "context": "空列表提示",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 462
+            }
+          ]
+        },
+        {
+          "id": "po.list.btn.create_first",
+          "zh": "建立第一张采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 468,
+          "context": "空列表里的主按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 468
+            }
+          ]
+        },
+        {
+          "id": "po.list.line_summary",
+          "zh": "{supplier_code} · {line_count} 项 · {created_at}",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 515,
+          "context": "列表行第三行摘要",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 515
+            }
+          ]
+        },
+        {
+          "id": "po.list.source_from",
+          "zh": "← 来源 {po_ids}",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 517,
+          "context": "合并单列表行显示来源单号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 517
+            }
+          ]
+        },
+        {
+          "id": "po.badge.merged_pending",
+          "zh": "合并单·待审批",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 59,
+          "context": "状态徽章：合并单待审批",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "id": "po.badge.merged_exported",
+          "zh": "合并单·已导出",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 60,
+          "context": "状态徽章：合并单已导出",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 60
+            }
+          ]
+        },
+        {
+          "id": "po.badge.merged_pushing",
+          "zh": "合并单·推送中",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 61,
+          "context": "状态徽章：合并单推送中",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 61
+            }
+          ]
+        },
+        {
+          "id": "po.badge.merged",
+          "zh": "合并单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 62,
+          "context": "状态徽章：合并单（其它状态）",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 62
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 544
+            }
+          ]
+        },
+        {
+          "id": "po.badge.exported",
+          "zh": "已导出",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 66,
+          "context": "状态徽章 exported",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 66
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 28
+            }
+          ]
+        },
+        {
+          "id": "po.badge.pushing",
+          "zh": "推送中…",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 68,
+          "context": "状态徽章 pending_push",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 68
+            }
+          ]
+        },
+        {
+          "id": "po.badge.combining",
+          "zh": "合并中",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 70,
+          "context": "状态徽章 combining",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 70
+            }
+          ]
+        },
+        {
+          "id": "po.badge.combined",
+          "zh": "已合并",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 72,
+          "context": "状态徽章 combined",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 72
+            }
+          ]
+        },
+        {
+          "id": "po.badge.pending_approval",
+          "zh": "待审批",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 74,
+          "context": "状态徽章 pending_approval",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 74
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 408
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "id": "po.badge.not_exported",
+          "zh": "未导出",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 76,
+          "context": "状态徽章默认（未导出）",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "id": "po.list.frozen_badge",
+          "zh": "已冻结·不可推送",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 526,
+          "context": "已批准合并单行尾的禁用说明",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 526
+            }
+          ]
+        },
+        {
+          "id": "po.list.frozen_title",
+          "zh": "合并单永久冻结推送：只能在内部核对/导出 Excel",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 524,
+          "context": "上述徽章的 title 提示",
+          "kind": "title",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 524
+            }
+          ]
+        },
+        {
+          "id": "po.list.btn.register_receipt",
+          "zh": "登记本次收货",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 541,
+          "context": "列表行「登记收货」按钮；收货表单页大标题同文案",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 541
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 862
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 705
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 497
+            }
+          ]
+        },
+        {
+          "id": "po.list.register_title_preview",
+          "zh": "登记本次收货（预览环境，需登录）",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 536,
+          "context": "登记收货按钮 title（预览）",
+          "kind": "title",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 536
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 702
+            }
+          ]
+        },
+        {
+          "id": "po.list.register_title_prod",
+          "zh": "统一收货只在预览环境启用（生产 GR 入口硬禁用）",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 537,
+          "context": "登记收货按钮 title（生产禁用）",
+          "kind": "title",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 537
+            }
+          ]
+        },
+        {
+          "id": "po.list.btn.push",
+          "zh": "发送采购 PO 到电脑",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 552,
+          "context": "把 PO 推送到 IRS 机器的按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 552
+            }
+          ]
+        },
+        {
+          "id": "po.list.err.push_failed",
+          "zh": "推送请求失败",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 352,
+          "context": "请求推送异常时的兜底错误",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "id": "po.list.err.not_combinable",
+          "zh": "采购单 {po_id} 不能作为合并来源：必须是未冻结的 standard confirmed 单（当前 {po_type}/{status}）",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 362,
+          "context": "勾选不可合并单时的错误条",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 362
+            }
+          ]
+        },
+        {
+          "id": "po.list.err.supplier_mismatch",
+          "zh": "只能合并相同 Supplier Code 的采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 374,
+          "context": "跨供应商勾选时的错误条",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 374
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 158
+            }
+          ]
+        },
+        {
+          "id": "po.list.err.select_two",
+          "zh": "请至少勾选两张尚未推送的采购单",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 385,
+          "context": "点「合并」但不足两张时的错误",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 385
+            }
+          ]
+        },
+        {
+          "id": "po.supplier.aria_change",
+          "zh": "更换供应商",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 218,
+          "context": "已选供应商卡片上的清除按钮 aria-label",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 218
+            }
+          ]
+        },
+        {
+          "id": "po.supplier.placeholder",
+          "zh": "搜索供应商（编号或名称）…",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 236,
+          "context": "供应商搜索框 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 236
+            }
+          ]
+        },
+        {
+          "id": "po.supplier.empty",
+          "zh": "没有匹配的供应商",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 262,
+          "context": "供应商下拉无结果",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 262
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "po.editor",
+      "title": "采购单编辑器（PoEditor / LineRow）",
+      "count": 40,
+      "entries": [
+        {
+          "id": "common.back",
+          "zh": "返回",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 827,
+          "context": "页面左上返回按钮，多页共用",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 827
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 363
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 380
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 226
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 495
+            }
+          ]
+        },
+        {
+          "id": "po.editor.title_edit",
+          "zh": "编辑 {po_id}",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 830,
+          "context": "已有 PO 的编辑器标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 830
+            }
+          ]
+        },
+        {
+          "id": "po.editor.locked_notice",
+          "zh": "该合并单已批准冻结：普通编辑器只读，不能在这里保存（会破坏冻结字段）。",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 841,
+          "context": "打开已冻结合并单时的警示条",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 841
+            }
+          ]
+        },
+        {
+          "id": "po.editor.locked_link",
+          "zh": "打开合并单页面查看",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 847,
+          "context": "警示条内跳转到合并单页的链接",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 847
+            }
+          ]
+        },
+        {
+          "id": "po.editor.confirmed_notice",
+          "zh": "这张采购单已确认：收货请走「登记本次收货」，不要在这里改数量。",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 854,
+          "context": "已确认 PO 的绿色提示条",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 854
+            }
+          ]
+        },
+        {
+          "id": "po.editor.confirmed_title_prod",
+          "zh": "统一收货只在预览环境启用",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 859,
+          "context": "登记收货按钮 title（生产禁用）",
+          "kind": "title",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 859
+            }
+          ]
+        },
+        {
+          "id": "po.form.supplier",
+          "zh": "供应商",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 869,
+          "context": "编辑器「供应商」区块标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 869
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 332
+            }
+          ]
+        },
+        {
+          "id": "po.form.lines",
+          "zh": "商品明细",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 885,
+          "context": "编辑器明细表标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 885
+            }
+          ]
+        },
+        {
+          "id": "po.form.kbd_hint",
+          "zh": "Tab 移动 · Enter 确认/下一行",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 886,
+          "context": "明细表右上键盘操作提示",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 886
+            }
+          ]
+        },
+        {
+          "id": "po.form.col.item_code",
+          "zh": "商品编号",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 892,
+          "context": "明细表表头：商品编号",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 892
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 441
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 636
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 356
+            }
+          ]
+        },
+        {
+          "id": "po.form.col.description",
+          "zh": "描述",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 893,
+          "context": "明细表表头：描述",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 893
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 442
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 357
+            }
+          ]
+        },
+        {
+          "id": "po.form.qty",
+          "zh": "数量",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 894,
+          "context": "明细表表头「数量」；行内数量输入框 placeholder 同文案",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 894
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1244
+            }
+          ]
+        },
+        {
+          "id": "po.form.col.price_rm",
+          "zh": "单价(RM)",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 895,
+          "context": "明细表表头：单价(RM)",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 895
+            }
+          ]
+        },
+        {
+          "id": "po.form.uom",
+          "zh": "单位",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 896,
+          "context": "明细表表头：单位",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 896
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 358
+            }
+          ]
+        },
+        {
+          "id": "po.form.add_line",
+          "zh": "加一行商品",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 938,
+          "context": "明细表下方加行按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 938
+            }
+          ]
+        },
+        {
+          "id": "po.form.notes",
+          "zh": "备注（可选）",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 944,
+          "context": "备注区块标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 944
+            }
+          ]
+        },
+        {
+          "id": "po.form.notes_placeholder",
+          "zh": "例如：本月补货",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 948,
+          "context": "备注输入框 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 948
+            }
+          ]
+        },
+        {
+          "id": "po.form.copy",
+          "zh": "复制给Supplier",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 963,
+          "context": "底栏「复制订单文本给供应商」按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 963
+            }
+          ]
+        },
+        {
+          "id": "po.form.copied",
+          "zh": "已复制",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 963,
+          "context": "复制成功后的按钮文案",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 963
+            }
+          ]
+        },
+        {
+          "id": "common.delete",
+          "zh": "删除",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 971,
+          "context": "PO 编辑器删除按钮；合并页删除行按钮 aria-label",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 971
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 592
+            }
+          ]
+        },
+        {
+          "id": "common.save",
+          "zh": "保存",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 982,
+          "context": "编辑器底栏保存按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 982
+            }
+          ]
+        },
+        {
+          "id": "po.form.picker.title",
+          "zh": "谁开的单？",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 991,
+          "context": "新建 PO 保存前的开单人选择弹窗标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 991
+            }
+          ]
+        },
+        {
+          "id": "common.cancel",
+          "zh": "取消",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1009,
+          "context": "各弹窗/表单取消按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1009
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 769
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 337
+            }
+          ]
+        },
+        {
+          "id": "po.form.item_search_placeholder",
+          "zh": "搜商品（名称或编号）…",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1192,
+          "context": "明细行商品搜索框 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1192
+            }
+          ]
+        },
+        {
+          "id": "po.form.item_search_empty",
+          "zh": "没有匹配的商品",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1219,
+          "context": "商品下拉无结果",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1219
+            }
+          ]
+        },
+        {
+          "id": "po.form.price",
+          "zh": "单价",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1264,
+          "context": "行内单价输入框 placeholder；各表头「单价」同文案",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1264
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 443
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 641
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 361
+            }
+          ]
+        },
+        {
+          "id": "po.aria.drag",
+          "zh": "拖曳排序",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1149,
+          "context": "行把手 aria-label/title",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1149
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1150
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 493
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 494
+            }
+          ]
+        },
+        {
+          "id": "po.aria.move_up",
+          "zh": "上移",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1159,
+          "context": "上移按钮 aria-label/title",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1159
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1160
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 503
+            }
+          ]
+        },
+        {
+          "id": "po.aria.move_down",
+          "zh": "下移",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1168,
+          "context": "下移按钮 aria-label/title",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1168
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1169
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 511
+            }
+          ]
+        },
+        {
+          "id": "po.aria.locked_sort",
+          "zh": "已批准冻结，不可重新排序",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1137,
+          "context": "冻结行的锁图标 aria-label",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1137
+            }
+          ]
+        },
+        {
+          "id": "po.aria.delete_row",
+          "zh": "删除此行",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 1282,
+          "context": "行尾删除按钮 aria-label",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 1282
+            }
+          ]
+        },
+        {
+          "id": "po.err.sort_save",
+          "zh": "排序保存失败",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 669,
+          "context": "拖曳后持久化失败",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 669
+            }
+          ]
+        },
+        {
+          "id": "po.err.need_supplier",
+          "zh": "请先选择供应商",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 708,
+          "context": "保存/复制前未选供应商",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 708
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 785
+            }
+          ]
+        },
+        {
+          "id": "po.err.need_item",
+          "zh": "请至少加入一个商品",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 713,
+          "context": "保存时无有效明细行",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 713
+            }
+          ]
+        },
+        {
+          "id": "po.err.invalid_lines",
+          "zh": "商品明细不合法",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 729,
+          "context": "明细校验抛错兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 729
+            }
+          ]
+        },
+        {
+          "id": "po.err.locked_save",
+          "zh": "已批准冻结的合并单不能在普通编辑器保存：请用合并单页面按 ID 查看",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 738,
+          "context": "冻结单在普通编辑器点保存",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 738
+            }
+          ]
+        },
+        {
+          "id": "po.err.save_failed",
+          "zh": "保存失败",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 758,
+          "context": "保存异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 758
+            }
+          ]
+        },
+        {
+          "id": "po.err.copy_failed",
+          "zh": "复制失败，请手动复制",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 794,
+          "context": "剪贴板写入失败",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 794
+            }
+          ]
+        },
+        {
+          "id": "po.confirm.delete",
+          "zh": "确定删除这张采购单吗？此操作不可恢复。",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 800,
+          "context": "window.confirm 删除确认",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 800
+            }
+          ]
+        },
+        {
+          "id": "po.err.delete_failed",
+          "zh": "删除失败",
+          "file": "web/src/pages/TjPoSystemPage.tsx",
+          "line": 805,
+          "context": "删除异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 805
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "po.combine",
+      "title": "合并采购单页（CombinePoPage）",
+      "count": 35,
+      "entries": [
+        {
+          "id": "combine.title",
+          "zh": "合并采购单",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 382,
+          "context": "合并页大标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 382
+            },
+            {
+              "file": "web/src/pages/TjPoSystemPage.tsx",
+              "line": 426
+            }
+          ]
+        },
+        {
+          "id": "combine.source_pos",
+          "zh": "来源采购单",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 398,
+          "context": "汇总头右侧字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 398
+            }
+          ]
+        },
+        {
+          "id": "combine.no_label",
+          "zh": "合并单编号：",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 406,
+          "context": "汇总头显示合并单号",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 406
+            }
+          ]
+        },
+        {
+          "id": "combine.badge.frozen",
+          "zh": "已批准冻结",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 407,
+          "context": "合并单编号旁的冻结徽章",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 407
+            }
+          ]
+        },
+        {
+          "id": "combine.website_po_date",
+          "zh": "Website PO Date（正式采购业务日期）：",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 410,
+          "context": "汇总头显示业务日期",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 410
+            }
+          ]
+        },
+        {
+          "id": "combine.frozen_with_lines",
+          "zh": "已随明细冻结",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 411,
+          "context": "业务日期旁的冻结说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 411
+            }
+          ]
+        },
+        {
+          "id": "combine.restored_notice",
+          "zh": "已按 ID 从数据库恢复合并单 {po_id}：冻结字段只读，不通过普通编辑器改写；合并行内容以数据库为准（合同无 combine_update）。",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 419,
+          "context": "按 id 打开合并单时的说明条",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 419
+            }
+          ]
+        },
+        {
+          "id": "combine.lines_title",
+          "zh": "合并明细（可调整顺序与实收数量）",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 427,
+          "context": "明细区标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 427
+            }
+          ]
+        },
+        {
+          "id": "combine.add_extra",
+          "zh": "加一行（替代/额外）",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 434,
+          "context": "加额外行按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 434
+            }
+          ]
+        },
+        {
+          "id": "combine.col.source_po",
+          "zh": "来源 PO",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 446,
+          "context": "明细表表头：来源 PO",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 446
+            }
+          ]
+        },
+        {
+          "id": "common.remark",
+          "zh": "备注",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 447,
+          "context": "合并明细表头「备注」；备注输入 placeholder 同文案",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 447
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 582
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 342
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 363
+            }
+          ]
+        },
+        {
+          "id": "common.accepted",
+          "zh": "实收",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 445,
+          "context": "表头「实收」；实收输入 placeholder 同文案",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 445
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 563
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 640
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 360
+            }
+          ]
+        },
+        {
+          "id": "common.ordered",
+          "zh": "订购",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 444,
+          "context": "表头「订购」",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 444
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 639
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 359
+            }
+          ]
+        },
+        {
+          "id": "combine.undelivered",
+          "zh": "未交货 {shortage}",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 582,
+          "context": "缺量时备注 placeholder/只读显示",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 582
+            },
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 586
+            }
+          ]
+        },
+        {
+          "id": "combine.website_po_date_label",
+          "zh": "Website PO Date（正式采购业务日期，提交审批前必填）",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 611,
+          "context": "building 阶段业务日期字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 611
+            }
+          ]
+        },
+        {
+          "id": "combine.website_po_date_hint",
+          "zh": "由开单人或核对人选择日期（yyyy-MM-dd），不是创建、收货或审批日期，不默认当天；批准后随明细冻结。",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 621,
+          "context": "业务日期字段下方说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 621
+            }
+          ]
+        },
+        {
+          "id": "combine.date_column_missing",
+          "zh": "当前数据库尚未启用该日期列（迁移待应用），不能提交审批。",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 625,
+          "context": "迁移未应用时的告警补充",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 625
+            }
+          ]
+        },
+        {
+          "id": "combine.do_label",
+          "zh": "Delivery Order No.（送货单号，可选）",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 631,
+          "context": "送货单号字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 631
+            }
+          ]
+        },
+        {
+          "id": "combine.do_placeholder",
+          "zh": "例如 D-021660",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 635,
+          "context": "送货单号 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 635
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 581
+            }
+          ]
+        },
+        {
+          "id": "combine.checked_by",
+          "zh": "核对人（前台）",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 640,
+          "context": "核对人选择区标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 640
+            }
+          ]
+        },
+        {
+          "id": "combine.btn.cancel",
+          "zh": "取消合并",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 669,
+          "context": "待审批阶段左下的取消按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 669
+            }
+          ]
+        },
+        {
+          "id": "combine.btn.submit_approval",
+          "zh": "保存并提交审批",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 682,
+          "context": "building 阶段主按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 682
+            }
+          ]
+        },
+        {
+          "id": "combine.btn.approve",
+          "zh": "批准并冻结",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 693,
+          "context": "待审批阶段主按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 693
+            }
+          ]
+        },
+        {
+          "id": "combine.btn.done",
+          "zh": "完成，返回列表",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 712,
+          "context": "已冻结后返回列表按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 712
+            }
+          ]
+        },
+        {
+          "id": "combine.picker.creator",
+          "zh": "谁发起的合并？",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 723,
+          "context": "发起人选择弹窗标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 723
+            }
+          ]
+        },
+        {
+          "id": "combine.err.not_combined",
+          "zh": "{po_id} 不是合并单，不能按合并单打开",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 110,
+          "context": "按 id 打开非合并单",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 110
+            }
+          ]
+        },
+        {
+          "id": "combine.err.no_selection",
+          "zh": "未选择要合并的采购单",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 148,
+          "context": "无 ids 进入合并页",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 148
+            }
+          ]
+        },
+        {
+          "id": "combine.err.bad_sources",
+          "zh": "采购单 {list} 不能作为合并来源：仅未冻结的 standard confirmed 单可合并",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 166,
+          "context": "来源单资格不符",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 166
+            }
+          ]
+        },
+        {
+          "id": "combine.err.missing_fields",
+          "zh": "存在缺少商品编号或描述的行，请补全或删除",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 252,
+          "context": "额外行未填编号/描述",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 252
+            }
+          ]
+        },
+        {
+          "id": "combine.err.date_required",
+          "zh": "Website PO Date 必填：请由开单/核对人显式选择业务日期后再提交审批；系统不默认当天。",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 278,
+          "context": "未填业务日期就提交审批",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 278
+            }
+          ]
+        },
+        {
+          "id": "combine.err.date_format",
+          "zh": "Website PO Date 必须是 yyyy-MM-dd（例如 2026-11-12），不猜日期",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 282,
+          "context": "业务日期格式不符",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 282
+            }
+          ]
+        },
+        {
+          "id": "combine.err.submit_failed",
+          "zh": "提交审批失败",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 303,
+          "context": "提交审批异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 303
+            }
+          ]
+        },
+        {
+          "id": "combine.err.approve_failed",
+          "zh": "批准失败",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 320,
+          "context": "批准异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 320
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 148
+            }
+          ]
+        },
+        {
+          "id": "combine.confirm.cancel",
+          "zh": "确定取消合并吗？来源采购单将恢复为可单独推送。",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 331,
+          "context": "window.confirm 取消合并",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 331
+            }
+          ]
+        },
+        {
+          "id": "combine.err.cancel_failed",
+          "zh": "取消失败",
+          "file": "web/src/pages/CombinePoPage.tsx",
+          "line": 338,
+          "context": "取消异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/CombinePoPage.tsx",
+              "line": 338
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "item",
+      "title": "新增商品申请（AddItemPage）",
+      "count": 38,
+      "entries": [
+        {
+          "id": "item.title",
+          "zh": "新增商品（Item Master）",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 228,
+          "context": "新增商品页大标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 228
+            }
+          ]
+        },
+        {
+          "id": "item.paused_title",
+          "zh": "新增商品（Item Master）功能已暂停",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 205,
+          "context": "功能关闭时直链进入看到的标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 205
+            }
+          ]
+        },
+        {
+          "id": "item.paused_body",
+          "zh": "IRS Item Master 实际必填字段尚未验收，本功能已停用：页面直链不可用，写操作（新建/批准/拒绝/回写）在 API 层一律拒绝。",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 207,
+          "context": "功能关闭说明正文",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 207
+            }
+          ]
+        },
+        {
+          "id": "item.paused_contact",
+          "zh": "如需核对历史申请，请联系管理员使用内部入口。",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 210,
+          "context": "功能关闭说明最后一句",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 210
+            }
+          ]
+        },
+        {
+          "id": "item.intro",
+          "zh": "当 Supplier 有新商品、IRS 尚未建立 Item Code 时，先在此提交申请。审批通过后导出独立 Item Master 数据包，由 Windows/PAD 核对 IRS 后建立。与「把已有商品加进采购单」是两个独立流程。",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 233,
+          "context": "新增商品页流程说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 233
+            }
+          ]
+        },
+        {
+          "id": "item.flag.on",
+          "zh": "功能可用",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 238,
+          "context": "写入开关打开时的状态条",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 238
+            }
+          ]
+        },
+        {
+          "id": "item.flag.readonly",
+          "zh": "只读模式：Add New Item 写入已停用（IRS 字段未验收），所有写操作会被拒绝。",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 239,
+          "context": "只读模式状态条",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 239
+            }
+          ]
+        },
+        {
+          "id": "item.btn.new",
+          "zh": "新增商品申请",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 254,
+          "context": "打开申请表单按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 254
+            }
+          ]
+        },
+        {
+          "id": "item.btn.export_approved",
+          "zh": "导出已批准 ({count})",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 263,
+          "context": "批量导出已批准申请",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 263
+            }
+          ]
+        },
+        {
+          "id": "item.form.title",
+          "zh": "商品资料",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 272,
+          "context": "申请表单标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 272
+            }
+          ]
+        },
+        {
+          "id": "item.form.uom",
+          "zh": "UOM（单位）",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 301,
+          "context": "申请表单字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 301
+            }
+          ]
+        },
+        {
+          "id": "item.form.sst",
+          "zh": "SST 资料",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 319,
+          "context": "申请表单字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 319
+            }
+          ]
+        },
+        {
+          "id": "item.form.item_code_placeholder",
+          "zh": "前导零安全，如 1050006000025",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 286,
+          "context": "Item Code 输入 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 286
+            }
+          ]
+        },
+        {
+          "id": "item.form.dup_in_items",
+          "zh": "IRS 已存在此 Item Code——请勿重复提交",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 291,
+          "context": "查重命中已有商品时的红字",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 291
+            }
+          ]
+        },
+        {
+          "id": "item.form.dup_pending",
+          "zh": "已有待处理申请——请勿重复提交",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 291,
+          "context": "查重命中待处理申请时的红字",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 291
+            }
+          ]
+        },
+        {
+          "id": "item.form.uom_placeholder",
+          "zh": "如 PCS / SET / BOX",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 302,
+          "context": "UOM 输入 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 302
+            }
+          ]
+        },
+        {
+          "id": "item.form.created_by",
+          "zh": "建立人",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 325,
+          "context": "建立人下拉标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 325
+            }
+          ]
+        },
+        {
+          "id": "item.btn.submit",
+          "zh": "提交申请",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 346,
+          "context": "申请表单提交按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 346
+            }
+          ]
+        },
+        {
+          "id": "item.empty",
+          "zh": "还没有商品申请",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 359,
+          "context": "申请列表为空",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 359
+            }
+          ]
+        },
+        {
+          "id": "item.meta.created",
+          "zh": "建立 {name}",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 377,
+          "context": "申请行元信息：建立人",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 377
+            }
+          ]
+        },
+        {
+          "id": "item.meta.approved",
+          "zh": "审批 {name}",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 378,
+          "context": "申请行元信息：审批人",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 378
+            }
+          ]
+        },
+        {
+          "id": "item.meta.erp_result",
+          "zh": "IRS 回写：{erp_result}",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 380,
+          "context": "申请行显示 IRS 回写结果",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 380
+            }
+          ]
+        },
+        {
+          "id": "item.status.approved",
+          "zh": "已批准",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 27,
+          "context": "申请状态徽章 approved",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "item.status.created",
+          "zh": "已建立",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 29,
+          "context": "申请状态徽章 created",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 29
+            }
+          ]
+        },
+        {
+          "id": "item.status.needs_review",
+          "zh": "需复核",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 30,
+          "context": "申请状态徽章 needs_review；行内「需复核」按钮同文案",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 30
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 404
+            }
+          ]
+        },
+        {
+          "id": "item.btn.approve",
+          "zh": "批准",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 386,
+          "context": "待审批申请行内批准按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 386
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 451
+            }
+          ]
+        },
+        {
+          "id": "item.btn.reject",
+          "zh": "拒绝",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 389,
+          "context": "待审批申请行内拒绝按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 389
+            }
+          ]
+        },
+        {
+          "id": "item.btn.export",
+          "zh": "导出",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 395,
+          "context": "已批准申请行内导出按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 395
+            }
+          ]
+        },
+        {
+          "id": "item.btn.mark_created",
+          "zh": "标记已建立",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 401,
+          "context": "已导出申请标记为已建立",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 401
+            }
+          ]
+        },
+        {
+          "id": "item.result.created",
+          "zh": "IRS 已建立并核对一致",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 400,
+          "context": "标记已建立时写入的 IRS 回写文本",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 400
+            }
+          ]
+        },
+        {
+          "id": "item.result.failed",
+          "zh": "IRS 建立失败或结果不确定",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 403,
+          "context": "标记需复核时写入的 IRS 回写文本",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 403
+            }
+          ]
+        },
+        {
+          "id": "item.err.disabled",
+          "zh": "Add New Item 已停用：写入通道关闭（IRS Item Master 字段未验收），只能查看历史申请",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 104,
+          "context": "写操作被开关拦下",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 104
+            }
+          ]
+        },
+        {
+          "id": "item.err.required",
+          "zh": "Item Code 和 Description 为必填",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 111,
+          "context": "申请必填校验",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 111
+            }
+          ]
+        },
+        {
+          "id": "item.err.submit",
+          "zh": "提交失败",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 135,
+          "context": "提交异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 135
+            }
+          ]
+        },
+        {
+          "id": "item.confirm.reject",
+          "zh": "确定拒绝此商品申请？",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 154,
+          "context": "window.confirm 拒绝申请",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 154
+            }
+          ]
+        },
+        {
+          "id": "item.err.operation",
+          "zh": "操作失败",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 159,
+          "context": "拒绝异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 159
+            }
+          ]
+        },
+        {
+          "id": "item.err.export",
+          "zh": "导出失败",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 174,
+          "context": "导出异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 174
+            }
+          ]
+        },
+        {
+          "id": "item.err.update",
+          "zh": "更新失败",
+          "file": "web/src/pages/AddItemPage.tsx",
+          "line": 185,
+          "context": "回写状态异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 185
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "gr.list",
+      "title": "收货记录列表（ReceiptListPage）",
+      "count": 18,
+      "entries": [
+        {
+          "id": "gr.list.title",
+          "zh": "收货记录",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 48,
+          "context": "收货列表页大标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 48
+            }
+          ]
+        },
+        {
+          "id": "gr.list.intro_1",
+          "zh": "这里列出每一次收货。",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 50,
+          "context": "列表页说明第一句",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 50
+            }
+          ]
+        },
+        {
+          "id": "gr.list.intro_approver",
+          "zh": "审批人可以批准并发任务；",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 50,
+          "context": "说明：仅审批人可见的附加句",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 50
+            }
+          ]
+        },
+        {
+          "id": "gr.list.intro_2",
+          "zh": "日常只需填写数量、发票号/送货单号、收货日期和差异备注。",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 51,
+          "context": "列表页说明第二句",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 51
+            }
+          ]
+        },
+        {
+          "id": "common.refresh",
+          "zh": "刷新",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 60,
+          "context": "列表/详情刷新按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 60
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 270
+            }
+          ]
+        },
+        {
+          "id": "gr.list.err.load",
+          "zh": "读取收货列表失败",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 34,
+          "context": "列表读取异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 34
+            }
+          ]
+        },
+        {
+          "id": "gr.list.empty",
+          "zh": "还没有收货记录。请到采购单列表，对已确认的采购单点「登记本次收货」。",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 77,
+          "context": "空列表提示",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 77
+            }
+          ]
+        },
+        {
+          "id": "gr.list.unknown_supplier",
+          "zh": "供应商未知",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 93,
+          "context": "事件无供应商名时的占位",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 93
+            }
+          ]
+        },
+        {
+          "id": "gr.list.invoice_suffix",
+          "zh": "· 发票 {invoice_no}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 94,
+          "context": "标题行发票号后缀",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 94
+            },
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 119
+            }
+          ]
+        },
+        {
+          "id": "gr.list.warning_count",
+          "zh": "警告 {count}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 100,
+          "context": "warnings 数量徽章",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 100
+            }
+          ]
+        },
+        {
+          "id": "gr.list.exception_count",
+          "zh": "异常 {count}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 105,
+          "context": "异常数量徽章",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 105
+            }
+          ]
+        },
+        {
+          "id": "gr.list.no_po_number",
+          "zh": "（无采购单号）",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 113,
+          "context": "无 PO 编号时的占位",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 113
+            }
+          ]
+        },
+        {
+          "id": "gr.list.grn",
+          "zh": "· IRS 收货单 {grn_no}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 114,
+          "context": "已生成 IRS 收货单号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 114
+            }
+          ]
+        },
+        {
+          "id": "gr.list.grn_pending",
+          "zh": "· IRS 收货单待生成",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 114,
+          "context": "尚未生成 IRS 收货单号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 114
+            }
+          ]
+        },
+        {
+          "id": "gr.list.receive_date",
+          "zh": "收 {receive_date}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 117,
+          "context": "元信息：收货日期",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 117
+            }
+          ]
+        },
+        {
+          "id": "gr.list.do_suffix",
+          "zh": "· 送货单 {do_no}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 118,
+          "context": "元信息：送货单号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 118
+            }
+          ]
+        },
+        {
+          "id": "gr.list.checked_by",
+          "zh": "· 登记 {name}",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 120,
+          "context": "元信息：登记人",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 120
+            }
+          ]
+        },
+        {
+          "id": "gr.list.view_detail",
+          "zh": "查看详情 →",
+          "file": "web/src/pages/ReceiptListPage.tsx",
+          "line": 124,
+          "context": "列表行右侧「查看详情」",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptListPage.tsx",
+              "line": 124
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 527
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "gr.form",
+      "title": "收货登记表单（ReceiptFormPage）",
+      "count": 64,
+      "entries": [
+        {
+          "id": "gr.form.err.session_storage",
+          "zh": "浏览器禁用了 sessionStorage：无法安全保存草稿身份，已停止（避免重复建单）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 76,
+          "context": "draftStorage() 抛错",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.no_po",
+          "zh": "未选择要收货的采购单",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 176,
+          "context": "无 po_ids 进入登记页",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 176
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.po_status",
+          "zh": "采购单 {po_list} 当前状态不能登记收货",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 182,
+          "context": "PO 状态不可收货",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 182
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.load",
+          "zh": "加载失败",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 225,
+          "context": "载入 PO/事件异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 225
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.session_busy",
+          "zh": "草稿会话尚未就绪，请刷新后重试（不会重复建单）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 306,
+          "context": "currentPayload 无会话",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 306
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.session_missing",
+          "zh": "草稿会话尚未就绪",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 339,
+          "context": "saveDraft 无会话",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 339
+            }
+          ]
+        },
+        {
+          "id": "gr.form.notice.restored",
+          "zh": "已恢复之前保存的草稿。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 360,
+          "context": "保存成功提示前缀（恢复了服务端草稿）",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 360
+            }
+          ]
+        },
+        {
+          "id": "gr.form.notice.saved_review",
+          "zh": "{prefix}草稿已保存，但有几处需要人工核对：请核对后再提交。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 363,
+          "context": "保存成功但需人工核对",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 363
+            }
+          ]
+        },
+        {
+          "id": "gr.form.notice.saved",
+          "zh": "{prefix}草稿已保存。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 364,
+          "context": "保存草稿成功",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 364
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.save",
+          "zh": "保存失败（保存未读回，不能当作成功）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 368,
+          "context": "保存异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 368
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.no_approver_role",
+          "zh": "当前身份没有审批角色：不能放行",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 389,
+          "context": "无 canApprove 点放行",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 389
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.doc_before_release",
+          "zh": "放行前必须至少填写 Invoice No. 或 Delivery Order No.（IRS 发票号以 Invoice No. 为准，号码原样保存；两者都空只能存草稿）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 394,
+          "context": "放行前单号校验",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 394
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.exceptions_unchecked",
+          "zh": "存在超收/额外行：请先勾选「确认例外」再放行（正常收货不需要）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 399,
+          "context": "放行前未确认例外",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 399
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.review_note_required",
+          "zh": "存在超收/额外行：放行必须填写复核说明（review_note）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 403,
+          "context": "放行前缺复核说明",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 403
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.missing_irs_po",
+          "zh": "还缺 IRS 采购单号，填上后才能提交",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 421,
+          "context": "提交后状态 waiting_mapping",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 421
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.recheck_exceptions",
+          "zh": "有几处需要核对：请勾选「确认例外」并填写复核说明后再提交",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 426,
+          "context": "服务端要求复核但未确认",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 426
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.review_note_before_submit",
+          "zh": "有异常：提交前请填写复核说明",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 429,
+          "context": "服务端要求复核但缺说明",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 429
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.doc_before_submit",
+          "zh": "提交前必须至少填写发票号或送货单号",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 432,
+          "context": "提交前单号校验",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 432
+            }
+          ]
+        },
+        {
+          "id": "gr.form.notice.released_partial",
+          "zh": "已提交，但还有 {count} 张采购单缺 IRS 采购单号，填上后会自动继续。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 449,
+          "context": "放行成功但仍缺映射",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 449
+            }
+          ]
+        },
+        {
+          "id": "gr.form.notice.released",
+          "zh": "已提交，系统正在 IRS 录入；完成后这里会显示收货单号。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 452,
+          "context": "放行成功提示",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 452
+            }
+          ]
+        },
+        {
+          "id": "gr.form.notice.submitted",
+          "zh": "已提交，等审批。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 455,
+          "context": "仅提交未放行",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 455
+            }
+          ]
+        },
+        {
+          "id": "gr.form.err.submit",
+          "zh": "提交失败，请刷新后再试（不要重复提交）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 458,
+          "context": "提交异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 458
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 165
+            }
+          ]
+        },
+        {
+          "id": "gr.form.loading_po",
+          "zh": "加载采购单…",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 468,
+          "context": "登记页加载态",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 468
+            }
+          ]
+        },
+        {
+          "id": "gr.form.back_to_list",
+          "zh": "← 返回收货列表",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 477,
+          "context": "返回收货列表链接",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 477
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 223
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 253
+            }
+          ]
+        },
+        {
+          "id": "gr.form.event_fallback",
+          "zh": "收货事件",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 499,
+          "context": "无来源单号时标题下的占位",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 499
+            }
+          ]
+        },
+        {
+          "id": "gr.form.combined_suffix",
+          "zh": "（合并单）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 500,
+          "context": "来源单为合并单时的后缀",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 500
+            }
+          ]
+        },
+        {
+          "id": "gr.redo.title",
+          "zh": "人工核对，不可重做",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 519,
+          "context": "不可重做警示条标题",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 519
+            },
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 287
+            }
+          ]
+        },
+        {
+          "id": "gr.form.not_editable",
+          "zh": "该收货事件状态为 {status}，已不能在此编辑。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 525,
+          "context": "非 draft 状态的提示条",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 525
+            }
+          ]
+        },
+        {
+          "id": "gr.form.source_section",
+          "zh": "来源采购单（冻结字段只读，不在收货时改写）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 534,
+          "context": "来源采购单区块标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 534
+            }
+          ]
+        },
+        {
+          "id": "gr.form.second_batch_badge",
+          "zh": "已有收货记录 · 本批不预填",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 548,
+          "context": "非首批 PO 的徽章",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 548
+            }
+          ]
+        },
+        {
+          "id": "gr.form.event_source_missing",
+          "zh": "（事件来源未返回）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 554,
+          "context": "事件无 po_ids",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 554
+            }
+          ]
+        },
+        {
+          "id": "gr.form.second_batch_hint",
+          "zh": "该采购单已有历史收货：实收数量默认留空，请按本次实际到货逐行填写（累计余量由服务端批准时按来源行校验）。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 558,
+          "context": "非首批提示",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 558
+            }
+          ]
+        },
+        {
+          "id": "gr.form.invoice_no",
+          "zh": "Invoice No.（IRS 发票号，原样保存）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 567,
+          "context": "发票号字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 567
+            }
+          ]
+        },
+        {
+          "id": "gr.form.do_no",
+          "zh": "Delivery Order No.",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 576,
+          "context": "送货单号字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 576
+            }
+          ]
+        },
+        {
+          "id": "gr.form.receive_date",
+          "zh": "收货日期（必选，不用提交时间代替）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 586,
+          "context": "收货日期字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 586
+            }
+          ]
+        },
+        {
+          "id": "gr.form.invoice_date",
+          "zh": "发票日期（可选）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 596,
+          "context": "发票日期字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 596
+            }
+          ]
+        },
+        {
+          "id": "gr.form.checked_by",
+          "zh": "核对人（自动来自登录）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 606,
+          "context": "核对人只读字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 606
+            }
+          ]
+        },
+        {
+          "id": "gr.form.note",
+          "zh": "备注（差异说明）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 614,
+          "context": "备注字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 614
+            }
+          ]
+        },
+        {
+          "id": "gr.form.doc_rule",
+          "zh": "Invoice No. 与 Delivery Order No. 至少填写一项才能提交/放行；两者都空只能保存草稿。号码按原样保存（trim 只用于判空，不改写发票/送货单号）。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 624,
+          "context": "单号规则小字说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 624
+            }
+          ]
+        },
+        {
+          "id": "gr.form.lines_title",
+          "zh": "收货明细（只需填实收数量）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 632,
+          "context": "明细区标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 632
+            }
+          ]
+        },
+        {
+          "id": "gr.form.lines_hint",
+          "zh": "不同 Item / UOM / 单价不合并；单价只读",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 633,
+          "context": "明细区右侧小字",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 633
+            }
+          ]
+        },
+        {
+          "id": "gr.form.col.uom",
+          "zh": "UOM",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 638,
+          "context": "收货明细表头：UOM",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 638
+            }
+          ]
+        },
+        {
+          "id": "gr.form.col.diff_note",
+          "zh": "差异备注",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 642,
+          "context": "收货明细表头：差异备注",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 642
+            }
+          ]
+        },
+        {
+          "id": "gr.form.accepted_placeholder",
+          "zh": "本批实收",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 660,
+          "context": "实收输入 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 660
+            }
+          ]
+        },
+        {
+          "id": "gr.form.multi_source_title",
+          "zh": "多来源行：实收 = 下方来源分配合计",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 661,
+          "context": "多来源行实收框 title",
+          "kind": "title",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 661
+            }
+          ]
+        },
+        {
+          "id": "gr.form.over_placeholder",
+          "zh": "超出订购 {qty}",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 672,
+          "context": "超收时差异备注 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 672
+            }
+          ]
+        },
+        {
+          "id": "gr.form.note_placeholder",
+          "zh": "短缺/损坏/替代",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 672,
+          "context": "差异备注 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 672
+            }
+          ]
+        },
+        {
+          "id": "gr.form.allocation_title",
+          "zh": "来源分配（合计必须等于实收）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 680,
+          "context": "多来源分配小区块标题",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 680
+            }
+          ]
+        },
+        {
+          "id": "gr.form.allocation_placeholder",
+          "zh": "本批",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 692,
+          "context": "单条来源分配数量 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 692
+            }
+          ]
+        },
+        {
+          "id": "gr.form.extra_no_source",
+          "zh": "无可核实的原 PO 来源分配：可先保存/提交，但放行会被服务端阻止（GR_EXTRA_ASSIGNMENT_REQUIRED），需人工指定来源。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 702,
+          "context": "无来源行的告警",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 702
+            }
+          ]
+        },
+        {
+          "id": "gr.form.no_lines",
+          "zh": "没有可收货行：可以保存草稿，但不会形成正式 GR，也不能提交。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 711,
+          "context": "零行提示",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 711
+            }
+          ]
+        },
+        {
+          "id": "gr.form.exceptions_title",
+          "zh": "需要审批复核的例外",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 719,
+          "context": "例外清单标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 719
+            }
+          ]
+        },
+        {
+          "id": "gr.form.extra_lines_warn",
+          "zh": "有 {count} 行没有可核实的原 PO 来源：审批可保留这些行，但服务端放行时会以 GR_EXTRA_ASSIGNMENT_REQUIRED 阻止（需人工指定来源/确认无法自动过账），界面不会把漏行当作成功。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 730,
+          "context": "额外行汇总告警",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 730
+            }
+          ]
+        },
+        {
+          "id": "gr.form.allow_exceptions",
+          "zh": "确认例外（超收/额外行）并允许放行",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 744,
+          "context": "审批人勾选框",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 744
+            }
+          ]
+        },
+        {
+          "id": "gr.form.review_note",
+          "zh": "复核说明（审批记录）",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 747,
+          "context": "复核说明字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 747
+            }
+          ]
+        },
+        {
+          "id": "gr.form.approval_scope",
+          "zh": "审批只代表这张单可以提交，实际录入结果以 IRS 为准。",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 754,
+          "context": "审批区块小字",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 754
+            }
+          ]
+        },
+        {
+          "id": "gr.form.line_count",
+          "zh": "共 {count} 行",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 760,
+          "context": "底栏左侧行数",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 760
+            }
+          ]
+        },
+        {
+          "id": "gr.form.draft_preparing",
+          "zh": "· 正在准备草稿身份…",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 761,
+          "context": "底栏草稿会话未就绪",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 761
+            }
+          ]
+        },
+        {
+          "id": "gr.form.btn.save_draft",
+          "zh": "保存草稿",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 770,
+          "context": "底栏保存草稿",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 770
+            }
+          ]
+        },
+        {
+          "id": "gr.form.btn.submit",
+          "zh": "提交",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 779,
+          "context": "员工提交按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 779
+            }
+          ]
+        },
+        {
+          "id": "gr.form.btn.submit_only",
+          "zh": "仅提交待审批",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 790,
+          "context": "审批人仅提交",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 790
+            }
+          ]
+        },
+        {
+          "id": "gr.form.btn.submit_release",
+          "zh": "提交并放行",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 798,
+          "context": "审批人提交并放行",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 798
+            }
+          ]
+        },
+        {
+          "id": "gr.form.current_status",
+          "zh": "当前事件状态：",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 807,
+          "context": "底部当前状态前缀",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 807
+            }
+          ]
+        },
+        {
+          "id": "gr.form.view_event",
+          "zh": "查看事件详情",
+          "file": "web/src/pages/ReceiptFormPage.tsx",
+          "line": 810,
+          "context": "底部跳详情链接",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 810
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "gr.detail",
+      "title": "收货详情（ReceiptDetailPage）",
+      "count": 64,
+      "entries": [
+        {
+          "id": "gr.detail.title",
+          "zh": "收货详情",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 255,
+          "context": "收货详情页大标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 255
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.exc.over_delivery",
+          "zh": "实收超过订购数量",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 48,
+          "context": "例外码 OVER_DELIVERY 的中文",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 48
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.exc.extra_line",
+          "zh": "多出采购单以外的行",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 49,
+          "context": "例外码 EXTRA_LINE 的中文",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 49
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.exc.duplicate",
+          "zh": "疑似重复单据（同一发票号已收过货）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 50,
+          "context": "例外码 DUPLICATE_DOCUMENT 的中文",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 50
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.exc.no_source",
+          "zh": "缺少对应的采购单来源",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 51,
+          "context": "例外码 GR_EXTRA_ASSIGNMENT_REQUIRED 的中文",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 51
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.warn_prefix",
+          "zh": "提醒",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 41,
+          "context": "服务端 warning 无码时的前缀",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.exc_fallback",
+          "zh": "异常",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 55,
+          "context": "未知例外码兜底",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 55
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.load",
+          "zh": "读取收货事件失败",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 95,
+          "context": "详情读取异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 95
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.review_note_approve",
+          "zh": "存在超收/额外行：批准必须填写复核说明（review_note）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 115,
+          "context": "批准前缺复核说明",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.confirm_exceptions",
+          "zh": "存在超收/额外行：请先逐条核对并勾选「确认例外」再批准",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 119,
+          "context": "批准前未勾选例外",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 119
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.notice.approved",
+          "zh": "已批准。接下来会自动提交录入。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 133,
+          "context": "批准成功提示",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 133
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.approve",
+          "zh": "批准失败（请刷新核对服务端状态）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 135,
+          "context": "批准异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 135
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.doc_numbers",
+          "zh": "提交前必须至少填一项发票号或送货单号（两项都空只能存草稿）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 148,
+          "context": "放行前单号校验",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 148
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.notice.missing_mapping",
+          "zh": "这些采购单还没有对应的 IRS 单号，填上就能继续。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 160,
+          "context": "放行后仍缺映射",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 160
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.notice.released",
+          "zh": "已提交，系统会去 IRS 录入；完成后这里会显示收货单号。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 162,
+          "context": "放行成功提示",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 162
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.irs_po_required",
+          "zh": "请填写 IRS 采购单号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 179,
+          "context": "登记映射未填单号",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 179
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.mapping_evidence",
+          "zh": "映射证据不足",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 191,
+          "context": "buildMappingEvidence 抛错兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 191
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.notice.mapping_saved",
+          "zh": "进货系统采购单号已登记（含可核查证据）。请重新点「发任务给电脑」生成任务。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 203,
+          "context": "映射登记成功提示",
+          "kind": "toast",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 203
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.mapping_failed",
+          "zh": "映射登记失败",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 206,
+          "context": "映射登记异常兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 206
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.loading",
+          "zh": "加载收货事件…",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 215,
+          "context": "详情加载态",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 215
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.err.not_found",
+          "zh": "收货事件不存在",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 226,
+          "context": "事件为空",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 226
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.grn_no",
+          "zh": "IRS 收货单号 {grn_no}",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 257,
+          "context": "详情标题行显示 IRS 收货单号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 257
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.review_badge",
+          "zh": "需人工核对",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 260,
+          "context": "review_required 徽章",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 260
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.review_title",
+          "zh": "需要人工核对",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 294,
+          "context": "需复核警示条标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 294
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 186
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 219
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.review_body",
+          "zh": "本次收货有异常（实收超过订购、多出采购单以外的行、疑似重复单）：请核对后再继续。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 296,
+          "context": "需复核警示条正文",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 296
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.warnings_title",
+          "zh": "服务端警告（{count}）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 303,
+          "context": "警告区块标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 303
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.exceptions_title",
+          "zh": "异常（{count}）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 314,
+          "context": "异常区块标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 314
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.extra_lines_warn",
+          "zh": "有 {count} 行找不到对应的采购单来源：可以保存/审批，但这类行不会自动入账，需要人工处理。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 325,
+          "context": "额外行告警",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 325
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.po_numbers",
+          "zh": "采购单号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 331,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 331
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.receive_date",
+          "zh": "收货日期",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 333,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 333
+            },
+            {
+              "file": "web/src/pages/ReceiptFormPage.tsx",
+              "line": 333
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.invoice_no",
+          "zh": "发票号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 334,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 334
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.do_no",
+          "zh": "送货单号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 335,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 335
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.invoice_date",
+          "zh": "发票日期",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 336,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 336
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.checked_by",
+          "zh": "登记人",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 337,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 337
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.approved_at",
+          "zh": "批准时间",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 339,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 339
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.released_at",
+          "zh": "提交时间",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 340,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 340
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.field.exception_count",
+          "zh": "异常项数",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 341,
+          "context": "详情字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 341
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.doc_rule",
+          "zh": "发票号或送货单号至少填一项才能提交；两项都空只能存草稿。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 345,
+          "context": "详情字段区小字",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 345
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.lines_title",
+          "zh": "收货明细（{count} 行）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 350,
+          "context": "明细表标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 350
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.lines_empty",
+          "zh": "没有明细行（草稿）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 390,
+          "context": "无明细行占位",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 390
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.tasks_title",
+          "zh": "处理记录",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 400,
+          "context": "处理记录区块标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 400
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.tasks_empty",
+          "zh": "还没有处理记录",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 404,
+          "context": "无处理记录占位",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 404
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.task.irs_po",
+          "zh": "IRS 采购单号：{po_no}",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 413,
+          "context": "任务行的 IRS PO 号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 413
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.task.irs_grn",
+          "zh": "IRS 收货单号：{grn_no}",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 414,
+          "context": "任务行的 IRS GRN 号",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 414
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.approval_title",
+          "zh": "审批",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 426,
+          "context": "审批区块标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 426
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.allow_exceptions",
+          "zh": "确认例外（超收/额外行）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 435,
+          "context": "审批勾选框",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 435
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.review_note",
+          "zh": "复核说明",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 438,
+          "context": "复核说明字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 438
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.release_title",
+          "zh": "提交给系统处理",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 458,
+          "context": "放行区块标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 458
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.release_hint",
+          "zh": "把这张收货单交给系统去 IRS 录入。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 459,
+          "context": "放行区块说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 459
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.btn.release",
+          "zh": "提交处理",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 466,
+          "context": "放行按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 466
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping_title",
+          "zh": "需要补填 IRS 采购单号（{count}）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 473,
+          "context": "补填映射区块标题",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 473
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping_hint",
+          "zh": "这些采购单还没有对应的 IRS 单号，填上才能继续录入。号码按原样保存。",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 475,
+          "context": "补填映射说明",
+          "kind": "hint",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 475
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.irs_po",
+          "zh": "IRS 采购单号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 486,
+          "context": "映射字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 486
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.irs_po_placeholder",
+          "zh": "例如 5 / PO-A01",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 490,
+          "context": "映射单号 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 490
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.evidence",
+          "zh": "依据（截图编号 / 单据号）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 495,
+          "context": "映射证据字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 495
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.evidence_placeholder",
+          "zh": "例如 IRS 页面截图 20261113-01 / 纸单号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 499,
+          "context": "证据 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 499
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.method",
+          "zh": "核对方式",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 504,
+          "context": "核对方式字段标签",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 504
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.method_placeholder",
+          "zh": "例如 IRS 系统查询 / 纸质单据核对",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 508,
+          "context": "核对方式 placeholder",
+          "kind": "placeholder",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 508
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.mapping.confirm",
+          "zh": "我已核对 IRS 采购单号无误",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 521,
+          "context": "映射确认勾选框",
+          "kind": "label",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 521
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.btn.saving",
+          "zh": "保存中…",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 529,
+          "context": "登记按钮保存态",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 529
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.btn.save_mapping",
+          "zh": "登记单号",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 529,
+          "context": "登记映射按钮",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 529
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.btn.edit_draft",
+          "zh": "继续编辑草稿",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 544,
+          "context": "草稿状态下的编辑入口",
+          "kind": "button",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 544
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.col.source_qty",
+          "zh": "来源（采购单 / 数量）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 362,
+          "context": "收货明细表头：每行来源采购单与数量",
+          "kind": "header",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 362
+            }
+          ]
+        },
+        {
+          "id": "gr.detail.extra_no_source",
+          "zh": "（无来源，额外行）",
+          "file": "web/src/pages/ReceiptDetailPage.tsx",
+          "line": 378,
+          "context": "明细行没有任何来源分配时的占位",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/pages/ReceiptDetailPage.tsx",
+              "line": 378
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "shared.status",
+      "title": "共用：状态与任务徽章文案（lib/core/gr-form.js）",
+      "count": 21,
+      "entries": [
+        {
+          "id": "gr.status.draft",
+          "zh": "草稿",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 176,
+          "context": "receiptStatusBadge: draft",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 176
+            }
+          ]
+        },
+        {
+          "id": "gr.status.saved",
+          "zh": "草稿已保存",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 177,
+          "context": "receiptStatusBadge: saved",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 177
+            }
+          ]
+        },
+        {
+          "id": "gr.status.submitted",
+          "zh": "已提交，等审批",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 178,
+          "context": "receiptStatusBadge: submitted",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 178
+            }
+          ]
+        },
+        {
+          "id": "gr.status.pending_approval",
+          "zh": "等审批",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 179,
+          "context": "receiptStatusBadge: pending_approval",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 179
+            }
+          ]
+        },
+        {
+          "id": "gr.status.approved",
+          "zh": "已批准，等待录入",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 180,
+          "context": "receiptStatusBadge: approved",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 180
+            }
+          ]
+        },
+        {
+          "id": "gr.status.waiting_mapping",
+          "zh": "等待登记 IRS 采购单号",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 181,
+          "context": "receiptStatusBadge: waiting_mapping",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 181
+            }
+          ]
+        },
+        {
+          "id": "gr.status.released",
+          "zh": "已提交，等待录入",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 182,
+          "context": "receiptStatusBadge: released",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 182
+            }
+          ]
+        },
+        {
+          "id": "gr.status.in_progress",
+          "zh": "IRS 录入中",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 183,
+          "context": "receiptStatusBadge: in_progress",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 183
+            }
+          ]
+        },
+        {
+          "id": "gr.status.saved_unverified",
+          "zh": "已录入，待核对",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 184,
+          "context": "receiptStatusBadge: saved_unverified",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 184
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 213
+            }
+          ]
+        },
+        {
+          "id": "gr.status.verified",
+          "zh": "收货完成",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 185,
+          "context": "receiptStatusBadge: verified",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 185
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 214
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 215
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 216
+            }
+          ]
+        },
+        {
+          "id": "gr.status.failed_unsaved",
+          "zh": "处理失败（未写入）",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 187,
+          "context": "receiptStatusBadge: failed_unsaved",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 187
+            }
+          ]
+        },
+        {
+          "id": "gr.status.rejected",
+          "zh": "已拒绝",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 188,
+          "context": "receiptStatusBadge: rejected",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 188
+            },
+            {
+              "file": "web/src/pages/AddItemPage.tsx",
+              "line": 31
+            }
+          ]
+        },
+        {
+          "id": "gr.status.cancelled",
+          "zh": "已取消",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 189,
+          "context": "receiptStatusBadge: cancelled",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 189
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 220
+            }
+          ]
+        },
+        {
+          "id": "gr.status.unknown_prefix",
+          "zh": "状态：{raw}",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 194,
+          "context": "receiptStatusBadge 未知状态原样显示",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 194
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 223
+            }
+          ]
+        },
+        {
+          "id": "gr.status.unknown",
+          "zh": "状态未知",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 194,
+          "context": "receiptStatusBadge 状态为空",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 194
+            }
+          ]
+        },
+        {
+          "id": "gr.task.queued",
+          "zh": "排队中",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 205,
+          "context": "taskStatusBadge: ready/planned/queued/pending",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 205
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 206
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 207
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 208
+            }
+          ]
+        },
+        {
+          "id": "gr.task.running",
+          "zh": "正在录入",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 209,
+          "context": "taskStatusBadge: claimed/sent/dispatched",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 209
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 211
+            },
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 212
+            }
+          ]
+        },
+        {
+          "id": "gr.task.saving",
+          "zh": "正在保存",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 210,
+          "context": "taskStatusBadge: save_attempted",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 210
+            }
+          ]
+        },
+        {
+          "id": "gr.task.failed_manual",
+          "zh": "处理失败，需人工处理",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 217,
+          "context": "taskStatusBadge: failed_unsaved",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 217
+            }
+          ]
+        },
+        {
+          "id": "gr.task.failed_review",
+          "zh": "处理失败，需人工核对",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 218,
+          "context": "taskStatusBadge: failed",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 218
+            }
+          ]
+        },
+        {
+          "id": "gr.task.unknown_word",
+          "zh": "未知",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 223,
+          "context": "taskStatusBadge 状态为空时的词",
+          "kind": "status",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 223
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "shared.validation",
+      "title": "共用：表单校验/门禁提示（lib/core/gr-form.js）",
+      "count": 23,
+      "entries": [
+        {
+          "id": "gr.redo.verified",
+          "zh": "证据核对已通过（verified，终态）：不能再次提交/批准/放行/编辑，需人工核对本机记录。",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 242,
+          "context": "receiptRedoLock：已 verified 的事件",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 242
+            }
+          ]
+        },
+        {
+          "id": "gr.redo.released",
+          "zh": "该事件已放行并生成本机任务：不能重新提交/批准/放行或改行（避免重复过账），请按本机回报人工核对。",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 252,
+          "context": "receiptRedoLock：已放行/已建任务的事件",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 252
+            }
+          ]
+        },
+        {
+          "id": "gr.map.err.by",
+          "zh": "核验人缺失：映射证据必须记录登录身份",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 274,
+          "context": "buildMappingEvidence 无核验人",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 274
+            }
+          ]
+        },
+        {
+          "id": "gr.map.err.evidence",
+          "zh": "请填写可核查证据（IRS 采购单页面/截图文件名/纸单据编号），不能只写「页面登记」",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 276,
+          "context": "映射证据必填",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 276
+            }
+          ]
+        },
+        {
+          "id": "gr.map.err.how",
+          "zh": "请填写核验方式（例如 IRS 系统查询、纸质单据核对）",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 278,
+          "context": "映射核验方式必填",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 278
+            }
+          ]
+        },
+        {
+          "id": "gr.map.err.confirm",
+          "zh": "请先勾选「已核对 IRS 采购单编号」再登记映射",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 279,
+          "context": "映射未确认",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 279
+            }
+          ]
+        },
+        {
+          "id": "gr.map.err.time",
+          "zh": "核验时间不可解析，拒绝登记映射证据",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 282,
+          "context": "核验时间非法",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 282
+            }
+          ]
+        },
+        {
+          "id": "gr.val.checked_by",
+          "zh": "核对人缺失：请先登录（身份自动来自登录）",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 316,
+          "context": "validateReceiptForm：checked_by 空",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 316
+            }
+          ]
+        },
+        {
+          "id": "gr.val.receive_date_required",
+          "zh": "收货日期必填：必须明确选择收货日期，不能用提交时间代替",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 319,
+          "context": "validateReceiptForm：收货日期空",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 319
+            }
+          ]
+        },
+        {
+          "id": "gr.val.receive_date_format",
+          "zh": "收货日期必须是真实存在的 yyyy-MM-dd：{value}",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 321,
+          "context": "validateReceiptForm：日期格式非法",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 321
+            }
+          ]
+        },
+        {
+          "id": "gr.val.invoice_date",
+          "zh": "发票日期必须是 yyyy-MM-dd 或留空：{value}",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 324,
+          "context": "validateReceiptForm：发票日期格式非法",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 324
+            }
+          ]
+        },
+        {
+          "id": "gr.val.note_too_long",
+          "zh": "备注过长（最多 2000 字）",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 327,
+          "context": "validateReceiptForm：备注超长",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 327
+            }
+          ]
+        },
+        {
+          "id": "gr.val.over",
+          "zh": "{line} 实收 {accepted} 超过订购 {ordered}：需审批复核",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 347,
+          "context": "validateReceiptForm：超收例外",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 347
+            }
+          ]
+        },
+        {
+          "id": "gr.val.extra_line",
+          "zh": "{line} 没有对应的采购单来源（多出的行）：可以保存/提交，但这类行不会自动入账，需要人工处理",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 357,
+          "context": "validateReceiptForm：额外行例外",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 357
+            }
+          ]
+        },
+        {
+          "id": "gr.val.alloc_mismatch",
+          "zh": "{line} 来源分配合计 {sum} 与实收 {accepted} 不一致：请核对每条来源数量",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 382,
+          "context": "validateReceiptForm：来源分配合计不符",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 382
+            }
+          ]
+        },
+        {
+          "id": "gr.val.fix_first",
+          "zh": "请先修正表单错误",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 394,
+          "context": "submit_blocked_reason：有校验错误",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 394
+            }
+          ]
+        },
+        {
+          "id": "gr.val.no_lines",
+          "zh": "没有收货行：只能保存草稿，不会形成正式 GR",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 395,
+          "context": "submit_blocked_reason：零行",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 395
+            }
+          ]
+        },
+        {
+          "id": "gr.val.doc_numbers",
+          "zh": "Invoice No. 与 Delivery Order No. 至少填写一项才能提交/放行（两者都空只能保存草稿）",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 398,
+          "context": "submit_blocked_reason：单号缺失",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 398
+            }
+          ]
+        },
+        {
+          "id": "gr.dec.empty",
+          "zh": "{field}不能为空（0 也必须明确填写）",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 80,
+          "context": "parseDecimalString：空值",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 80
+            }
+          ]
+        },
+        {
+          "id": "gr.dec.negative",
+          "zh": "{field}不能为负数：{value}",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 85,
+          "context": "parseDecimalString：负数",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 85
+            }
+          ]
+        },
+        {
+          "id": "gr.dec.invalid",
+          "zh": "{field}不是有效数字：{value}",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 88,
+          "context": "parseDecimalString：非数字",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 88
+            }
+          ]
+        },
+        {
+          "id": "gr.dec.positive",
+          "zh": "{field}必须大于 0",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 92,
+          "context": "parseDecimalString：allowZero=false 且为 0",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 92
+            }
+          ]
+        },
+        {
+          "id": "gr.label.line",
+          "zh": "第 {n} 行",
+          "file": "web/src/lib/core/gr-form.js",
+          "line": 292,
+          "context": "行标签构造（拼接在数量/单价错误前）",
+          "kind": "other",
+          "occurrences": [
+            {
+              "file": "web/src/lib/core/gr-form.js",
+              "line": 292
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "shared.errorcode",
+      "title": "共用：服务端错误码中文（lib/grRpc.ts）",
+      "count": 22,
+      "entries": [
+        {
+          "id": "gr.err.auth_required",
+          "zh": "登录已失效：请重新登录",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 18,
+          "context": "GR_AUTH_REQUIRED",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 18
+            }
+          ]
+        },
+        {
+          "id": "gr.err.forbidden",
+          "zh": "当前身份没有该操作权限（服务器拒绝）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 19,
+          "context": "GR_FORBIDDEN",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "id": "gr.err.not_member",
+          "zh": "该账号没有预览库收货权限（等待管理员授权）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 20,
+          "context": "GR_NOT_MEMBER",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "id": "gr.err.not_found",
+          "zh": "单据/任务不存在：请刷新列表",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 21,
+          "context": "GR_NOT_FOUND",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "id": "gr.err.revision_conflict",
+          "zh": "版本冲突：记录已被他人修改，请刷新后重填",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 22,
+          "context": "GR_REVISION_CONFLICT",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "id": "gr.err.state",
+          "zh": "当前状态不允许该操作：请刷新核对，不要重复提交",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 23,
+          "context": "GR_STATE",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 23
+            }
+          ]
+        },
+        {
+          "id": "gr.err.validation",
+          "zh": "字段/结构校验失败",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 24,
+          "context": "GR_VALIDATION",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "id": "gr.err.invalid_decimal",
+          "zh": "数量/单价必须是十进制字符串（不能为空、负数或指数形式）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 25,
+          "context": "GR_INVALID_DECIMAL",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "id": "gr.err.decimal_scale",
+          "zh": "数量/单价最多 6 位小数（不四舍五入）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 26,
+          "context": "GR_DECIMAL_SCALE",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "id": "gr.err.qty_mismatch",
+          "zh": "来源分配合计与实收/订购不一致",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 27,
+          "context": "GR_QTY_MISMATCH",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 27
+            }
+          ]
+        },
+        {
+          "id": "gr.err.source_mismatch",
+          "zh": "商品编号/单位/单价与来源 PO 行不一致",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 28,
+          "context": "GR_SOURCE_MISMATCH",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 28
+            }
+          ]
+        },
+        {
+          "id": "gr.err.qty_exceeded",
+          "zh": "超过来源行剩余可收数量（以服务端累计为准）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 29,
+          "context": "GR_QTY_EXCEEDED",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 29
+            }
+          ]
+        },
+        {
+          "id": "gr.err.exception_not_allowed",
+          "zh": "存在超收/额外行：必须逐条确认例外后才能批准",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 30,
+          "context": "GR_EXCEPTION_NOT_ALLOWED",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 30
+            }
+          ]
+        },
+        {
+          "id": "gr.err.mapping_required",
+          "zh": "缺少已验证的 IRS PO 映射：请先登记映射",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 31,
+          "context": "GR_MAPPING_REQUIRED",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 31
+            }
+          ]
+        },
+        {
+          "id": "gr.err.extra_assignment",
+          "zh": "存在没有可核实原 PO 来源的额外行：放行被阻止，需人工指定来源/确认无法自动过账",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 33,
+          "context": "GR_EXTRA_ASSIGNMENT_REQUIRED",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 33
+            }
+          ]
+        },
+        {
+          "id": "gr.err.task_stale",
+          "zh": "任务租约已过期且已开始保存：转人工复核，不自动重发",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 34,
+          "context": "GR_TASK_STALE",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 34
+            }
+          ]
+        },
+        {
+          "id": "gr.err.callback_conflict",
+          "zh": "回调冲突：相同 callback_id 内容不同（已审计拒绝）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 35,
+          "context": "GR_CALLBACK_CONFLICT",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 35
+            }
+          ]
+        },
+        {
+          "id": "gr.err.callback_order",
+          "zh": "回调状态倒退/跳步：已拒绝，请人工 review",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 36,
+          "context": "GR_CALLBACK_OUT_OF_ORDER",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "id": "gr.err.push_blocked",
+          "zh": "预览环境禁止推送/出队（GR_PUSH_BLOCKED）",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 37,
+          "context": "GR_PUSH_BLOCKED",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 37
+            }
+          ]
+        },
+        {
+          "id": "gr.err.idempotency",
+          "zh": "同一 request_id 参数不同：疑似重复提交，请刷新核对",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 38,
+          "context": "GR_IDEMPOTENCY_CONFLICT",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "id": "gr.err.rpc_preview_only",
+          "zh": "统一收货 RPC 只在预览环境（tj_preview）启用：生产环境保持旧界面与旧 API，GR 入口已禁用",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 11,
+          "context": "生产环境调用新 RPC 时的硬拦",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "id": "gr.err.not_deployed",
+          "zh": "预览数据库尚未部署 {fn}（{action}）：请先应用 DB contract，未执行任何写入",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 73,
+          "context": "DB function 缺失",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 73
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "shared.api",
+      "title": "共用：API/登录层抛出的提示（tjPoApi / tjGrApi / grAuth）",
+      "count": 22,
+      "entries": [
+        {
+          "id": "auth.err.preview_only",
+          "zh": "仅供预览环境登录：生产环境不使用新的可信身份界面",
+          "file": "web/src/lib/grAuth.ts",
+          "line": 34,
+          "context": "生产环境登录",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grAuth.ts",
+              "line": 34
+            }
+          ]
+        },
+        {
+          "id": "auth.err.missing_input",
+          "zh": "请输入邮箱与密码",
+          "file": "web/src/lib/grAuth.ts",
+          "line": 37,
+          "context": "登录表单为空",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grAuth.ts",
+              "line": 37
+            }
+          ]
+        },
+        {
+          "id": "auth.err.login",
+          "zh": "登录失败：{msg}",
+          "file": "web/src/lib/grAuth.ts",
+          "line": 39,
+          "context": "Supabase Auth 登录失败",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grAuth.ts",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "id": "auth.err.logout",
+          "zh": "退出失败：{msg}",
+          "file": "web/src/lib/grAuth.ts",
+          "line": 44,
+          "context": "退出失败",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grAuth.ts",
+              "line": 44
+            }
+          ]
+        },
+        {
+          "id": "auth.err.session",
+          "zh": "读取登录状态失败：{msg}",
+          "file": "web/src/lib/grAuth.ts",
+          "line": 51,
+          "context": "读取 session 失败",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grAuth.ts",
+              "line": 51
+            }
+          ]
+        },
+        {
+          "id": "auth.err.identity",
+          "zh": "读取身份失败",
+          "file": "web/src/lib/grAuth.ts",
+          "line": 83,
+          "context": "useGrIdentity 兜底",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grAuth.ts",
+              "line": 83
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.delete_preview",
+          "zh": "预览环境不支持直接删除 PO（旧表直写已撤销）：请使用取消/状态流程",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 300,
+          "context": "预览下删除 PO",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 300
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.push_preview",
+          "zh": "预览环境（tj_preview）禁止推送：推送只允许在生产 public 环境发起",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 324,
+          "context": "预览下请求推送",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 324
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.push_combined",
+          "zh": "合并单永久冻结推送（po_type=combined），只能在内部核对/导出 Excel",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 333,
+          "context": "推送合并单",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 333
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.push_absorbed",
+          "zh": "该采购单已并入合并单 {list}，不能单独推送",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 345,
+          "context": "来源单被合并后单独推送",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 345
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.website_po_date",
+          "zh": "Website PO Date 必填：必须由开单/核对人显式选择业务日期后才能提交审批；系统不默认当天，也不用创建/收货/审批时间代替。",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 425,
+          "context": "建合并单无业务日期",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 425
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.date_column",
+          "zh": "数据库未启用 website_po_date 列（迁移待应用）：无法保存 Website PO Date，合并已阻止。请先由管理员应用迁移，不能无日期继续提交审批。",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 453,
+          "context": "迁移未应用",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 453
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.snapshot_column",
+          "zh": "数据库未启用 approval_snapshot_version 列（迁移待应用）：不能写入 v2 批准快照，批准已阻止。",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 567,
+          "context": "迁移未应用",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 567
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.add_item_disabled",
+          "zh": "Add New Item 已停用：{action} 被拒绝（IRS Item Master 字段未验收，写入通道关闭）",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 685,
+          "context": "写操作被总闸拦下",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 685
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.po_get_id",
+          "zh": "po_get 未返回 PO id：拒绝当作读取成功",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 99,
+          "context": "读 PO 结构不完整",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 99
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.po_get_lines",
+          "zh": "po_get 未返回 lines 数组：拒绝以不完整数据继续",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 109,
+          "context": "读 PO 结构不完整",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 109
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.po_save_id",
+          "zh": "po_save 未返回 PO id：拒绝当作保存成功（请刷新核对，勿重复保存）",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 156,
+          "context": "保存回读校验",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 156
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.combine_submit",
+          "zh": "combine_submit 返回状态 {status}（不是 pending_approval）：请刷新核对，勿重复提交",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 605,
+          "context": "提交审批回读",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 605
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.combine_approve",
+          "zh": "combine_approve 返回 status={status} / frozen={frozen}：不是已批准冻结，请立即人工核对（不要重复批准）",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 633,
+          "context": "批准回读",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 633
+            }
+          ]
+        },
+        {
+          "id": "po.api.err.combine_cancel_frozen",
+          "zh": "已批准冻结的合并单不能取消",
+          "file": "web/src/lib/tjPoApi.ts",
+          "line": 656,
+          "context": "取消已冻结合并单",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjPoApi.ts",
+              "line": 656
+            }
+          ]
+        },
+        {
+          "id": "gr.api.err.format",
+          "zh": "{action} 返回格式异常：{detail}",
+          "file": "web/src/lib/tjGrApi.ts",
+          "line": 9,
+          "context": "RPC 返回结构异常",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/tjGrApi.ts",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "id": "gr.api.err.request_rejected",
+          "zh": "{hint}：{msg}",
+          "file": "web/src/lib/grRpc.ts",
+          "line": 84,
+          "context": "grRpc 统一错误拼接：服务端 message 附在中文提示之后",
+          "kind": "error",
+          "occurrences": [
+            {
+              "file": "web/src/lib/grRpc.ts",
+              "line": 84
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
