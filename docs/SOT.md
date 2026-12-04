@@ -3,15 +3,15 @@
 > 最后归档: 2026-12-04 05:42 UTC（GREEN：收货页文案人话化 + IRS 单号上列表已部署生产 tj-ai-ops.pages.dev，commit 3bac5b4/部署 821fe76f；自动收货连续 3 单 verified）
 
 ## 1 当前焦点与下一步
-- **接续锚点**：网站英文版 401 条译文已定稿（docs/i18n/en.json，校验全 PASS）；下一步=等用户点头后把英文版装进网站（web/ 加 i18n 框架 + 语言切换，部署需授权）。今晚 19:55 后验收开场重置 + 20:00 派单器开跑。
+- **接续锚点**：网站中英双语已上线生产（main 3f2a525，CF 部署 27923638 success，线上入口包含 tj_lang/英文词库且仍内联 tj_preview）。下一步=今晚 19:55 后验收开场重置 + 20:00 MYT 派单器开跑；i18n 待用户/店员目视反馈。
 - **当前焦点**：用户 12-03 定调「白天网站累积、每晚 20:00–03:00 无人自动跑」+ 网站加英文版。worker 侧开场重置/03:00 收尾已部署（manifest v21）；网站侧批量放行已通过 VPS crontab 运行窗实现（两条派单器只在 UTC 12–18 时＝马来 20:00–02:59 每分钟跑，备份 scratch/crontab.bak.20261204T0543）。i18n 待术语定稿后实施。
-- **下一步**：① 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json 验收重置序列，并确认 20:00 MYT（12:00Z）起派单器日志恢复 ② 用户授权后实施 i18n（po.form.price 需拆 key），部署需另授权 ③ 多行 GRN 逐行改数量仍无真机证据 ④ Hermes 换会话「换完自动续」设计待用户定（docs/reviews/hermes-auto-handover-continue.md）。
+- **下一步**：① 今晚 19:55 后读 [irs-window-reset] 日志 + irs-session.json 验收重置序列，确认 12:00Z 起派单器日志恢复 ② 收集店员对英文界面反馈（未做真实账号登录后的浏览器验收）③ 工作分支 feature/stage28-gr-dispatch 不含 main 的 e60ba72/3f2a525，以后从工作分支推 main 前必须先合并 origin/main ④ 多行 GRN 逐行改数量仍无真机证据 ⑤ Hermes 换会话自动续设计待用户定。
 - [机器铁证] 12-03 09:38 mapping_set PO26000821→10:32 task verified；SQL post_readback distinct_doc_nos=["GN26007207"]、row_count=3；主仓 scripts/windows/gr-worker/worker.mjs node --check FAIL（L132/133 字面 ***），worktree fix/pad-request-timeout-by-lines 的 e4f65f7 修复后 OK；npm run test 在 worktree 482/478 pass/4 fail（基线 472/464/8）。
 - [待核实] PO 录单超时按行数（base 180s+每行 90s、封顶 30min，commit c120db5）未经真机验证；GR req 新增 expires_at 字段 PAD 侧是否严格白名单未验；多行 GRN 逐行改数量仍无真机证据（066 全收、人工录）。
 - [待核实] 清 19 张测试收货单仅备份完成，删除未执行，库内仍是 35 张。
 - [待核实] 派单器运行窗：本机 cron 3.0pl1 不认 CRON_TZ（man 5 crontab 原文），已改用 UTC 小时 12-18；20:00 MYT 是否准时开跑待今晚核对。
 - **已排除/勿重试**：登录框账号/密码框 set-value/type 无效，须物理点击+ctrl+a+逐字 press；勿单独重录 064/065；勿用标题栏/UIA 读账户；部署 worker.mjs 必须以在位版为底打补丁；worker .env 已是 sb_publishable；派单器 crontab 勿写 CRON_TZ（本机 cron 不支持，会按 UTC 解读偏 8 小时）；勿重跑 PO-000061；勿重投 PO-000060；勿删 VITE_SUPABASE_SCHEMA=tj_preview；勿清空 tj_preview；勿碰 V2 Designer。
-- **对外简报**：网站白天攒单、晚上 8 点放行已生效。英文版所有文字已翻好并审过，等你说一声就装上网站。今晚第一次晚间自动跑，明早看结果。
+- **对外简报**：网站英文版已上线，右上角点 EN 切英文、点中文切回，默认还是中文。白天攒单、晚上 8 点放行也已生效。今晚第一次晚间自动跑，明早看结果。
 
 ## 2 交接上下文
 - REQUIRED（当前任务）: docs/handoffs/grn-f6-po-select-recipe.md —— GRN 选 PO 的真机验证序列、PAD 坐标核对表、修复要点与避坑（2026-11-30 实测）
@@ -34,6 +34,7 @@
 - [PROGRESS] 2026-12-04 05:47Z 派单器 crontab 加运行窗（UTC 12-18），窗外 05:44/05:45 日志未增长；纠正原方案 CRON_TZ（本机 cron 不支持）。Gemini 术语回复已落盘 149 键，待审。
 - [PROGRESS] 2026-12-04 06:10Z i18n：Gemini 149 词采纳136/改13 定稿；子代理翻余下252条，我抽审116条修4处；401条入 docs/i18n/en.json，校验6项PASS。[待核实] 店员实际可读性未经真人验证
 - [PROGRESS] 2026-12-04 06:20Z 用户授权「装完直接上线不用预览」：在 worktree /home/hermes/worktrees/TJ-AI-Ops-i18n（分支 feature/i18n-en，基于 origin/main e60ba72）由子代理 deleg_3d2f1c4e 实装中英切换，默认中文；验收后 push main 触发 CF 部署。
+- [PROGRESS] 2026-12-04 09:45Z [机器铁证] 3f2a525 推 main（e60ba72 快进），CF production 27923638 deploy success；测试前后 429/8 一致；Excel 导出 tjPoExcel.ts 未改。worktree /home/hermes/worktrees/TJ-AI-Ops-i18n 保留。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
