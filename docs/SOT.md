@@ -31,7 +31,7 @@
 - 401 根治改动：scripts/windows/gr-worker/worker.mjs（git 仓库为脱敏版 apikey:***，非可运行；Windows 部署版为真实版）。已加 tokenExpiresAt + parseJwtExp + ensureToken 过期检查 + rpcCall 401 自动重登重试一次。
 
 ## 3 未归档缓冲池
-- (空)
+- [PROGRESS] 2026-12-04 10:41 UTC PO 列表加 Supplier 搜索框（名称/代码/单号）；合并模式勾第一张后只显示同 Supplier Code 可合并单；Copy for Vendor 抬头改 THIONG JOO HARDWARE & MACHINERY SDN BHD。main b79c79d，CF 部署 ae1a1f60 success，线上包已核对（含 tj_preview、新抬头，旧抬头已无）。[待核实] 未做登录后浏览器目视。
 ## CLI 自动交接状态
 
 - 时间：2026-11-24T13:07:35+00:00
