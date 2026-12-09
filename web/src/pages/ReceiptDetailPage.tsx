@@ -236,7 +236,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
   const canReleaseNow =
     caps.canRelease &&
     !redoLock &&
-    (event.status === 'approved' || event.status === 'waiting_mapping')
+    event.status === 'approved'
   const canEditNow =
     !redoLock && (event.status === 'draft' || event.status === 'needs_review')
   const warnings = Array.isArray(event.warnings) ? event.warnings : []
@@ -469,10 +469,17 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
         </section>
       )}
 
+      {missingMappings.length > 0 && !redoLock && (
+        <section className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <h2 className="text-sm font-semibold text-emerald-800">{translate('gr.detail.queued_title')}</h2>
+          <p className="mt-1 text-xs text-emerald-700">{translate('gr.detail.queued_hint')}</p>
+        </section>
+      )}
+
       {missingMappings.length > 0 && caps.canApprove && !redoLock && (
-        <section className="mb-4 rounded-2xl border border-amber-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-slate-700">{translate('gr.detail.mapping_title', { count: missingMappings.length })}</h2>
-          <p className="mt-1 text-xs text-slate-500">
+        <details className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <summary className="cursor-pointer text-xs font-semibold text-slate-500">{translate('gr.detail.mapping_title', { count: missingMappings.length })}</summary>
+          <p className="mt-2 text-xs text-slate-500">
             {translate('gr.detail.mapping_hint')}
           </p>
           <div className="mt-2 space-y-3">
@@ -534,7 +541,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
               )
             })}
           </div>
-        </section>
+        </details>
       )}
 
       {canEditNow && (
