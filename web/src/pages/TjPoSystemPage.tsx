@@ -1,5 +1,5 @@
 import { t } from '@/i18n'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -32,6 +32,18 @@ import {
 import type { Item, PoHeader, PoLineInput, Supplier } from '@/types/tjPo'
 import { isCombinableSource, isReceivablePoStatus } from '@/lib/core/gr-form.js'
 import { toPoLineInputs } from '@/lib/core/po-input.js'
+import {
+  clearDraft,
+  draftKey,
+  formatDraftTime,
+  getLocalStorage,
+  isBlankSnapshot,
+  loadDraft,
+  snapshotsEqual,
+  syncDraft,
+} from '@/lib/core/po-draft.js'
+import type { DraftSnapshot } from '@/lib/core/po-draft.js'
+import { supabase } from '@/lib/supabaseClient'
 
 // ---------------------------------------------------------------------------
 // 工具
@@ -90,6 +102,26 @@ interface EditableLine {
 function emptyLine(): EditableLine {
   return { key: nextKey(), item: null, itemQuery: '', qty: '', unitPrice: '' }
 }
+
+/** 编辑器当前内容 → 草稿快照（行的随机 key 不入草稿） */
+function toDraftSnapshot(supplier: Supplier | null, lines: EditableLine[], notes: string): DraftSnapshot {
+  return {
+    supplier: supplier ? { id: supplier.id, code: supplier.code, name: supplier.name } : null,
+    notes,
+    lines: lines.map((l) => ({
+      lineId: l.lineId ?? null,
+      item: l.item,
+      itemQuery: l.itemQuery,
+      qty: l.qty,
+      unitPrice: l.unitPrice,
+    })),
+  }
+}
+
+const BLANK_DRAFT: DraftSnapshot = { supplier: null, notes: '', lines: [] }
+
+/** 自动保存草稿的防抖（毫秒） */
+const DRAFT_DEBOUNCE_MS = 800
 
 /** 订货方（朋友五金店）署名 */
 const ORDER_FROM = 'THIONG JOO HARDWARE & MACHINERY SDN BHD'
@@ -282,6 +314,7 @@ export default function TjPoSystemPage() {
   if (poId || isNew) {
     return (
       <PoEditor
+        key={isNew ? 'new' : poId}
         poId={isNew ? undefined : poId}
         onBack={() => navigate(-1)}
         onSaved={() => navigate(-1)}
@@ -647,6 +680,22 @@ function PoEditor({
   // po_save 幂等键：同一编辑会话重试不会重复建单
   const poRequestId = useRef<string>(crypto.randomUUID())
 
+  // ---- 本机草稿（localStorage，绝不写后端）----
+  // 用户键：预览环境=登录用户 id（共用电脑换人不串单）；生产无登录=anon。null=还在读登录态
+  const [userKey, setUserKey] = useState<string | null>(IS_PREVIEW_SCHEMA ? null : 'anon')
+  const [draftReady, setDraftReady] = useState(false)
+  const [restoredAt, setRestoredAt] = useState<number | null>(null)
+  const [restoredStale, setRestoredStale] = useState(false)
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null)
+  const storageRef = useRef(getLocalStorage())
+  // 基线：新建=空白；编辑=载入时的单据内容。与基线不同才算「有未保存内容」
+  const baselineRef = useRef<DraftSnapshot>(BLANK_DRAFT)
+  const baseUpdatedRef = useRef<string | null>(null)
+  const draftKeyRef = useRef('')
+  const draftReadyRef = useRef(false)
+  const latestSnapshotRef = useRef<DraftSnapshot>(BLANK_DRAFT)
+  const lockedRef = useRef(false)
+
   const lineRefs = useRef<Record<string, { item: HTMLInputElement | null; qty: HTMLInputElement | null; price: HTMLInputElement | null }>>({})
 
   // 始终指向最新 lines，供拖曳排序读取（避免闭包陈旧）
@@ -655,31 +704,110 @@ function PoEditor({
     linesRef.current = lines
   }, [lines])
 
-  // 加载已有 PO
+  // 只有「恢复出来的内容已经渲染」之后才允许落盘：否则 StrictMode 的模拟卸载 / 极早的卸载
+  // 会拿着还没更新的空白快照把刚读到的草稿当成「回到基线」删掉
   useEffect(() => {
-    if (!poId) return
+    draftReadyRef.current = draftReady
+  }, [draftReady])
+
+  // 读登录用户（草稿按用户分键）
+  useEffect(() => {
+    if (!IS_PREVIEW_SCHEMA) return
+    let alive = true
+    supabase.auth
+      .getSession()
+      .then(({ data }) => alive && setUserKey(data.session?.user?.id ?? 'anon'))
+      .catch(() => alive && setUserKey('anon'))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  function applySnapshot(snap: DraftSnapshot) {
+    setSupplier(snap.supplier)
+    setNotes(snap.notes)
+    setLines(
+      snap.lines.length > 0
+        ? snap.lines.map((l) => ({
+            key: nextKey(),
+            lineId: l.lineId ?? undefined,
+            item: l.item,
+            itemQuery: l.itemQuery,
+            qty: l.qty,
+            unitPrice: l.unitPrice,
+          }))
+        : [emptyLine()],
+    )
+  }
+
+  // 新建 PO：登录态就绪后恢复上次未提交的草稿
+  useEffect(() => {
+    if (poId || userKey === null) return
+    const key = draftKey(userKey, undefined)
+    draftKeyRef.current = key
+    baselineRef.current = BLANK_DRAFT
+    baseUpdatedRef.current = null
+    const d = loadDraft(storageRef.current, key)
+    // 草稿读取期间用户已经开始输入的话，不覆盖用户的输入
+    if (d && !isBlankSnapshot(d.snapshot) && isBlankSnapshot(latestSnapshotRef.current)) {
+      applySnapshot(d.snapshot)
+      setRestoredAt(d.savedAt)
+      setDraftSavedAt(d.savedAt)
+    }
+    setDraftReady(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poId, userKey])
+
+  // 加载已有 PO（载入后再恢复该 PO 自己的草稿）
+  useEffect(() => {
+    if (!poId || userKey === null) return
+    let alive = true
     getPo(poId)
       .then((po) => {
-        setSupplier({ id: '', code: po.supplier_code, name: po.supplier_name })
+        if (!alive) return
+        const loadedLines: EditableLine[] = po.lines.map((l) => ({
+          key: nextKey(),
+          lineId: l.id,
+          item: { id: '', code: l.item_code, description: l.description, uom: l.uom, cost: l.unit_price, selling_price: null },
+          itemQuery: l.item_code,
+          qty: String(l.qty),
+          unitPrice: String(l.unit_price),
+        }))
+        const loadedSupplier: Supplier = { id: '', code: po.supplier_code, name: po.supplier_name }
+        setSupplier(loadedSupplier)
         setNotes(po.notes ?? '')
-        setLines(
-          po.lines.map((l) => ({
-            key: nextKey(),
-            lineId: l.id,
-            item: { id: '', code: l.item_code, description: l.description, uom: l.uom, cost: l.unit_price, selling_price: null },
-            itemQuery: l.item_code,
-            qty: String(l.qty),
-            unitPrice: String(l.unit_price),
-          }))
-        )
+        setLines(loadedLines)
         setCreatedBy(po.created_by ?? null)
         setFrozen(!!po.frozen)
         setPoStatus(po.status)
         setPoType(po.po_type || 'standard')
+
+        const key = draftKey(userKey, poId)
+        draftKeyRef.current = key
+        baselineRef.current = toDraftSnapshot(loadedSupplier, loadedLines, po.notes ?? '')
+        baseUpdatedRef.current = po.updated_at ?? null
+        const isLocked = po.po_type === 'combined' && !!po.frozen
+        if (!isLocked) {
+          const d = loadDraft(storageRef.current, key)
+          if (d && !snapshotsEqual(d.snapshot, baselineRef.current)) {
+            applySnapshot(d.snapshot)
+            setRestoredAt(d.savedAt)
+            setDraftSavedAt(d.savedAt)
+            // 草稿保存之后这张单又被改过：提醒店员核对（保存会覆盖新内容）
+            setRestoredStale(!!d.base && d.base !== (po.updated_at ?? null))
+          } else if (d) {
+            clearDraft(storageRef.current, key)
+          }
+        }
+        setDraftReady(true)
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [poId])
+      .catch((e) => alive && setError(e.message))
+      .finally(() => alive && setLoading(false))
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poId, userKey])
 
   const focusItem = useCallback((key: string) => {
     // 等下一帧，确保新行已渲染
@@ -785,6 +913,63 @@ function PoEditor({
   }
 
   const locked = poType === 'combined' && frozen
+  lockedRef.current = locked
+
+  // ---- 草稿自动保存 / 离开前提示 ----
+  const snapshot = useMemo(() => toDraftSnapshot(supplier, lines, notes), [supplier, lines, notes])
+  latestSnapshotRef.current = snapshot
+  // 有未保存内容 = 草稿机制已就绪、单据未锁定、且内容与基线（新建=空白 / 编辑=载入时内容）不同
+  const isDirtyRef = useRef(false)
+  isDirtyRef.current = draftReady && !locked && !snapshotsEqual(snapshot, baselineRef.current)
+
+  /** 立即把当前内容同步到本机草稿（与基线相同则删草稿）；存储不可用时静默跳过 */
+  const flushDraft = useCallback(() => {
+    if (!draftReadyRef.current || lockedRef.current || !draftKeyRef.current) return
+    const r = syncDraft(storageRef.current, draftKeyRef.current, latestSnapshotRef.current, baselineRef.current, {
+      base: baseUpdatedRef.current,
+    })
+    setDraftSavedAt(r.status === 'saved' ? r.savedAt : null)
+  }, [])
+
+  // 输入变化后短延迟写草稿
+  useEffect(() => {
+    if (!draftReady) return
+    const timer = setTimeout(flushDraft, DRAFT_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [snapshot, draftReady, flushDraft])
+
+  // 刷新/关标签/切后台/离开编辑器：立刻落盘；有未保存内容时让浏览器弹默认确认框
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      flushDraft()
+      if (isDirtyRef.current) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushDraft()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    window.addEventListener('pagehide', flushDraft)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      window.removeEventListener('pagehide', flushDraft)
+      document.removeEventListener('visibilitychange', onVisibility)
+      flushDraft() // 关闭/取消编辑器：草稿保留（防误关）
+    }
+  }, [flushDraft])
+
+  /** 丢弃草稿：删本机草稿，内容回到基线（新建=空白，编辑=单据当前已保存内容） */
+  function handleDiscardDraft() {
+    if (!window.confirm(t('po.draft.discard_confirm'))) return
+    clearDraft(storageRef.current, draftKeyRef.current)
+    applySnapshot(baselineRef.current)
+    setRestoredAt(null)
+    setRestoredStale(false)
+    setDraftSavedAt(null)
+  }
 
   async function doSave(by?: string): Promise<PoHeader | null> {
     if (locked) {
@@ -793,6 +978,16 @@ function PoEditor({
     }
     const parsed = buildLines()
     if (!parsed) return null
+    const savedSnapshot = latestSnapshotRef.current
+    // 仅在 po_save 成功后清草稿；失败（抛错）时草稿原样保留
+    const onSaveSucceeded = (po: PoHeader) => {
+      baselineRef.current = savedSnapshot
+      baseUpdatedRef.current = po.updated_at ?? null
+      clearDraft(storageRef.current, draftKeyRef.current)
+      setRestoredAt(null)
+      setRestoredStale(false)
+      setDraftSavedAt(null)
+    }
     setSaving(true)
     setError('')
     try {
@@ -801,11 +996,13 @@ function PoEditor({
         setSavedPoId(po.id)
         setPoStatus(po.status)
         setFrozen(!!po.frozen)
+        onSaveSucceeded(po)
         return po
       }
       const po = await createPo(supplier!, parsed, by ?? createdBy ?? '', notes, poRequestId.current)
       setSavedPoId(po.id)
       setPoStatus(po.status)
+      onSaveSucceeded(po)
       return po
     } catch (e: any) {
       setError(e.message || t('po.err.save_failed'))
@@ -853,6 +1050,9 @@ function PoEditor({
     if (!window.confirm(t('po.confirm.delete'))) return
     try {
       await deletePo(savedPoId)
+      // 单已删除：草稿没意义了，且别让离开时的 flush 把它写回去
+      baselineRef.current = latestSnapshotRef.current
+      clearDraft(storageRef.current, draftKeyRef.current)
       onSaved()
     } catch (e: any) {
       setError(e.message || t('po.err.delete_failed'))
@@ -887,6 +1087,22 @@ function PoEditor({
 
         {error && (
           <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        )}
+
+        {restoredAt !== null && !locked && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+            <span>
+              {t('po.draft.restored', { time: formatDraftTime(restoredAt, true) })}
+              {restoredStale && <span className="ml-2 font-medium text-amber-700">{t('po.draft.stale')}</span>}
+            </span>
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              className="rounded-lg border border-sky-300 bg-white px-3 py-1 text-xs font-semibold text-sky-800 hover:bg-sky-100"
+            >
+              {t('po.draft.discard')}
+            </button>
+          </div>
         )}
 
         {locked && (
@@ -1026,15 +1242,22 @@ function PoEditor({
               </button>
             )}
           </div>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving || locked}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {t('common.save')}
-          </button>
+          <div className="flex items-center gap-3">
+            {draftSavedAt !== null && !locked && (
+              <span className="hidden text-xs text-slate-400 sm:inline">
+                {t('po.draft.autosaved', { time: formatDraftTime(draftSavedAt) })}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || locked}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {t('common.save')}
+            </button>
+          </div>
         </div>
       </div>
 
