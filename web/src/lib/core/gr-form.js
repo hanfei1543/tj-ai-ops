@@ -27,6 +27,25 @@ const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
 const DECIMAL = /^\+?\d+(\.\d+)?$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** 每行「打印 barcode 张数」上限（与数据库 check 0..9999 一致） */
+export const MAX_PRINT_BARCODE_QTY = 9999
+
+/**
+ * 打印 barcode 张数：空 / 未填 = 0（不打印）；否则必须是 0..9999 的纯数字整数。
+ * 不做小数取整、不吞负号：不合法就明确拒绝，不猜。
+ * @returns {{ok: true, value: number} | {ok: false}}
+ */
+export function parsePrintBarcodeQty(raw) {
+  if (raw === null || raw === undefined) return { ok: true, value: 0 }
+  if (typeof raw !== 'string' && typeof raw !== 'number') return { ok: false }
+  const s = String(raw).trim()
+  if (s === '') return { ok: true, value: 0 }
+  if (!/^[0-9]{1,9}$/.test(s)) return { ok: false }
+  const n = Number(s)
+  if (n > MAX_PRINT_BARCODE_QTY) return { ok: false }
+  return { ok: true, value: n }
+}
+
 function isBlank(v) {
   return v === null || v === undefined || String(v).trim() === ''
 }
@@ -348,6 +367,14 @@ export function validateReceiptForm({ header, lines, identity = null } = {}) {
       })
     }
 
+    if (!parsePrintBarcodeQty(l?.print_barcode_qty).ok) {
+      pushError(
+        errors,
+        `${path_}.print_barcode_qty`,
+        t('gr.val.print_qty', { line: label, max: MAX_PRINT_BARCODE_QTY }),
+      )
+    }
+
     const allocs = Array.isArray(l?.source_allocations) ? l.source_allocations : []
     if (allocs.length === 0) {
       exceptions.push({
@@ -444,6 +471,10 @@ export function buildReceiptSavePayload({ receiptId, revision, selectedPoIds, he
     if (!ordered.ok) throw new Error(ordered.error)
     const price = parseDecimalString(l?.unit_price, { field: `第 ${i + 1} 行单价` })
     if (!price.ok) throw new Error(price.error)
+    const printQty = parsePrintBarcodeQty(l?.print_barcode_qty)
+    if (!printQty.ok) {
+      throw new Error(t('gr.val.print_qty', { line: t('gr.label.line', { n: i + 1 }), max: MAX_PRINT_BARCODE_QTY }))
+    }
 
     return {
       id: lineId,
@@ -455,6 +486,8 @@ export function buildReceiptSavePayload({ receiptId, revision, selectedPoIds, he
       ordered_qty: ordered.value,
       accepted_qty: accepted.value,
       note: String(l?.note ?? ''),
+      // 打印 barcode 张数：整数，没填=0（服务端同样校验 0..9999）
+      print_barcode_qty: printQty.value,
       source_allocations: allocations,
     }
   })

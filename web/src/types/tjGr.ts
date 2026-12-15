@@ -23,6 +23,8 @@ export interface GrReceiptLine {
   ordered_qty: string
   accepted_qty: string
   note?: string | null
+  /** 打印 barcode 张数（旧数据/旧后端没有该字段 = 0） */
+  print_barcode_qty?: number | null
   revision?: number
   /** receipt_get 输出字段 */
   sources?: GrSourceAllocation[]

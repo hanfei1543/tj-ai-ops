@@ -32,6 +32,8 @@ export interface GrFormLine {
   ordered_qty: string
   accepted_qty: string
   note: string
+  /** 打印 barcode 张数（输入框原文；空=0=不打印）。保存时转成整数 */
+  print_barcode_qty?: string
   source_allocations: GrSourceAllocation[]
 }
 
@@ -75,8 +77,11 @@ export interface ReceiptSavePayload {
   invoice_date: string | null
   checked_by: string
   note: string
-  lines: GrFormLine[]
+  lines: Array<Omit<GrFormLine, 'print_barcode_qty'> & { print_barcode_qty: number }>
 }
+
+export const MAX_PRINT_BARCODE_QTY: number
+export function parsePrintBarcodeQty(raw: unknown): { ok: true; value: number } | { ok: false }
 
 export function isValidDateOnly(value: unknown): boolean
 export function parseDecimalString(

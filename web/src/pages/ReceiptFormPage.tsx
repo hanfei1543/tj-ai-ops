@@ -65,6 +65,7 @@ function linesFromPo(po: PoWithLines, { defaultAccepted }: { defaultAccepted: bo
       ordered_qty: ordered,
       accepted_qty: accepted,
       note: l.note ?? '',
+      print_barcode_qty: '',
       source_allocations: allocations,
     }
   })
@@ -162,6 +163,8 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             ordered_qty: String(l.ordered_qty ?? ''),
             accepted_qty: String(l.accepted_qty ?? ''),
             note: l.note ?? '',
+            // 没填 / 旧数据 = 0 = 不打印：输入框留空，不显示 0
+            print_barcode_qty: l.print_barcode_qty ? String(l.print_barcode_qty) : '',
             // 合同：输出字段是 sources（输入才叫 source_allocations）
             source_allocations: l.sources ?? l.source_allocations ?? [],
           }))
@@ -673,6 +676,22 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
                     className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-emerald-500"
                   />
                 </div>
+
+                {/* 打印 barcode 张数：与实收数量无关（收 2000 个可能只打 2 张）；空 = 不打印 */}
+                <label className="mt-2 flex items-center justify-end gap-2 border-t border-slate-100 pt-2 text-xs text-slate-500">
+                  <span>{t('gr.form.print_qty')}</span>
+                  <input
+                    value={l.print_barcode_qty ?? ''}
+                    onChange={(e) => updateLine(l.id, { print_barcode_qty: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                    disabled={!editable}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={4}
+                    placeholder={editable ? t('gr.form.print_qty_placeholder') : ''}
+                    aria-label={t('gr.form.print_qty')}
+                    className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-right text-sm outline-none focus:border-emerald-500"
+                  />
+                </label>
 
                 {/* 多来源行：逐条来源分配，合计必须等于实收 */}
                 {l.source_allocations.length > 1 && (

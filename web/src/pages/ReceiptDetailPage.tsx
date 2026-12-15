@@ -361,6 +361,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                 <th className="px-3 py-2 text-right">{translate('common.accepted')}</th>
                 <th className="px-3 py-2 text-right">{translate('common.col.price')}</th>
                 <th className="px-3 py-2 text-left">{translate('gr.detail.col.source_qty')}</th>
+                <th className="px-3 py-2 text-right">{translate('gr.detail.col.print_qty')}</th>
                 <th className="px-3 py-2 text-left">{translate('common.remark')}</th>
               </tr>
             </thead>
@@ -383,12 +384,15 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                           </div>
                         ))}
                   </td>
+                  <td className="px-3 py-2 text-right text-slate-600">
+                    {l.print_barcode_qty && l.print_barcode_qty > 0 ? l.print_barcode_qty : '—'}
+                  </td>
                   <td className="px-3 py-2 text-slate-500">{l.note || ''}</td>
                 </tr>
               ))}
               {(event.lines ?? []).length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-3 py-6 text-center text-slate-400">{translate('gr.detail.lines_empty')}</td>
+                  <td colSpan={10} className="px-3 py-6 text-center text-slate-400">{translate('gr.detail.lines_empty')}</td>
                 </tr>
               )}
             </tbody>
