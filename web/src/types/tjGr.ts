@@ -32,6 +32,78 @@ export interface GrReceiptLine {
   source_allocations?: GrSourceAllocation[]
 }
 
+/**
+ * 机器人回传的「改价核对清单」（只算不改）。内部字段全部可选：网站只展示，缺字段要容错，
+ * 不要把这里当强约束。形状来自 scripts/pricing/price-rule.mjs 的 evaluateItem / buildOwnerList，金额均为字符串。
+ */
+export interface GrPriceNine {
+  unitCost?: string
+  minPrice?: string
+  colour?: string
+  sp1?: string
+  sp2?: string
+  sp3?: string
+  list?: string
+  inv1?: string
+  inv2?: string
+}
+
+export interface GrPriceChangeItem {
+  itemNo?: string
+  newCost?: string
+  /** "旧 → 新" 文本（扁平字段，oldValues/newValues 缺失时的退路） */
+  colour?: string
+  colourPrice?: string
+  sp1?: string
+  list?: string
+  inv1?: string
+  marginMultiplier?: string
+  /** 机器人写的中文说明（进价比旧 COLOUR 价贵多少），英文界面不用它 */
+  increase?: string
+  oldValues?: GrPriceNine
+  newValues?: GrPriceNine
+}
+
+export interface GrPriceAttentionItem {
+  itemNo?: string
+  /** 状态码：colour_invalid / skip_multi_uom / skip_sp_mismatch / … 未知码回退显示 reason 原文 */
+  status?: string
+  /** 机器人给的中文原因 */
+  reason?: string
+}
+
+export interface GrPriceReviewList {
+  summary?: {
+    total?: number
+    change?: number
+    noChange?: number
+    notApplicable?: number
+    needAttention?: number
+    byStatus?: Record<string, number>
+  }
+  changes?: GrPriceChangeItem[]
+  attention?: GrPriceAttentionItem[]
+}
+
+export interface GrPriceReviewReport {
+  schema?: string
+  task_id?: string
+  grn_no?: string
+  generated_at?: string
+  /** review_only = 只算不改 */
+  mode?: string
+  list?: GrPriceReviewList
+}
+
+/** task_post_report 存下的报告 + 服务端维护的版本号与时间（receipt_get 每个任务里的 price_review） */
+export interface GrPriceReview {
+  revision: number
+  created_at?: string | null
+  updated_at?: string | null
+  size_bytes?: number
+  report?: GrPriceReviewReport | null
+}
+
 /** 本机任务：永远不代表 IRS 已过账 */
 export interface GrTask {
   id: string
@@ -49,6 +121,8 @@ export interface GrTask {
   last_error?: string | null
   created_at?: string | null
   updated_at?: string | null
+  /** 改价核对清单（机器人回传；没有回传就没有这个字段） */
+  price_review?: GrPriceReview | null
 }
 
 export interface GrWarningOrException {

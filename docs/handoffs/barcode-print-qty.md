@@ -29,8 +29,9 @@ payload 形状（仅当本任务范围内有行 > 0 才出现；全 0 / 旧任�
 ## 上线顺序
 
 1. 应用迁移 `supabase/migrations/20261215_gr_print_barcode_qty.sql`（幂等，可重复执行）。
-2. 再部署新前端。（反过来：新前端传的张数会被旧库忽略。）
-3. 不需要重启/重新部署 Windows worker、PAD、派单器。
+2. （同分支另一功能）应用 `20261215b_gr_price_review.sql`，它以本迁移后的 `tj_gr_event_json` 为底，必须在本迁移之后；见 `docs/handoffs/price-review.md`。
+3. 再部署新前端。（反过来：新前端传的张数会被旧库忽略。）
+4. 不需要重启/重新部署 Windows worker、PAD、派单器。
 
 ## 注意
 

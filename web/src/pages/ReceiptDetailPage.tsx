@@ -11,6 +11,7 @@ import {
   taskStatusBadge,
 } from '@/lib/core/gr-form.js'
 import type { GrCapabilities } from '@/lib/core/gr-form.js'
+import PriceReviewSection from '@/components/PriceReviewSection'
 import type { GrIdentity } from '@/lib/grAuth'
 import type { GrReceiptEvent, GrTask } from '@/types/tjGr'
 
@@ -424,6 +425,8 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
           </ul>
         )}
       </section>
+
+      <PriceReviewSection tasks={tasks} lines={event.lines ?? []} />
 
       {canApproveNow && (
         <section className="mb-4 rounded-2xl border border-emerald-200 bg-white p-4">

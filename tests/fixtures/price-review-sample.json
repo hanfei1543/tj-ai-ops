@@ -1,0 +1,148 @@
+{
+  "schema": "tj.gr.price_review.v1",
+  "task_id": "7c26cd18-cc34-4bdb-a852-760c6a1ed77d",
+  "grn_no": "GN26007200",
+  "generated_at": "2026-12-15T10:20:00Z",
+  "mode": "review_only",
+  "list": {
+    "summary": {
+      "total": 11,
+      "change": 3,
+      "noChange": 2,
+      "notApplicable": 2,
+      "needAttention": 4,
+      "byStatus": {
+        "change": 3,
+        "skip_multi_uom": 1,
+        "colour_invalid": 1,
+        "skip_sp_mismatch": 1,
+        "skip_negative_margin": 1,
+        "no_change": 2,
+        "not_applicable": 2
+      }
+    },
+    "changes": [
+      {
+        "itemNo": "10001",
+        "newCost": "2.10",
+        "colour": "GEY → OGY",
+        "colourPrice": "1.90 → 2.10",
+        "sp1": "2.50 → 2.80",
+        "list": "3.125 → 3.50",
+        "inv1": "1.976 → 2.184",
+        "marginMultiplier": "25/19 ≈ 1.315789",
+        "increase": "进价比旧 COLOUR 价贵 0.20（10.53%）",
+        "oldValues": {
+          "unitCost": "1.80",
+          "minPrice": "1.80",
+          "colour": "GEY",
+          "sp1": "2.50",
+          "sp2": "2.50",
+          "sp3": "2.50",
+          "list": "3.125",
+          "inv1": "1.976",
+          "inv2": "2.50"
+        },
+        "newValues": {
+          "unitCost": "2.10",
+          "minPrice": "2.10",
+          "colour": "OGY",
+          "sp1": "2.80",
+          "sp2": "2.80",
+          "sp3": "2.80",
+          "list": "3.50",
+          "inv1": "2.184",
+          "inv2": "2.80"
+        }
+      },
+      {
+        "itemNo": "10234",
+        "newCost": "27.35",
+        "colour": "OSHY → OSRDY",
+        "colourPrice": "25.00 → 27.40",
+        "sp1": "32.00 → 35.10",
+        "list": "40.00 → 43.90",
+        "inv1": "26.00 → 28.496",
+        "marginMultiplier": "1.28",
+        "increase": "进价比旧 COLOUR 价贵 2.35（9.40%）",
+        "oldValues": {
+          "unitCost": "24.00",
+          "minPrice": "24.00",
+          "colour": "OSHY",
+          "sp1": "32.00",
+          "sp2": "32.00",
+          "sp3": "32.00",
+          "list": "40.00",
+          "inv1": "26.00",
+          "inv2": "32.00"
+        },
+        "newValues": {
+          "unitCost": "27.35",
+          "minPrice": "27.35",
+          "colour": "OSRDY",
+          "sp1": "35.10",
+          "sp2": "35.10",
+          "sp3": "35.10",
+          "list": "43.90",
+          "inv1": "28.496",
+          "inv2": "35.10"
+        }
+      },
+      {
+        "itemNo": "10567",
+        "newCost": "19.00",
+        "colour": "GSVVY → GSEY",
+        "colourPrice": "18.80 → 19.00",
+        "sp1": "25.00 → 25.30",
+        "list": "31.25 → 31.70",
+        "inv1": "19.552 → 19.76",
+        "marginMultiplier": "125/94 ≈ 1.329787",
+        "increase": "进价比旧 COLOUR 价贵 0.20（1.06%）",
+        "oldValues": {
+          "unitCost": "18.50",
+          "minPrice": "18.50",
+          "colour": "GSVVY",
+          "sp1": "25.00",
+          "sp2": "25.00",
+          "sp3": "25.00",
+          "list": "31.25",
+          "inv1": "19.552",
+          "inv2": "25.00"
+        },
+        "newValues": {
+          "unitCost": "19.00",
+          "minPrice": "19.00",
+          "colour": "GSEY",
+          "sp1": "25.30",
+          "sp2": "25.30",
+          "sp3": "25.30",
+          "list": "31.70",
+          "inv1": "19.76",
+          "inv2": "25.30"
+        }
+      }
+    ],
+    "attention": [
+      {
+        "itemNo": "10890",
+        "status": "skip_multi_uom",
+        "reason": "该货有 3 个单位（多单位货），换算口径未定，不自动改价，需人工处理。"
+      },
+      {
+        "itemNo": "11002",
+        "status": "colour_invalid",
+        "reason": "COLOUR 代号疑似打错，需人工更正。"
+      },
+      {
+        "itemNo": "11120",
+        "status": "skip_sp_mismatch",
+        "reason": "SP1/SP2/SP3 不一致（4.50/4.80/4.50），不自动改价，需人工处理。"
+      },
+      {
+        "itemNo": "11250",
+        "status": "skip_negative_margin",
+        "reason": "原 SP1（3.00）低于旧 COLOUR 价（3.25），原本就亏本卖，不自动改价，需人工看。"
+      }
+    ]
+  }
+}
