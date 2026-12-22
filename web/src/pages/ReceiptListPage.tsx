@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { listReceipts } from '@/lib/tjGrApi'
 import { receiptStatusBadge } from '@/lib/core/gr-form.js'
+import { doneReceipts, printNeedsAttention } from '@/lib/core/print-result.js'
+import PrintChips from '@/components/PrintChips'
 import type { GrIdentity } from '@/lib/grAuth'
 import type { GrCapabilities } from '@/lib/core/gr-form.js'
 import type { GrReceiptEvent } from '@/types/tjGr'
@@ -25,6 +27,7 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
   const [events, setEvents] = useState<GrReceiptEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [tab, setTab] = useState<'all' | 'done'>('all')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -41,6 +44,9 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
   useEffect(() => {
     void load()
   }, [load])
+
+  const done = doneReceipts(events)
+  const shown = tab === 'done' ? done : events
 
   return (
     <div>
@@ -62,6 +68,21 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
         </button>
       </header>
 
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+        {(['all', 'done'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === k ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}
+          >
+            {t(`gr.list.tab.${k}`)} {k === 'done' ? done.length : events.length}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -73,13 +94,13 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
         <div className="flex items-center justify-center py-20 text-slate-400">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('common.loading')}
         </div>
-      ) : events.length === 0 ? (
+      ) : shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center text-slate-500">
-          {t('gr.list.empty')}
+          {t(tab === 'done' ? 'gr.list.empty_done' : 'gr.list.empty')}
         </div>
       ) : (
         <ul className="space-y-2">
-          {events.map((ev) => {
+          {shown.map((ev) => {
             const badge = receiptStatusBadge(ev.status)
             return (
               <li key={ev.id}>
@@ -114,6 +135,14 @@ export default function ReceiptListPage({ caps }: { identity: GrIdentity; caps: 
                       ).join(' + ') || t('gr.list.no_po_number'))}
                       {ev.irs_grn_no ? ' ' + t('gr.list.grn', { grn_no: ev.irs_grn_no }) : ' ' + t('gr.list.grn_pending')}
                     </div>
+                    {ev.robot?.irs_grn_no ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                        {ev.robot.irs_po_no ? <span>{t('gr.detail.task.irs_po', { po_no: ev.robot.irs_po_no })}</span> : null}
+                        {ev.robot.verified_at ? <span>{t('gr.list.done_at', { at: fmt(ev.robot.verified_at) })}</span> : null}
+                        <PrintChips print={ev.robot.print} />
+                        {printNeedsAttention(ev.robot.print) ? <AlertTriangle className="h-4 w-4 text-amber-600" /> : null}
+                      </div>
+                    ) : null}
                     <div className="mt-0.5 text-xs text-slate-400">
                       {t('gr.list.receive_date', { receive_date: ev.receive_date ?? '—' })}
                       {ev.delivery_order_no ? ' ' + t('gr.list.do_suffix', { do_no: ev.delivery_order_no }) : ''}

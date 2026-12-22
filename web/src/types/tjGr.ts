@@ -104,6 +104,20 @@ export interface GrPriceReview {
   report?: GrPriceReviewReport | null
 }
 
+/** 单项打印结果：printed=打印机已收走 / sent=已送出未核到 / unsure=不确定 / failed=没印 / none=没填张数 / off=没开 */
+export interface GrPrintStep {
+  state?: string
+  pages?: number
+  wanted?: number
+  printer?: string
+  code?: string | null
+  reason?: string
+}
+export interface GrPrint {
+  grn?: GrPrintStep | null
+  barcode?: GrPrintStep | null
+}
+
 /** 本机任务：永远不代表 IRS 已过账 */
 export interface GrTask {
   id: string
@@ -123,6 +137,8 @@ export interface GrTask {
   updated_at?: string | null
   /** 改价核对清单（机器人回传；没有回传就没有这个字段） */
   price_review?: GrPriceReview | null
+  /** 打印结果（机器人回传；没有回传就没有这个字段） */
+  print_result?: { revision: number; updated_at?: string | null; report?: GrPrint | null } | null
 }
 
 export interface GrWarningOrException {
@@ -160,6 +176,8 @@ export interface GrReceiptEvent {
   approved_at?: string | null
   /** IRS 收货单号（来自处理记录，列表摘要也带出） */
   irs_grn_no?: string | null
+  /** 已录进 IRS 并核对过的那次处理 + 打印结果摘要；还没开好就是 null */
+  robot?: { irs_po_no?: string | null; irs_grn_no?: string | null; verified_at?: string | null; print?: GrPrint | null } | null
   released_at?: string | null
   payload_sha256?: string | null
   warnings?: GrWarningOrException[] | string[]

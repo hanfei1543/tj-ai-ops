@@ -12,6 +12,7 @@ import {
 } from '@/lib/core/gr-form.js'
 import type { GrCapabilities } from '@/lib/core/gr-form.js'
 import PriceReviewSection from '@/components/PriceReviewSection'
+import PrintChips from '@/components/PrintChips'
 import type { GrIdentity } from '@/lib/grAuth'
 import type { GrReceiptEvent, GrTask } from '@/types/tjGr'
 
@@ -418,6 +419,8 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{tb.label}</span>
                   {t.irs_po_no && <span className="text-slate-600">{translate('gr.detail.task.irs_po', { po_no: t.irs_po_no })}</span>}
                   {t.irs_grn_no && <span className="text-slate-600">{translate('gr.detail.task.irs_grn', { grn_no: t.irs_grn_no })}</span>}
+                  {t.status === 'verified' && t.verified_at && <span className="text-slate-500">{translate('gr.list.done_at', { at: fmt(t.verified_at) })}</span>}
+                  {t.status === 'verified' && <PrintChips print={t.print_result?.report} detail />}
                   {t.last_error ? <span className="text-red-600">{t.last_error}</span> : null}
                 </li>
               )

@@ -33,7 +33,7 @@ export async function getSessionInfo(): Promise<GrSessionInfo> {
 
 /** 收货事件列表（receipt_list → event 数组） */
 export async function listReceipts(input: { po_id?: string } = {}): Promise<GrReceiptEvent[]> {
-  const data: Record<string, unknown> = {}
+  const data: Record<string, unknown> = { limit: 200 }
   if (input.po_id) data.po_id = input.po_id
   const res = await callGrApi<GrReceiptEvent[]>('receipt_list', data)
   if (!Array.isArray(res)) fail('receipt_list', t('gr.api.format.events'))
