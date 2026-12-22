@@ -6,6 +6,7 @@ export interface DraftItem {
   uom: string | null
   cost: number | null
   selling_price: number | null
+  isNew?: boolean
 }
 
 export interface DraftLine {

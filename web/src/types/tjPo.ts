@@ -13,6 +13,38 @@ export interface Item {
   uom: string | null
   cost: number | null
   selling_price: number | null
+  /** 新增货品、还没建进 IRS（只用于界面「新货」标签） */
+  isNew?: boolean
+}
+
+/** tj_gr_api('item_meta') */
+export interface ItemCategory {
+  code: string
+  dept_code: string
+  dept_name: string
+  name: string
+}
+export interface ItemMeta {
+  categories: ItemCategory[]
+  uoms: string[]
+  supplier_tags: Record<string, string>
+}
+
+/** 新增货品记录（tj_gr_api item_request_*）；金额是十进制字符串 */
+export interface NewItemRequest {
+  id: string
+  item_code: string
+  description: string
+  uom: string
+  category: string
+  cost: string
+  sp1: string
+  supplier_code: string
+  supplier_tag: string | null
+  status: 'reserved' | 'created' | 'needs_review' | 'cancelled'
+  created_at?: string
+  erp_result?: string | null
+  po_ids?: string[]
 }
 
 /** 来源行引用（合并单追溯用） */

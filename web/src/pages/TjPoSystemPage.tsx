@@ -29,7 +29,10 @@ import {
   searchSuppliers,
   updatePo,
 } from '@/lib/tjPoApi'
-import type { Item, PoHeader, PoLineInput, Supplier } from '@/types/tjPo'
+import type { Item, NewItemRequest, PoHeader, PoLineInput, Supplier } from '@/types/tjPo'
+import NewItemModal, { NewTag } from '@/components/NewItemModal'
+import { cancelledNewItems, itemErrorText, pendingNewItems } from '@/lib/itemRequestApi'
+import { parseDecimalString } from '@/lib/core/gr-form.js'
 import { isCombinableSource, isReceivablePoStatus } from '@/lib/core/gr-form.js'
 import { toPoLineInputs } from '@/lib/core/po-input.js'
 import {
@@ -369,8 +372,6 @@ function PoList({
     )
   })
 
-  // Add New Item 暂停：界面不显示入口，旧快捷键入口也已移除（直链进入只看到停用说明，
-  // 写 API 同样被拒绝），避免任何隐藏路径绕过暂停。
   // 合并单来源单集合（按 source_po_ids 关系，不依赖 status）：来源单不显示推送按钮。
   const combinedSourcePoNumbers = new Set(
     pos.flatMap((p) => (p.po_type === 'combined' ? (p.source_po_ids ?? []) : []))
@@ -462,6 +463,15 @@ function PoList({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {IS_PREVIEW_SCHEMA && (
+              <button
+                type="button"
+                onClick={() => navigate('/tj-po-system/items')}
+                className="inline-flex items-center whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                {t('newitem.list.title')}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -763,12 +773,17 @@ function PoEditor({
     if (!poId || userKey === null) return
     let alive = true
     getPo(poId)
-      .then((po) => {
+      .then(async (po) => {
+        // 还没建进 IRS 的行打「新货」标签；查不到不影响开单
+        const pending = IS_PREVIEW_SCHEMA
+          ? await pendingNewItems(po.lines.map((l) => l.item_code)).catch(() => [])
+          : []
+        const newCodes = new Set(pending.map((i) => i.code))
         if (!alive) return
         const loadedLines: EditableLine[] = po.lines.map((l) => ({
           key: nextKey(),
           lineId: l.id,
-          item: { id: '', code: l.item_code, description: l.description, uom: l.uom, cost: l.unit_price, selling_price: null },
+          item: { id: '', code: l.item_code, description: l.description, uom: l.uom, cost: l.unit_price, selling_price: null, ...(newCodes.has(l.item_code) ? { isNew: true } : {}) },
           itemQuery: l.item_code,
           qty: String(l.qty),
           unitPrice: String(l.unit_price),
@@ -884,6 +899,39 @@ function PoEditor({
     focusQty(key)
   }
 
+  // 新增货品弹窗：记住是哪一行打开的
+  const [newItemFor, setNewItemFor] = useState<{ key: string; name: string } | null>(null)
+
+  function openNewItem(key: string, name: string) {
+    if (!supplier) {
+      setError(t('newitem.err.need_supplier'))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    setError('')
+    setNewItemFor({ key, name })
+  }
+
+  function addNewItemToLine(item: Item, unitPrice: string) {
+    const key = newItemFor?.key
+    if (!key) return
+    setNewItemFor(null)
+    setLines((ls) => {
+      const patch = { item, itemQuery: item.code, unitPrice }
+      return ls.some((l) => l.key === key && !l.item)
+        ? ls.map((l) => (l.key === key ? { ...l, ...patch } : l))
+        : [...ls, { ...emptyLine(), ...patch }]
+    })
+    focusQty(key)
+  }
+
+  function onNewItemCreated(r: NewItemRequest) {
+    addNewItemToLine(
+      { id: r.id, code: r.item_code, description: r.description, uom: r.uom, cost: Number(r.cost), selling_price: Number(r.sp1), isNew: true },
+      r.cost,
+    )
+  }
+
   function buildLines(): PoLineInput[] | null {
     if (!supplier) {
       setError(t('po.err.need_supplier'))
@@ -892,6 +940,14 @@ function PoEditor({
     const valid = lines.filter((l) => l.item)
     if (valid.length === 0) {
       setError(t('po.err.need_item'))
+      return null
+    }
+    // 先按当前语言提示（toPoLineInputs 的报错只有中文）
+    const badRow = lines.findIndex(
+      (l) => l.item && !(parseDecimalString(l.qty, { allowZero: false }).ok && parseDecimalString(l.unitPrice).ok),
+    )
+    if (badRow >= 0) {
+      setError(t('po.err.bad_line', { n: badRow + 1 }))
       return null
     }
     try {
@@ -991,6 +1047,15 @@ function PoEditor({
     setSaving(true)
     setError('')
     try {
+      if (IS_PREVIEW_SCHEMA) {
+        const gone = await cancelledNewItems(lines.flatMap((l) => (l.item?.isNew ? [l.item] : []))).catch((e) => {
+          throw new Error(itemErrorText(e))
+        })
+        if (gone.length) {
+          setError(t('po.err.new_item_cancelled', { codes: gone.join(', ') }))
+          return null
+        }
+      }
       if (savedPoId) {
         const po = await updatePo(savedPoId, supplier!, parsed, notes, poRequestId.current, createdBy)
         setSavedPoId(po.id)
@@ -1178,6 +1243,7 @@ function PoEditor({
                 dropTarget={dropIndex === idx && dragIndex !== idx}
                 refs={lineRefs.current[l.key] ?? (lineRefs.current[l.key] = { item: null, qty: null, price: null })}
                 onPickItem={(item) => pickItem(l.key, item)}
+                onNewItem={IS_PREVIEW_SCHEMA && !frozen ? (name) => openNewItem(l.key, name) : undefined}
                 onChange={(patch) => updateLine(l.key, patch)}
                 onRemove={() => removeLine(l.key)}
                 onQtyEnter={() => focusPrice(l.key)}
@@ -1261,6 +1327,16 @@ function PoEditor({
         </div>
       </div>
 
+      {newItemFor && supplier && (
+        <NewItemModal
+          supplier={supplier}
+          initialName={newItemFor.name}
+          onClose={() => setNewItemFor(null)}
+          onCreated={onNewItemCreated}
+          onUseExisting={(item) => addNewItemToLine(item, item.cost != null ? String(item.cost) : '')}
+        />
+      )}
+
       {/* 开单人选择 */}
       {showPersonPicker && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -1304,6 +1380,7 @@ function LineRow({
   dropTarget,
   refs,
   onPickItem,
+  onNewItem,
   onChange,
   onRemove,
   onQtyEnter,
@@ -1323,6 +1400,7 @@ function LineRow({
   dropTarget: boolean
   refs: { item: HTMLInputElement | null; qty: HTMLInputElement | null; price: HTMLInputElement | null }
   onPickItem: (item: Item) => void
+  onNewItem?: (name: string) => void
   onChange: (patch: Partial<EditableLine>) => void
   onRemove: () => void
   onQtyEnter: () => void
@@ -1352,7 +1430,7 @@ function LineRow({
       try {
         const r = await searchItems(q)
         setResults(r)
-        setOpen(r.length > 0)
+        setOpen(true) // 没有结果也打开：里面有「新增货品」按钮
         setHighlight(0)
       } catch {
         /* 忽略 */
@@ -1465,7 +1543,8 @@ function LineRow({
               onChange({ itemQuery: e.target.value })
             }}
             onKeyDown={onItemKeyDown}
-            onFocus={() => results.length > 0 && setOpen(true)}
+            onFocus={() => !line.item && line.itemQuery.trim() && setOpen(true)}
+            onBlur={() => setOpen(false)}
             placeholder={line.item ? '' : t('po.form.item_search_placeholder')}
             className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 ${
               line.item
@@ -1475,7 +1554,11 @@ function LineRow({
           />
           {searching && <Loader2 className="absolute right-2 top-2.5 h-4 w-4 animate-spin text-slate-400" />}
           {open && (
-            <ul className="absolute z-20 mt-1 max-h-64 w-72 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg md:w-96">
+            <ul
+              // 拖滚动条/点空白处不让输入框失焦（失焦会收起列表）
+              onMouseDown={(e) => e.preventDefault()}
+              className="absolute z-20 mt-1 max-h-64 w-72 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg md:w-96"
+            >
               {results.map((it, i) => (
                 <li key={it.id}>
                   <button
@@ -1495,13 +1578,31 @@ function LineRow({
               {results.length === 0 && !searching && (
                 <li className="px-3 py-2 text-xs text-slate-400">{t('po.form.item_search_empty')}</li>
               )}
+              {onNewItem && !searching && (
+                <li className="border-t border-slate-100">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setOpen(false)
+                      onNewItem(line.itemQuery.trim())
+                    }}
+                    className="w-full px-3 py-2.5 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                  >
+                    {t('newitem.open')}
+                  </button>
+                </li>
+              )}
             </ul>
           )}
         </div>
 
         {/* 描述 */}
         <div className="col-span-4 md:col-span-1">
-          <div className="truncate px-1 py-1 text-sm text-slate-600 md:py-2">{line.item?.description ?? ''}</div>
+          <div className="flex items-center px-1 py-1 text-sm text-slate-600 md:py-2">
+            <span className="truncate">{line.item?.description ?? ''}</span>
+            {line.item?.isNew && <NewTag />}
+          </div>
         </div>
 
         {/* 数量 */}

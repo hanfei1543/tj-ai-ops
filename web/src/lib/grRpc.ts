@@ -1,4 +1,4 @@
-import { t } from '@/i18n'
+import { getLang, t } from '@/i18n'
 // tj_gr_api 低层调用：PostgREST RPC（p_action / p_data），返回直接 JSON；错误由服务端 raise。
 // 只允许在预览 schema（tj_preview）使用：生产环境没有可信身份，GR 入口与 RPC 一律硬禁用。
 import { IS_PREVIEW_SCHEMA, supabase } from './supabaseClient'
@@ -37,6 +37,9 @@ const GR_ERROR_HINTS: Record<string, string> = {
   GR_CALLBACK_OUT_OF_ORDER: t('gr.err.callback_order'),
   GR_PUSH_BLOCKED: t('gr.err.push_blocked'),
   GR_IDEMPOTENCY_CONFLICT: t('gr.err.idempotency'),
+  GR_ITEM_DUPLICATE: t('newitem.err.duplicate_short'),
+  GR_ITEM_NAME_TOO_LONG: t('newitem.err.name_long_short'),
+  GR_ITEM_BELOW_COST: t('newitem.err.below_cost'),
 }
 
 /** PostgREST/Supabase 错误转成操作员能看懂的中文，不吞掉服务端原因 */
@@ -76,14 +79,16 @@ function describeGrError(
     )
   }
   const hint = GR_ERROR_HINTS[code]
-  const detailText =
-    detail === null || detail === undefined
-      ? ''
-      : `（${typeof detail === 'string' ? detail : JSON.stringify(detail)}）`
+  // 服务端原文是中文：英文界面不拼进提示里
+  const en = getLang() === 'en'
+  const shown = (s: string) => !en || !/[\u3000-\u9fff\uff00-\uffef]/.test(s)
+  const raw =
+    detail === null || detail === undefined ? '' : typeof detail === 'string' ? detail : JSON.stringify(detail)
+  const detailText = raw && shown(raw) ? (en ? ` (${raw})` : `（${raw}）`) : ''
   const message = hint ?? t('gr.err.request_rejected', { action })
   return new GrApiError(
     code || 'GR_RPC_ERROR',
-    (msg && msg !== hint ? t('gr.api.err.request_rejected', { hint: message, msg }) : message) + detailText,
+    (msg && msg !== hint && shown(msg) ? t('gr.api.err.request_rejected', { hint: message, msg }) : message) + detailText,
     detail,
   )
 }

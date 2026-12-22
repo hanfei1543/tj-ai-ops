@@ -5,7 +5,6 @@ import { t } from '@/i18n'
 import type {
   CombinedLineInput,
   Item,
-  ItemRequest,
   PoExportRecord,
   PoHeader,
   PoLine,
@@ -13,7 +12,6 @@ import type {
   PoWithLines,
   Supplier,
 } from '@/types/tjPo'
-import { ADD_ITEM_WRITES_ENABLED } from './featureFlags'
 import { combineApprove, combineCancel, combineCreate, combineSubmit, poGet, poSave } from './tjGrApi'
 import { IS_PREVIEW_SCHEMA, supabase as db } from './supabaseClient'
 import {
@@ -657,99 +655,5 @@ export async function cancelCombinedPo(id: string): Promise<void> {
   }
   await setSourcePosStatus((hdr?.source_po_ids as string[]) ?? [], 'confirmed', ['combining'])
   const { error } = await db.from('tj_po_headers').delete().eq('id', id).limit(1)
-  if (error) throw error
-}
-
-// ---------------------------------------------------------------------------
-// Add New Item Master 申请
-// ---------------------------------------------------------------------------
-
-export interface ItemRequestInput {
-  item_code: string
-  barcode?: string | null
-  description: string
-  uom?: string | null
-  category?: string | null
-  supplier_code?: string | null
-  purchase_cost?: number | null
-  selling_price?: number | null
-  tax_rate?: number | null
-  sst_info?: string | null
-  created_by?: string | null
-}
-
-/** Add New Item 写操作总闸：功能停用期间 API 直接拒绝，避免产生半成品申请 */
-function assertAddItemWritable(action: string): void {
-  if (!ADD_ITEM_WRITES_ENABLED) {
-    throw new Error(
-      t('po.api.err.add_item_disabled', { action: action })
-    )
-  }
-}
-
-export async function createItemRequest(input: ItemRequestInput): Promise<ItemRequest> {
-  assertAddItemWritable(t('item.action.create'))
-  const { data, error } = await db
-    .from('tj_item_requests')
-    .insert({ ...input, status: 'pending', erp_status: 'none' })
-    .select()
-    .single()
-  if (error) throw error
-  return data as ItemRequest
-}
-
-export async function listItemRequests(): Promise<ItemRequest[]> {
-  const { data, error } = await db
-    .from('tj_item_requests')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(500)
-  if (error) throw error
-  return (data ?? []) as ItemRequest[]
-}
-
-/** 查重：是否已存在商品 + 是否有待处理申请 */
-export async function checkItemCodeDuplicate(
-  code: string
-): Promise<{ in_items: boolean; pending_request: boolean }> {
-  const [item, req] = await Promise.all([
-    getItemByCode(code),
-    db
-      .from('tj_item_requests')
-      .select('id')
-      .eq('item_code', code)
-      .in('status', ['pending', 'approved'])
-      .limit(1),
-  ])
-  return { in_items: !!item, pending_request: !!(req.data && req.data.length) }
-}
-
-export async function approveItemRequest(id: string, approvedBy: string): Promise<void> {
-  assertAddItemWritable(t('item.action.approve'))
-  const { error } = await db
-    .from('tj_item_requests')
-    .update({ status: 'approved', approved_by: approvedBy, approved_at: new Date().toISOString() })
-    .eq('id', id)
-  if (error) throw error
-}
-
-export async function rejectItemRequest(id: string): Promise<void> {
-  assertAddItemWritable(t('item.action.reject'))
-  const { error } = await db.from('tj_item_requests').update({ status: 'rejected' }).eq('id', id)
-  if (error) throw error
-}
-
-/** 回写 ERP/IRS 建立结果：status 终态 + needs_review 标记（失败/不确定不盲目重试） */
-export async function updateItemRequestStatus(
-  id: string,
-  status: string,
-  erpStatus: string,
-  erpResult?: string
-): Promise<void> {
-  assertAddItemWritable(t('item.action.update'))
-  const { error } = await db
-    .from('tj_item_requests')
-    .update({ status, erp_status: erpStatus, erp_result: erpResult ?? null })
-    .eq('id', id)
   if (error) throw error
 }

@@ -57,20 +57,16 @@ test('Preview 迁移有推送总闸：任何 pending_push / exported 一律拒�
   assert.match(prev, /create or replace function tj_preview\.tj_po_push_guard/)
 })
 
-test('应用层：Add New Item 写 API 全停 + 旧隐藏快捷键已移除', () => {
-  const flags = read('web/src/lib/featureFlags.ts')
-  assert.match(flags, /ADD_ITEM_WRITES_ENABLED = false/)
-  assert.equal(flags.includes('ADD_ITEM_UNLOCK_KEY'), false)
-
+test('应用层：新增货品只走 RPC（网页不直写表）+ 旧隐藏快捷键已移除', () => {
   const list = read('web/src/pages/TjPoSystemPage.tsx')
   assert.equal(list.includes('ALT+I'), false)
   assert.equal(/altKey/.test(list), false)
   assert.equal(list.includes('ADD_ITEM_UNLOCK_KEY'), false)
   assert.equal(list.includes('onAddItem'), false)
 
-  const api = read('web/src/lib/tjPoApi.ts')
-  assert.ok((api.match(/assertAddItemWritable\(/g) ?? []).length >= 4)
-  assert.match(api, /if \(!ADD_ITEM_WRITES_ENABLED\)/)
+  for (const f of ['web/src/lib/tjPoApi.ts', 'web/src/lib/itemRequestApi.ts', 'web/src/pages/AddItemPage.tsx']) {
+    assert.doesNotMatch(read(f), /from\('tj_item_requests'\)\s*\.(insert|update|upsert|delete)/, f)
+  }
 })
 
 test('应用层：合并单日期必填 + 提交/批准双校验 + canStoreDate 失败即阻断', () => {

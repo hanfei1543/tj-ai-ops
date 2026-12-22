@@ -42,6 +42,8 @@ function normItem(raw) {
     uom: str(raw.uom),
     cost: num(raw.cost),
     selling_price: num(raw.selling_price),
+    // 只在是新货时带这个键：旧草稿与普通行的内容保持原样
+    ...(raw.isNew === true ? { isNew: true } : {}),
   }
 }
 
@@ -86,7 +88,8 @@ function isBlankLine(l) {
 function canonical(s) {
   const lines = [...s.lines]
   while (lines.length > 0 && isBlankLine(lines[lines.length - 1])) lines.pop()
-  return { ...s, lines }
+  // 「新货」标签会随机器人建好而消失，不算内容改动
+  return { ...s, lines: lines.map((l) => (l.item?.isNew ? { ...l, item: { ...l.item, isNew: undefined } } : l)) }
 }
 
 /** 内容比较（忽略行的随机 key 与末尾空白行）：true=两份快照内容一致 */
