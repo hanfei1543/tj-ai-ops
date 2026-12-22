@@ -259,15 +259,24 @@ export function receiptRedoLock(event) {
     return {
       code: 'VERIFIED_TERMINAL',
       terminal: true,
+      tone: 'done',
       message: t('gr.redo.verified'),
     }
   }
   const releasedAt = String(event.released_at ?? '').trim()
   const tasks = Array.isArray(event.tasks) ? event.tasks : []
   if (releasedAt !== '' || tasks.length > 0) {
+    // 只有明确在正常处理中的才说「不用做什么」；其余一律保持人工核对提示
+    const processing =
+      ['approved', 'released', 'waiting_mapping', 'in_progress', 'saved_unverified'].includes(status) &&
+      tasks.every((x) => ['ready', 'claimed', 'save_attempted', 'saved_unverified', 'verified'].includes(String(x?.status ?? '')))
+    if (processing) {
+      return { code: 'RELEASED_LOCKED', terminal: false, tone: 'processing', message: t('gr.redo.processing') }
+    }
     return {
       code: 'RELEASED_LOCKED',
       terminal: false,
+      tone: 'review',
       message:
         t('gr.redo.released'),
     }

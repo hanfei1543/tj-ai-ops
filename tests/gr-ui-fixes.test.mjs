@@ -109,14 +109,19 @@ test('已放行（released_at）或已建任务的事件锁定，verified 为终
 
   const released = receiptRedoLock({ status: 'approved', released_at: '2026-11-13T01:00:00Z' })
   assert.equal(released.code, 'RELEASED_LOCKED')
-  assert.match(released.message, /人工核对/)
+  assert.equal(released.tone, 'processing', '正常处理中不叫人工核对')
 
   const withTasks = receiptRedoLock({ status: 'needs_review', released_at: null, tasks: [{ id: 't1' }] })
   assert.equal(withTasks.code, 'RELEASED_LOCKED', 'needs_review 但已建任务也不能重做')
+  assert.equal(withTasks.tone, 'review')
+  assert.match(withTasks.message, /人工核对/)
+  assert.equal(receiptRedoLock({ status: 'in_progress', tasks: [{ status: 'failed_unsaved' }] }).tone, 'review')
+  assert.equal(receiptRedoLock({ status: 'cancelled', tasks: [{ status: 'cancelled' }] }).tone, 'review')
 
   const verified = receiptRedoLock({ status: 'verified', released_at: null, tasks: [{ id: 't1' }] })
   assert.equal(verified.code, 'VERIFIED_TERMINAL')
   assert.equal(verified.terminal, true)
+  assert.equal(verified.tone, 'done')
 })
 
 // ---------------------------------------------------------------------------

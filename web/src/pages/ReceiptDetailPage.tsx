@@ -1,3 +1,4 @@
+import RedoLockNotice from '@/components/RedoLockNotice'
 import { t as translate } from '@/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -285,12 +286,7 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
         </div>
       )}
 
-      {redoLock && (
-        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <div className="font-semibold">{translate('gr.redo.title')}</div>
-          <p className="mt-1 text-xs">{redoLock.message}</p>
-        </div>
-      )}
+      {redoLock && <RedoLockNotice lock={redoLock} />}
 
       {event.review_required && !redoLock && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

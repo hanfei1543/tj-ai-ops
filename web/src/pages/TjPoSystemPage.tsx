@@ -354,6 +354,7 @@ function PoList({
   const [combineMode, setCombineMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
+  const [loggedOut, setLoggedOut] = useState(false)
 
   // 合并模式下勾了第一张后：列表只显示同一 Supplier Code、可合并的单，免得逐张翻找。
   const selectedSupplierCode = combineMode
@@ -433,6 +434,13 @@ function PoList({
     setError('')
   }
 
+  // 没登录才提示登录
+  useEffect(() => {
+    if (!IS_PREVIEW_SCHEMA) return
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setLoggedOut(!session))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
   function handleCombine() {
     if (selected.size < 2) {
       setError(t('po.list.err.select_two'))
@@ -449,7 +457,7 @@ function PoList({
             <h1 className="text-2xl font-bold leading-tight text-slate-900">{t('po.noun')}</h1>
             <p className="text-sm font-medium text-slate-500">Purchase Order</p>
             <p className="mt-1 text-sm text-slate-500">{t('po.list.desc')}</p>
-            {IS_PREVIEW_SCHEMA && (
+            {loggedOut && (
               <p className="mt-1 text-xs text-amber-600">
                 {t('po.list.preview_hint')}
                 <button

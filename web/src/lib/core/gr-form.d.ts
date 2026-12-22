@@ -106,7 +106,7 @@ export function receiptRedoLock(event: {
   status?: string | null
   released_at?: string | null
   tasks?: unknown[] | null
-} | null | undefined): { code: string; terminal: boolean; message: string } | null
+} | null | undefined): { code: string; terminal: boolean; tone: 'done' | 'processing' | 'review'; message: string } | null
 export function buildMappingEvidence(input: {
   checkedBy?: string | null
   evidenceRef?: string | null

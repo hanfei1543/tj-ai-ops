@@ -1,3 +1,4 @@
+import RedoLockNotice from '@/components/RedoLockNotice'
 import { t } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -518,12 +519,7 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
           <span>{notice}</span>
         </div>
       )}
-      {redoLock && (
-        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <div className="font-semibold">{t('gr.redo.title')}</div>
-          <p className="mt-1 text-xs">{redoLock.message}</p>
-        </div>
-      )}
+      {redoLock && <RedoLockNotice lock={redoLock} />}
       {!editable && !redoLock && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {t('gr.form.not_editable', { status: receiptStatusBadge(event?.status).label })}
@@ -543,7 +539,9 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
               <li key={p.id} className="flex flex-wrap items-center gap-2">
                 <span className="font-mono font-semibold">{p.po_id}</span>
                 <span className="text-slate-500">{p.supplier_code} · {p.supplier_name}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${badge.cls}`}>{badge.label}</span>
+                {p.status !== 'confirmed' && (
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${badge.cls}`}>{badge.label}</span>
+                )}
                 {p.po_type === 'combined' && (
                   <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-700">{t('po.badge.merged')}</span>
                 )}
