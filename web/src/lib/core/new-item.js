@@ -64,6 +64,11 @@ export function previewPrices(costText, sp1Text) {
   }
 }
 
+/** 手机键盘自动打出的弯引号 → 直引号（品名常带 1/2" 和 'TAG'） */
+export function plainQuotes(name) {
+  return String(name ?? '').replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"')
+}
+
 /**
  * 完整品名：压缩空格、大写、末尾加 'TAG'（店员自己写过的同一个去掉）。超长不截断。
  * @param {string} name
@@ -71,7 +76,7 @@ export function previewPrices(costText, sp1Text) {
  * @returns {{description: string, error: 'empty'|'ascii'|'long'|null}}
  */
 export function buildItemName(name, tag) {
-  let v = String(name ?? '').replace(/\s+/g, ' ').trim()
+  let v = plainQuotes(name).replace(/\s+/g, ' ').trim()
   if (!/^[ -~]*$/.test(v)) return { description: v, error: 'ascii' }
   v = v.toUpperCase()
   const t = String(tag ?? '').trim().toUpperCase()

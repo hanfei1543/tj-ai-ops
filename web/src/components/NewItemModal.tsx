@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { t } from '@/i18n'
-import { buildItemName, previewPrices, TAG_PATTERN } from '@/lib/core/new-item.js'
+import { buildItemName, plainQuotes, previewPrices, TAG_PATTERN } from '@/lib/core/new-item.js'
 import { findSimilarItems, getExistingItem, getItemMeta, itemErrorText, saveItemRequest } from '@/lib/itemRequestApi'
 import { GrApiError } from '@/lib/grRpc'
 import type { Item, ItemMeta, NewItemRequest, Supplier } from '@/types/tjPo'
@@ -97,7 +97,7 @@ export default function NewItemModal({
       const req = await saveItemRequest({
         request_id: requestId.current,
         category,
-        name,
+        name: plainQuotes(name),
         uom,
         cost: cost.trim(),
         sp1: sp1.trim(),

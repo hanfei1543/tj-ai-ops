@@ -540,7 +540,8 @@ begin
     from (
       select pg_catalog.btrim(i.code) as code from tj_preview.tj_items i
       union all
-      select pg_catalog.btrim(q.item_code) from tj_preview.tj_item_requests q where q.status <> 'cancelled'
+      -- 取消过的货号也算：永不复用，旧草稿里的货号不会变成别的货
+      select pg_catalog.btrim(q.item_code) from tj_preview.tj_item_requests q
     ) c
    where c.code ~ '^[0-9]{13}$' and pg_catalog.left(c.code, 7) = v_category;
   if v_serial > 999999 then

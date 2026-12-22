@@ -11,6 +11,7 @@ export interface PricePreview {
 }
 export function encodeColour(price: bigint): string
 export function previewPrices(costText: string, sp1Text: string): PricePreview
+export function plainQuotes(name: string): string
 export function buildItemName(
   name: string,
   tag: string | null | undefined,

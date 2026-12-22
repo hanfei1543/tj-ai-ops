@@ -43,6 +43,7 @@ test('品名：大写、压缩空格、小名去重、50 字上限、只收 ASCI
   assert.equal(buildItemName('a'.repeat(43), 'UNIG').error, null)
   assert.equal(buildItemName('a'.repeat(44), 'UNIG').error, 'long')
   assert.equal(buildItemName('a'.repeat(51), '').description.length, 51, '超长不截断')
+  assert.equal(buildItemName('pipe 1/2\u201d x 3\u2019', '').description, 'PIPE 1/2" X 3\'', '手机弯引号自动换直引号')
   assert.equal(buildItemName('水管', 'A').error, 'ascii')
   assert.equal(buildItemName(" 'UNIG' ", 'UNIG').error, 'empty')
 })

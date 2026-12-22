@@ -111,6 +111,10 @@ begin
   if err is distinct from 'GR_STATE' then raise exception 'FAIL cancel used %', err; end if;
   r := tj_preview.tj_gr_api('item_request_cancel', jsonb_build_object('id', b->>'id'));
   if r->>'status' <> 'cancelled' then raise exception 'FAIL cancel'; end if;
+  -- 取消的货号永不复用：取消最后一个号，再建要跳到下一个
+  perform tj_preview.tj_gr_api('item_request_cancel', jsonb_build_object('id', c->>'id'));
+  r := tj_preview.tj_gr_api('item_request_save', jsonb_build_object('request_id','dry-noreuse','category',cat,'name','zz dryrun after cancel','uom','UNIT','cost','1','sp1','2','supplier_code',sup));
+  if r->>'item_code' <> cat || lpad((base_serial+4)::text,6,'0') then raise exception 'FAIL reuse %', r; end if;
   err := null;
   begin perform tj_preview.tj_gr_api('item_request_cancel', jsonb_build_object('id', b->>'id'));
   exception when others then err := sqlerrm::jsonb->>'code'; end;
