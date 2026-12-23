@@ -622,9 +622,11 @@ export default function ReceiptFormPage({ identity, caps }: { identity: GrIdenti
             />
           </label>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">
-          {t('gr.form.doc_rule')}
-        </p>
+        {!redoLock && (
+          <p className="mt-2 text-[11px] text-slate-400">
+            {t('gr.form.doc_rule')}
+          </p>
+        )}
       </section>
 
       {/* 明细 */}

@@ -340,9 +340,11 @@ export default function ReceiptDetailPage({ identity, caps }: { identity: GrIden
           <Field label={translate('gr.detail.field.exception_count')}>{typeof event.exception_count === 'number' ? event.exception_count : (event.exceptions?.length ?? 0)}</Field>
           <Field label={translate('common.remark')}>{event.note || '—'}</Field>
         </dl>
-        <p className="mt-2 text-[11px] text-slate-400">
-          {translate('gr.detail.doc_rule')}
-        </p>
+        {!redoLock && (
+          <p className="mt-2 text-[11px] text-slate-400">
+            {translate('gr.detail.doc_rule')}
+          </p>
+        )}
       </section>
 
       <section className="mb-4">
